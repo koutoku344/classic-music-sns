@@ -241,7 +241,7 @@ export default function UserProfile({
             {postsError&&<p className="text-sm text-ink-600">投稿を読み込めませんでした。</p>}
             {!postsLoading&&!postsError&&posts.length===0&&<p className="text-sm text-ink-500">表示できる投稿はありません。</p>}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {posts.map(post=><ProfileTile key={post.id} kind="performance" title={post.piece_title||post.body||'演奏投稿'} subtitle={post.composer_name||undefined} onClick={()=>navigate('postDetail',{id:post.id})}/>)}
+              {posts.map(post=><ProfileTile key={post.id} kind="performance" postId={post.id} media={post.media} title={post.piece_title||post.body||'演奏投稿'} subtitle={post.composer_name||undefined} onClick={()=>navigate('postDetail',{id:post.id})}/>)}
             </div>
             {postsCursor&&<button type="button" onClick={()=>void loadMore()} disabled={moreBusy}
               className="w-full border border-ink-200 rounded-lg text-teal-700 py-3 text-sm">さらに投稿を表示</button>}

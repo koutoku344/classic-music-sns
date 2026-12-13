@@ -226,3 +226,24 @@ test('STEP15-E profile images appear on profiles, posts, comments, recruitment a
   assert.match(read('features/sonolii/components/RecruitmentCard.tsx'), /<ProfileImage userId=\{r.user_id\}/);
   assert.match(read('backend/src/messages.ts'), /pr.user_id AS partner_id/);
 });
+
+test('STEP15-F profile grids and saved performances supply media to the same tile', () => {
+  const mine = read('features/sonolii/screens/MyPage.tsx');
+  const visitor = read('features/sonolii/screens/UserProfile.tsx');
+  for (const screen of [mine, visitor]) {
+    assert.match(screen, /<ProfileTile key=\{post.id\}[^>]*postId=\{post.id\} media=\{post.media\}/);
+  }
+  assert.match(mine, /media=\{item.media\}/);
+  const saved = read('backend/src/saved.ts');
+  assert.match(saved, /pm.post_id=p.id AND m.upload_status='ready' AND m.deleted_at IS NULL/);
+  assert.doesNotMatch(saved, /object_key|readUrl/);
+});
+
+test('STEP15-F covers use the first ordered image and the private post media reader', () => {
+  const tile = read('features/sonolii/components/ProfileTile.tsx');
+  assert.match(tile, /media_type === 'image'[\s\S]*a.display_order - b.display_order/);
+  assert.match(tile, /imageId=\{images\[0\].id\}/);
+  assert.match(tile, /postMediaReadUrl\(postId, imageId, getToken\)/);
+  assert.match(tile, /IntersectionObserver/);
+  assert.match(tile, /onError=\{\(\) => \{ setReady\(false\)/);
+});

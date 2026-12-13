@@ -9,7 +9,15 @@ export async function handleSaved(req:Request,sql:Sql,userId:string,headers:Reco
   const rows=await sql`
    SELECT s.item_type,s.item_id,s.created_at,
     CASE WHEN s.item_type='post' THEN COALESCE(pc.title,up.title,p.body) ELSE COALESCE(rp.title,r.description) END AS title,
-    CASE WHEN s.item_type='post' THEN p.user_id ELSE r.user_id END AS owner_id
+    CASE WHEN s.item_type='post' THEN p.user_id ELSE r.user_id END AS owner_id,
+    COALESCE((
+      SELECT json_agg(json_build_object(
+        'id', m.id, 'media_type', m.media_type, 'display_order', pm.display_order
+      ) ORDER BY pm.display_order)
+      FROM public.post_media pm
+      JOIN public.media m ON m.id=pm.media_id
+      WHERE pm.post_id=p.id AND m.upload_status='ready' AND m.deleted_at IS NULL
+    ), '[]'::json) AS media
    FROM public.saved_items s
    LEFT JOIN public.posts p ON s.item_type='post' AND p.id=s.item_id
    LEFT JOIN public.profiles pp ON pp.user_id=p.user_id

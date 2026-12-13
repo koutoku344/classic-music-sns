@@ -401,6 +401,8 @@ export default function MyPage({ navigate }: MyPageProps) {
         {filter === 'saved' && !savedLoading && !savedError && savedItems.map(item => (
           <ProfileTile
             key={item.item_type + ':' + item.item_id}
+            postId={item.item_type === 'post' ? item.item_id : undefined}
+            media={item.media}
             kind={item.item_type === 'post' ? 'performance' : 'recruitment'}
             compact
             title={item.title || (item.item_type === 'post' ? '演奏投稿' : 'アンサンブル募集')}
@@ -415,7 +417,7 @@ export default function MyPage({ navigate }: MyPageProps) {
           <p className="text-sm text-ink-500 col-span-full">まだ投稿がありません。</p>
         )}
         {showPosts && myPosts.map(post => (
-          <ProfileTile key={post.id} kind="performance" compact title={post.piece_title || post.body || '演奏投稿'}
+          <ProfileTile key={post.id} kind="performance" postId={post.id} media={post.media} compact title={post.piece_title || post.body || '演奏投稿'}
             subtitle={post.composer_name || undefined}
             onClick={() => navigate('postDetail', { id: post.id, from: 'my-page' })}/>
         ))}
