@@ -126,7 +126,7 @@ test('STEP15 second UI review: compact sticky controls, labels and profile tabs'
  }
 });
 
-test('STEP15 profile settings link belongs to profile card and content uses square tiles',()=>{
+test('STEP15 profile settings link belongs to profile card and only performances and recruitments use square tiles on MyPage',()=>{
  const mine=read('features/sonolii/screens/MyPage.tsx');
  const visitor=read('features/sonolii/screens/UserProfile.tsx');
  const tile=read('features/sonolii/components/ProfileTile.tsx');
@@ -135,7 +135,13 @@ test('STEP15 profile settings link belongs to profile card and content uses squa
  assert.ok(card>=0 && settings>card && settings<mine.indexOf('Storage usage from authenticated Backend API'));
  assert.match(mine,/ProfileTile key=\{post.id\}/);
  assert.match(mine,/ProfileTile key=\{r.id\}/);
- assert.match(mine,/ProfileTile key=\{record.id\}/);
+ assert.match(mine,/grid grid-cols-3 [^"]*">[\s\S]*?myPosts\.map[\s\S]*?myRecruitments\.map/);
+ const practice=mine.slice(mine.indexOf('{showPractice && ('));
+ assert.doesNotMatch(practice,/ProfileTile|grid-cols-/);
+ assert.match(practice,/myPracticeRecords\.map[\s\S]*?navigate\('practiceDetail', \{ id: record\.id \}\)/);
+ for(const field of ['practice_date','duration_minutes','composer_name','piece_title','comment']){
+  assert.ok(practice.includes('record.'+field));
+ }
  assert.match(visitor,/ProfileTile key=\{post.id\}/);
  assert.match(visitor,/ProfileTile key=\{r.id\}/);
  assert.match(tile,/aspect-square/);

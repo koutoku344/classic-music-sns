@@ -403,33 +403,33 @@ export default function MyPage({ navigate }: MyPageProps) {
           <p className="text-sm text-ink-800 mt-1">{item.title||'詳細を見る'}</p>
         </button>)}
       </div>}
-      <div className="grid grid-cols-2 gap-3">
-        {showPosts && postsLoading && <p className="text-sm text-ink-500 col-span-2">投稿を読み込み中...</p>}
-        {showPosts && postsError && <p role="alert" className="text-sm text-red-600 col-span-2">{postsError}</p>}
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        {showPosts && postsLoading && <p className="text-sm text-ink-500 col-span-full">投稿を読み込み中...</p>}
+        {showPosts && postsError && <p role="alert" className="text-sm text-red-600 col-span-full">{postsError}</p>}
         {showPosts && !postsLoading && myPosts.length === 0 && !postsError && (
-          <p className="text-sm text-ink-500 col-span-2">まだ投稿がありません。</p>
+          <p className="text-sm text-ink-500 col-span-full">まだ投稿がありません。</p>
         )}
         {showPosts && myPosts.map(post => (
-          <ProfileTile key={post.id} kind="performance" title={post.piece_title || post.body || '演奏投稿'}
+          <ProfileTile key={post.id} kind="performance" compact title={post.piece_title || post.body || '演奏投稿'}
             subtitle={post.composer_name || undefined}
             onClick={() => navigate('postDetail', { id: post.id, from: 'my-page' })}/>
         ))}
         {showPosts && postsCursor && (
           <button type="button" onClick={() => void loadMorePosts()} disabled={postsMoreBusy}
-            className="col-span-2 rounded-lg border border-ink-200 text-teal-700 py-3 text-sm disabled:opacity-50">
+            className="col-span-full rounded-lg border border-ink-200 text-teal-700 py-3 text-sm disabled:opacity-50">
             {postsMoreBusy ? '読み込み中...' : 'さらに投稿を表示'}
           </button>
         )}
 
-        {showRecruitments && recruitmentsLoading && <p className="text-sm text-ink-500 col-span-2">募集を読み込み中...</p>}
-        {showRecruitments && recruitmentsError && <p role="alert" className="text-sm text-red-600 col-span-2">{recruitmentsError}</p>}
+        {showRecruitments && recruitmentsLoading && <p className="text-sm text-ink-500 col-span-full">募集を読み込み中...</p>}
+        {showRecruitments && recruitmentsError && <p role="alert" className="text-sm text-red-600 col-span-full">{recruitmentsError}</p>}
         {showRecruitments && !recruitmentsLoading && !recruitmentsError && myRecruitments.length===0 &&
-          <p className="text-sm text-ink-500 col-span-2">自分が作成した募集はありません。</p>}
+          <p className="text-sm text-ink-500 col-span-full">自分が作成した募集はありません。</p>}
         {showRecruitments && myRecruitments.map(r=>
-          <ProfileTile key={r.id} kind="recruitment" title={r.piece_title || r.description || 'アンサンブル募集'}
+          <ProfileTile key={r.id} kind="recruitment" compact title={r.piece_title || r.description || 'アンサンブル募集'}
             subtitle={r.status==='open'?'募集中':'募集終了'}
             onClick={()=>navigate('recruitmentDetail',{id:r.id})}/>)}
-        {showRecruitments && recruitmentsCursor && <button type="button" className="col-span-2 border border-ink-200 rounded-lg p-3 text-sm text-teal-700" disabled={recruitmentsMoreBusy} onClick={()=>void loadMoreRecruitments()}>{recruitmentsMoreBusy?"読み込み中...":"さらに募集を表示"}</button>}
+        {showRecruitments && recruitmentsCursor && <button type="button" className="col-span-full border border-ink-200 rounded-lg p-3 text-sm text-teal-700" disabled={recruitmentsMoreBusy} onClick={()=>void loadMoreRecruitments()}>{recruitmentsMoreBusy?"読み込み中...":"さらに募集を表示"}</button>}
       </div>
 
       {showPractice && (
@@ -438,11 +438,29 @@ export default function MyPage({ navigate }: MyPageProps) {
           {practiceError && <p role="alert" className="text-sm text-red-600">{practiceError}</p>}
           {!practiceError && myPracticeRecords.length === 0 &&
             <p className="text-sm text-ink-500">練習記録はまだありません。</p>}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {myPracticeRecords.map(record => <ProfileTile key={record.id} kind="practice"
-              title={record.piece_title} subtitle={record.duration_minutes+'分'}
-              onClick={()=>navigate('practiceDetail',{id:record.id})}/>)}
-          </div>
+          {myPracticeRecords.map(record => (
+            <button
+              type="button"
+              key={record.id}
+              onClick={() => navigate('practiceDetail', { id: record.id })}
+              className="w-full p-4 text-left bg-white rounded-xl border border-ink-100 hover:border-teal-300"
+            >
+              <div className="flex items-center justify-between text-sm">
+                <span className="flex gap-1.5 items-center text-ink-800">
+                  <Calendar size={14} />
+                  {record.practice_date}
+                </span>
+                <span className="flex gap-1 items-center text-teal-700">
+                  <Clock size={12} />
+                  {record.duration_minutes}分
+                </span>
+              </div>
+              <p className="text-sm mt-2 text-ink-800">
+                <span className="italic text-ink-500">{record.composer_name}</span> / {record.piece_title}
+              </p>
+              {record.comment && <p className="text-xs text-ink-500 mt-1">{record.comment}</p>}
+            </button>
+          ))}
         </div>
       )}
     </div>
