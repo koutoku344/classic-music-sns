@@ -1,3 +1,4 @@
+import ProfileImage from '../components/ProfileImage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import { Mail, RefreshCw } from 'lucide-react';
@@ -37,7 +38,7 @@ export default function Messages({navigate}:{navigate:(s:ScreenName,params?:Reco
   <div className="space-y-2">
    {visible.map(r=><button key={r.id} onClick={()=>navigate('conversation',{id:r.id})} className="w-full text-left border border-ink-100 bg-white rounded-xl p-4">
     <div className="flex justify-between items-center">
-     <span className="font-semibold text-sm">{r.partner_name}</span>
+     <span className="inline-flex items-center gap-2 font-semibold text-sm"><ProfileImage userId={r.partner_id} size={36} />{r.partner_name}</span>
      {!!r.unread_count&&<span className="text-xs text-teal-700 font-bold">未読 {r.unread_count}</span>}
     </div>
     <p className="text-sm text-ink-500 truncate mt-1">{r.last_message??'メッセージを送って会話を始めましょう'}</p>

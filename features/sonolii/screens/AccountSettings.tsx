@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName } from '../types';
-import { me } from '../data';
-import Avatar from '../components/Avatar';
+import ProfileImageEditor from '../components/ProfileImageEditor';
 import { ArrowLeft, Mail, Lock, Save } from 'lucide-react';
 
 type Profile = {
+  user_id: string;
   display_name: string;
   bio: string;
   instruments: string[];
@@ -27,6 +27,8 @@ const allRegions = ['東京', '大阪', '神奈川', '京都', '愛知', '兵庫
 
 export default function AccountSettings({ navigate }: AccountSettingsProps) {
   const { isLoaded, isSignedIn, getToken } = useAuth();
+  const [savedVisibility, setSavedVisibility] = useState<Profile['visibility'] | null>(null);
+  const [profileId, setProfileId] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
   const [selectedInstruments, setSelectedInstruments] = useState<string[]>([]);
@@ -49,6 +51,8 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
         if (!res.ok) throw new Error(`取得失敗 HTTP ${res.status}`);
         const data: ProfileResponse = await res.json() as ProfileResponse;
         if (active && data.profile) {
+          setProfileId(data.profile.user_id);
+          setSavedVisibility(data.profile.visibility);
           setDisplayName(data.profile.display_name);
           setBio(data.profile.bio);
           setSelectedInstruments(data.profile.instruments);
@@ -77,6 +81,9 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
         body: JSON.stringify({ displayName, bio, instruments: selectedInstruments, region: selectedRegion, visibility }),
       });
       if (!res.ok) throw new Error(`保存失敗 HTTP ${res.status}`);
+      const data = await res.json() as ProfileResponse;
+      setProfileId(data.profile?.user_id ?? null);
+      setSavedVisibility(data.profile?.visibility ?? null);
       setNotice('プロフィールを保存しました');
     } catch(e) { setError(String(e)); }
     finally { setSaving(false); }
@@ -94,13 +101,9 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
       <div className="space-y-5">
         <div className="bg-white rounded-2xl border border-ink-100 p-6">
           <h2 className="text-sm font-semibold text-ink-900 mb-4">プロフィール</h2>
-          <div className="flex items-center gap-4 mb-4">
-            <Avatar user={me} size="lg" />
-            <button type="button" disabled className="px-4 py-2 bg-ink-50 text-ink-400 rounded-lg text-sm font-medium cursor-not-allowed opacity-60">
-              画像変更（準備中）
-            </button>
-          </div>
-          <p className="text-xs text-ink-400 mb-4">画像変更は準備中です。プロフィールの保存には含まれません。</p>
+          {isSignedIn && !loading && (profileId
+            ? <ProfileImageEditor key={profileId} userId={profileId} visibilityPending={saving || savedVisibility !== visibility} />
+            : <p className="text-xs text-ink-500 mb-4">プロフィールを保存すると画像を登録できます。</p>)}
           <div className="space-y-3">
             <div>
               <label className="block text-xs font-medium text-ink-500 mb-1">表示名</label>
@@ -164,7 +167,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
             <div className="space-y-2">
               {([
                 ['public','公開','誰でもプロフィールを閲覧できます'],
-                ['followers','フォロワーのみ公開','承認済みフォロワーに公開（STEP 10まで本人以外には非公開）'],
+                ['followers','フォロワーのみ公開','承認済みフォロワーに公開'],
                 ['private','非公開','他のユーザーには表示名のみ公開'],
               ] as const).map(([value,label,description]) => (
                 <label key={value} className="flex items-start gap-3 p-3 rounded-xl border border-ink-200 cursor-pointer">

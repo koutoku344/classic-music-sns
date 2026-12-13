@@ -1,3 +1,4 @@
+import ProfileImage from '../components/ProfileImage';
 import type { ScreenName } from '../types';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -217,6 +218,7 @@ export default function Notifications({ navigate }: {
                   <div className="flex-shrink-0 pt-1"><NoticeIcon type={item.type} /></div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-ink-800">
+                      {item.actorId && <span className="mr-2"><ProfileImage userId={item.actorId} size={24} /></span>}
                       {item.actorName ? <span className="font-semibold">{item.actorName}さんが </span> : null}
                       {labels[item.type] ?? '新しいお知らせがあります'}
                     </p>

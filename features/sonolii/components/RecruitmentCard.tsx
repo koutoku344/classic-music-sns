@@ -1,3 +1,4 @@
+import ProfileImage from './ProfileImage';
 import type { ReactNode } from 'react';
 import { MapPin, Users, Music2, Activity, ChevronRight } from 'lucide-react';
 import type { RecruitmentRow } from '../lib/recruitmentApi';
@@ -12,7 +13,7 @@ export default function RecruitmentCard({ recruitment:r, onClick, onUserClick, a
  className="cursor-pointer">
   <div className="flex items-center gap-3 mb-3">
     <div className="flex-1 min-w-0">
-      <button type="button" onClick={e=>{e.stopPropagation();onUserClick?.();}} className="font-medium text-ink-900 text-sm truncate hover:text-teal-700">{r.display_name}</button>
+      <button type="button" onClick={e=>{e.stopPropagation();onUserClick?.();}} className="font-medium text-ink-900 text-sm truncate hover:text-teal-700"><span className="mr-2"><ProfileImage userId={r.user_id} /></span>{r.display_name}</button>
       <p className="text-xs text-ink-400">{new Date(r.created_at).toLocaleDateString('ja-JP')}</p>
     </div>
     <span className={`px-2.5 py-1 text-xs rounded-full border ${r.status==='open'?'bg-sage-100 text-sage-700 border-sage-300':'bg-ink-100 text-ink-500 border-ink-200'}`}>{r.status==='open'?'募集中':'募集終了'}</span>

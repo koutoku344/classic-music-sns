@@ -1,3 +1,4 @@
+import ProfileImage from '../components/ProfileImage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import { ArrowLeft, Music2, MoreHorizontal, Trash2 } from 'lucide-react';
@@ -133,7 +134,7 @@ export default function PostDetail({ postId, navigate }: Props) {
           <div className="flex justify-between gap-3 items-start">
             <button onClick={() => navigate('userProfile', { id: post.user_id })}
               className="font-medium text-ink-900 hover:text-teal-700 text-left">
-              {post.display_name || 'ユーザー'}
+              <span className="mr-2"><ProfileImage userId={post.user_id} /></span>{post.display_name || 'ユーザー'}
             </button>
             <div className="flex items-center gap-2">
               <span className="text-xs text-ink-400">

@@ -1,3 +1,4 @@
+import ProfileImage from '../components/ProfileImage';
 import ContentActions from '../components/ContentActions';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -54,7 +55,7 @@ export default function RecruitmentDetail({recruitmentId,navigate}:{recruitmentI
   {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
   {!row?<p>この募集は見つかりません。</p>:<>
    <div className="bg-white border border-ink-100 rounded-2xl p-5 space-y-4">
-    <div className="flex items-center justify-between gap-2"><button onClick={()=>navigate('userProfile',{id:row.user_id})} className="font-medium text-teal-700">{row.display_name}</button><span className="text-xs">{row.status==='open'?'募集中':'募集終了'}</span></div>
+    <div className="flex items-center justify-between gap-2"><button onClick={()=>navigate('userProfile',{id:row.user_id})} className="font-medium text-teal-700"><span className="mr-2"><ProfileImage userId={row.user_id} /></span>{row.display_name}</button><span className="text-xs">{row.status==='open'?'募集中':'募集終了'}</span></div>
     <h1 className="text-xl font-serif">{row.composer_name&&row.piece_title?`${row.composer_name} / ${row.piece_title}`:'曲目未指定'}</h1>
     <div className="text-sm space-y-1 text-ink-600"><p>楽器：{row.instruments.length?row.instruments.join('・'):'募集楽器の指定なし'}</p><p>地域：{row.regions.join('・')}</p><p>レベル：{row.level}　目的：{row.purpose}</p></div>
     <p className="whitespace-pre-wrap text-sm text-ink-800">{row.description}</p>

@@ -193,3 +193,34 @@ test('STEP15 community hides application counts and keeps the link to recruitmen
   assert.match(detail, /row\.applicants/);
   assert.match(detail, /row\.instrument_counts/);
 });
+
+test('STEP15-E avatar writes use the authenticated id and reads respect profile visibility', () => {
+  const api = read('backend/src/index.ts');
+  const avatar = read('backend/src/avatar.ts');
+  assert.match(api, /writeAvatar\(request, env.MEDIA_BUCKET, userId, headers\)/);
+  assert.match(api, /readAvatar\(env.MEDIA_BUCKET, String\(row.user_id\), canSee, headers\)/);
+  assert.match(avatar, /canSee \? await bucket.get/);
+  assert.match(avatar, /private, no-store/);
+  assert.match(avatar, /bucket.delete\(key\(userId\)\)/);
+  assert.match(avatar, /bucket.put\(key\(userId\)/);
+});
+
+test('STEP15-E avatar editing is separate from profile updates and reflects saved visibility', () => {
+  const settings = read('features/sonolii/screens/AccountSettings.tsx');
+  const editor = read('features/sonolii/components/ProfileImageEditor.tsx');
+  assert.match(settings, /savedVisibility !== visibility/);
+  assert.match(editor, /disabled=\{busy \|\| visibilityPending\}/);
+  assert.match(editor, /canvas.width = canvas.height = 384/);
+  assert.match(editor, /画像を削除/);
+  assert.match(editor, /画像を保存/);
+  assert.doesNotMatch(settings, /画像変更は準備中/);
+});
+
+test('STEP15-E profile images appear on profiles, posts, comments, recruitment and DM screens', () => {
+  for (const name of ['MyPage', 'UserProfile', 'Community', 'PostDetail', 'RecruitmentDetail', 'Search', 'Notifications', 'Messages', 'Conversation']) {
+    assert.match(read('features/sonolii/screens/' + name + '.tsx'), /<ProfileImage userId=/);
+  }
+  assert.match(read('features/sonolii/components/PostFeedback.tsx'), /!deleted && .*<ProfileImage/);
+  assert.match(read('features/sonolii/components/RecruitmentCard.tsx'), /<ProfileImage userId=\{r.user_id\}/);
+  assert.match(read('backend/src/messages.ts'), /pr.user_id AS partner_id/);
+});

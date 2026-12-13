@@ -1,3 +1,4 @@
+import ProfileImage from '../components/ProfileImage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName } from '../types';
@@ -150,7 +151,7 @@ export default function Community({ navigate }: CommunityProps) {
             <div className="flex items-center justify-between gap-2">
               <button type="button" onClick={e => { e.stopPropagation(); navigate('userProfile', { id: post.user_id }); }}
                 className="font-medium text-ink-900 text-sm hover:text-teal-700">
-                {post.display_name || 'ユーザー'}
+                <span className="mr-2"><ProfileImage userId={post.user_id} /></span>{post.display_name || 'ユーザー'}
               </button>
               <span className="text-xs text-ink-400">{formattedDate(post.created_at)}</span>
             </div>

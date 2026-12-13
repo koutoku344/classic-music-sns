@@ -1,3 +1,4 @@
+import ProfileImage from '../components/ProfileImage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName, Piece } from '../types';
@@ -8,7 +9,7 @@ import { listPosts, type PostRow } from '../lib/postApi';
 import PostSummary from '../components/PostSummary';
 import RecruitmentCard from '../components/RecruitmentCard';
 import PiecePicker from '../components/PiecePicker';
-import { Search as SearchIcon, Music2, MapPin, X, UserRound } from 'lucide-react';
+import { Search as SearchIcon, Music2, MapPin, X } from 'lucide-react';
 
 interface SearchProps {
   navigate: (s: ScreenName, params?: Record<string, string>) => void;
@@ -192,7 +193,7 @@ export default function Search({ navigate }: SearchProps) {
           <div className="space-y-3">
             {userRows.map(u=><button key={u.user_id} type="button" onClick={()=>navigate('userProfile',{id:u.user_id})}
               className="w-full text-left bg-white rounded-xl border border-ink-100 p-4 flex gap-3 items-center">
-              <UserRound size={32} className="text-ink-400 flex-shrink-0"/>
+              <ProfileImage userId={u.user_id} size={36} />
               <div><p className="font-medium text-sm">{u.display_name}</p>
                 <p className="text-xs text-ink-500">{u.instruments?.join('・')||'楽器未設定'} · {u.region||'地域未設定'}</p>
               </div>

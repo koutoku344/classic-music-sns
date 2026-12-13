@@ -1,3 +1,4 @@
+import ProfileImage from '../components/ProfileImage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName, Piece } from '../types';
@@ -18,7 +19,6 @@ import {
   Calendar,
   Clock,
   HardDrive,
-  UserRound,
   Settings,
 } from 'lucide-react';
 
@@ -273,7 +273,7 @@ export default function MyPage({ navigate }: MyPageProps) {
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
       <div className="bg-white rounded-2xl border border-ink-100 p-6 mb-5 animate-slide-up">
         <div className="flex items-start gap-4 mb-4">
-          <div className="w-20 h-20 rounded-full bg-ink-100 text-ink-400 flex items-center justify-center flex-shrink-0" aria-label="プロフィール画像未設定"><UserRound size={36}/></div>
+          <ProfileImage userId={profile?.user_id} size={80} />
           <div className="flex-1 min-w-0">
             <h1 className="font-serif text-xl font-bold text-ink-900">
               {profile?.display_name || 'プロフィール未設定'}

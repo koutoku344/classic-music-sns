@@ -1,3 +1,4 @@
+import ProfileImage from './ProfileImage';
 import ContentActions from './ContentActions';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, MessageCircle, Trash2, Reply, Clock3 } from 'lucide-react';
@@ -213,6 +214,7 @@ export default function PostFeedback({
       <div key={item.id} className="border-b border-ink-100 py-3 last:border-b-0">
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm font-medium text-ink-800">
+            {!deleted && <span className="mr-2"><ProfileImage userId={item.user_id} size={24} /></span>}
             {deleted ? '削除されたコメント' : item.display_name || 'ユーザー'}
           </p>
           <span className="text-xs text-ink-400 shrink-0">

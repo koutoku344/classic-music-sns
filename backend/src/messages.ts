@@ -22,7 +22,7 @@ export async function handleMessages(request:Request,sql:Sql,userId:string|null,
  }
  if(m==="GET"&&p==="/conversations"){
   const rows=await sql`
-   SELECT c.id,c.updated_at,pr.display_name AS partner_name,
+   SELECT c.id,c.updated_at,pr.user_id AS partner_id,pr.display_name AS partner_name,
    (SELECT dm.body FROM public.direct_messages dm WHERE dm.conversation_id=c.id ORDER BY dm.created_at DESC,dm.id DESC LIMIT 1) AS last_message,
    (SELECT count(*)::int FROM public.direct_messages dm WHERE dm.conversation_id=c.id AND dm.sender_id<>${userId}::uuid
      AND dm.created_at>(CASE WHEN c.user_a_id=${userId}::uuid THEN c.user_a_read_at ELSE c.user_b_read_at END)) AS unread_count

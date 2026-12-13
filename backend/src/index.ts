@@ -1,3 +1,4 @@
+import { readAvatar, writeAvatar, type AvatarBucket } from "./avatar";
 import { verifyToken } from "@clerk/backend";
 import { neon } from "@neondatabase/serverless";
 import { handleMedia, isMediaRoute, cleanupMedia, type MediaEnv } from "./media";
@@ -11,6 +12,7 @@ import { handleSaved, isSavedRoute } from "./saved";
 import { handleUserSearch, isPublicUserSearch } from "./search";
 
 interface Env extends MediaEnv {
+  MEDIA_BUCKET: MediaEnv["MEDIA_BUCKET"] & AvatarBucket;
   DATABASE_URL: string;
   CLERK_JWT_KEY: string;
   FEEDBACK_RATE_LIMIT: {
@@ -310,7 +312,8 @@ export default {
     const minePatch = request.method === "PATCH" && url.pathname === "/me/profile";
     const sync = request.method === "POST" && url.pathname === "/users/sync";
     const check = request.method === "GET" && url.pathname === "/auth-check";
-    const match = url.pathname.match(/^\/profiles\/([0-9a-fA-F-]{36})$/);
+    const avatarWrite = url.pathname === "/me/avatar" && (request.method === "PUT" || request.method === "DELETE");
+    const match = url.pathname.match(/^\/profiles\/([0-9a-fA-F-]{36})(\/avatar)?$/);
     const publicGet = request.method === "GET" && !!match;
 
     const catalogGet = request.method === "GET" && url.pathname === "/catalog/pieces";
@@ -330,7 +333,7 @@ export default {
     const practicePatch = request.method === "PATCH" && !!practiceMatch;
     const practiceDelete = request.method === "DELETE" && !!practiceMatch;
 
-    if (!(mineGet || minePatch || sync || check || publicGet ||
+    if (!(avatarWrite || mineGet || minePatch || sync || check || publicGet ||
       catalogGet || repList || repCreate || repUpdate || repDelete ||
       userPiecesList || userPiecesCreate || userPiecesPatch ||
       practicesList || practicesCreate || practiceGet || practicePatch || practiceDelete ||
@@ -444,6 +447,7 @@ export default {
 
       if (publicGet) {
         const id = match![1];
+        if (!uuidPattern.test(id)) return reply({ error: "not_found" }, 404, headers);
         const rows = await sql`
           SELECT
             p.user_id,
@@ -494,6 +498,9 @@ export default {
           row.visibility === "public" ||
           (row.visibility === "followers" && isAcceptedFollower);
 
+        if (match![2]) {
+          return await readAvatar(env.MEDIA_BUCKET, String(row.user_id), canSee, headers);
+        }
         if (!canSee) {
           return reply(
             {
@@ -538,6 +545,12 @@ export default {
       `;
 
       const userId = users[0].id as string;
+
+      if (avatarWrite) {
+        const profiles = await sql`SELECT 1 FROM public.profiles WHERE user_id = ${userId}::uuid`;
+        if (!profiles.length) return reply({ error: "profile_required" }, 409, headers);
+        return await writeAvatar(request, env.MEDIA_BUCKET, userId, headers);
+      }
 
       if (isSavedRoute(url.pathname)) {
         return await handleSaved(request, sql, userId, headers);
