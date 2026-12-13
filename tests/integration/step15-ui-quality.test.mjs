@@ -414,3 +414,12 @@ test('STEP15-I search, community and detail use the current media player props',
     assert.doesNotMatch(source, /\b(?:onTimestampComment|onOpenTimestamp|onAudioTimeChange)\b/, name);
   }
 });
+
+test('STEP15-I detail media and feedback have distinct keys stable across seeks', () => {
+  const detail = read('features/sonolii/screens/PostDetail.tsx');
+  for (const [component, prefix] of [['PostMediaView', 'media'], ['PostFeedback', 'feedback']]) {
+    assert.equal(detail.split('<' + component).length - 1, 1, component);
+    const props = detail.split('<' + component)[1].split('/>')[0];
+    assert.ok(props.includes('key={`' + prefix + '-${post.id}`}'), component);
+  }
+});

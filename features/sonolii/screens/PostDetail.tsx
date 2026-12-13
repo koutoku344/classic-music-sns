@@ -160,7 +160,7 @@ export default function PostDetail({ postId, navigate }: Props) {
           {post.body && <p className="text-sm text-ink-700 leading-relaxed whitespace-pre-line">{post.body}</p>}
 
           <PostMediaView postId={post.id} media={post.media ?? []} getToken={getToken}
-            key={post.id} audioRef={audioRef}
+            key={`media-${post.id}`} audioRef={audioRef}
             seekToSeconds={seekSeconds} seekVersion={seekVersion} />
 
           {post.feedback_prefs?.length > 0 && (
@@ -172,7 +172,7 @@ export default function PostDetail({ postId, navigate }: Props) {
           )}
 
           <PostFeedback
-            key={post.id}
+            key={`feedback-${post.id}`}
             initialCommentCount={post.comment_count ?? 0}
             postId={post.id}
             commentsEnabled={post.comments_enabled}
