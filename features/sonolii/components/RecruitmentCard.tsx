@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { MapPin, Users, Music2, Activity, ChevronRight } from 'lucide-react';
 import type { RecruitmentRow } from '../lib/recruitmentApi';
 
-export default function RecruitmentCard({ recruitment:r, onClick, onUserClick, actions }: {
+export default function RecruitmentCard({ recruitment:r, onClick, onUserClick, actions, showCounts = true }: {
+  showCounts?: boolean;
   actions?: ReactNode;
   recruitment:RecruitmentRow;onClick?:()=>void;onUserClick?:()=>void;
 }) {
@@ -24,13 +25,15 @@ export default function RecruitmentCard({ recruitment:r, onClick, onUserClick, a
     <span className="flex items-center gap-1 px-2.5 py-1 bg-teal-50 rounded-lg"><Users size={12}/>{r.purpose}</span>
   </div>
   <p className="text-sm text-ink-600 line-clamp-2">{r.description}</p>
-  <div className="mt-3 pt-3 border-t border-ink-100 space-y-2">
-    <div className="flex items-center justify-between"><span className="text-xs text-ink-400">承認済み {r.applicants}件</span><ChevronRight size={16} className="text-ink-300"/></div>
-    <div className="flex gap-x-3 gap-y-1 flex-wrap text-xs text-ink-600" aria-label="楽器別応募件数">
-      {(r.instruments.length?r.instruments:['その他']).map(instrument=><span key={instrument}>{instrument}：{r.instrument_counts?.[instrument]??0}件</span>)}
-      {r.instruments.length>0&&!r.instruments.includes('その他')&&<span>その他：{r.instrument_counts?.['その他']??0}件</span>}
+  {showCounts && (
+    <div className="mt-3 pt-3 border-t border-ink-100 space-y-2">
+      <div className="flex items-center justify-between"><span className="text-xs text-ink-400">承認済み {r.applicants}件</span><ChevronRight size={16} className="text-ink-300"/></div>
+      <div className="flex gap-x-3 gap-y-1 flex-wrap text-xs text-ink-600" aria-label="楽器別応募件数">
+        {(r.instruments.length?r.instruments:['その他']).map(instrument=><span key={instrument}>{instrument}：{r.instrument_counts?.[instrument]??0}件</span>)}
+        {r.instruments.length>0&&!r.instruments.includes('その他')&&<span>その他：{r.instrument_counts?.['その他']??0}件</span>}
+      </div>
     </div>
-  </div>
+  )}
  </div>
  {actions && <div className="mt-3">{actions}</div>}
  </article>;

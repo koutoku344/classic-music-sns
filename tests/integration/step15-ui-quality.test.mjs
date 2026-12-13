@@ -182,3 +182,14 @@ test('STEP15 post details show interactive like and comment counts before sharin
   assert.match(feedback, /setCommentCount\(count => count \+ 1\)/);
   assert.match(feedback, /setCommentCount\(count => Math.max\(0, count - 1\)\)/);
 });
+
+test('STEP15 community hides application counts and keeps the link to recruitment details', () => {
+  const community = read('features/sonolii/screens/Community.tsx');
+  const card = read('features/sonolii/components/RecruitmentCard.tsx');
+  const detail = read('features/sonolii/screens/RecruitmentDetail.tsx');
+  assert.match(community, /<RecruitmentCard\s+[^>]*showCounts=\{false\}[\s\S]*?navigate\('recruitmentDetail', \{ id: item.id \}\)/);
+  assert.match(card, /showCounts = true/);
+  assert.match(card, /showCounts && \([\s\S]*?r\.applicants[\s\S]*?r\.instrument_counts[\s\S]*?\n  \)\}/);
+  assert.match(detail, /row\.applicants/);
+  assert.match(detail, /row\.instrument_counts/);
+});

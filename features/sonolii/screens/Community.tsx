@@ -198,6 +198,7 @@ export default function Community({ navigate }: CommunityProps) {
               <RecruitmentCard
                 key={item.id}
                 recruitment={item}
+                showCounts={false}
                 onClick={() => navigate('recruitmentDetail', { id: item.id })}
                 onUserClick={() => navigate('userProfile', { id: item.user_id })}
                 actions={<ContentActions kind="recruitment" id={item.id} getToken={getToken} />}
