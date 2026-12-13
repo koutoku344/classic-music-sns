@@ -83,7 +83,9 @@ test('STEP15 community shows feedback totals and share actions',()=>{
  assert.match(api,/AS comment_count/);
  assert.match(community,/post.like_count/);
  assert.match(community,/post.comment_count/);
- assert.match(community,/ShareButton/);
+ assert.match(community,/ContentActions/);
+ assert.equal(api.match(/AS like_count/g)?.length, 2);
+ assert.equal(api.match(/AS comment_count/g)?.length, 2);
 });
 
 test('STEP15 help and pricing do not advertise nonexistent paid features',()=>{
@@ -156,12 +158,27 @@ test('STEP15 saved posts and recruitments share the three-column grid and open t
   assert.match(grid, /navigate\('recruitmentDetail', \{ id: item.item_id/);
 });
 
-test('STEP15 community and both detail pages use the same save toggle', () => {
+test('STEP15 share precedes save inside both community cards and detail screens', () => {
+  const actions = read('features/sonolii/components/ContentActions.tsx');
   const community = read('features/sonolii/screens/Community.tsx');
-  const post = read('features/sonolii/screens/PostDetail.tsx');
+  const card = read('features/sonolii/components/RecruitmentCard.tsx');
   const recruitment = read('features/sonolii/screens/RecruitmentDetail.tsx');
-  assert.match(community, /<SaveButton kind="post" id=\{post.id\}/);
-  assert.match(community, /<SaveButton kind="recruitment" id=\{item.id\}/);
-  assert.match(post, /<SaveButton kind="post" id=\{post.id\}/);
-  assert.match(recruitment, /<SaveButton kind="recruitment" id=\{row.id\}/);
+  assert.match(actions, /\{children\}\s*<ShareButton[^>]*\/>\s*<SaveButton/);
+  assert.match(actions, /'\/posts\/' : '\/recruitments\/'/);
+  assert.match(community, /<ContentActions kind="post" id=\{post.id\}/);
+  assert.match(community, /actions=\{<ContentActions kind="recruitment" id=\{item.id\}/);
+  assert.match(card, /<\/div>\s*\{actions && [\s\S]*?<\/article>/);
+  assert.match(recruitment, /<ContentActions kind="recruitment" id=\{row.id\}/);
+});
+
+test('STEP15 post details show interactive like and comment counts before sharing', () => {
+  const post = read('features/sonolii/screens/PostDetail.tsx');
+  const feedback = read('features/sonolii/components/PostFeedback.tsx');
+  assert.match(post, /initialCommentCount=\{post.comment_count \?\? 0\}/);
+  assert.doesNotMatch(post, /<SaveButton/);
+  const row = feedback.slice(feedback.indexOf('<ContentActions'), feedback.indexOf('</ContentActions>'));
+  assert.match(row, /togglePostLike\(\)[\s\S]*?<Heart size=\{16\}[\s\S]*?<MessageCircle size=\{16\} \/>\{commentCount\}/);
+  assert.match(row, /commentInputRef.current/);
+  assert.match(feedback, /setCommentCount\(count => count \+ 1\)/);
+  assert.match(feedback, /setCommentCount\(count => Math.max\(0, count - 1\)\)/);
 });

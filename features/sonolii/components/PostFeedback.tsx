@@ -1,3 +1,4 @@
+import ContentActions from './ContentActions';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, MessageCircle, Trash2, Reply, Clock3 } from 'lucide-react';
 import type { TokenGetter } from '../lib/mediaApi';
@@ -9,6 +10,7 @@ import {
 
 type Props = {
   postId: string;
+  initialCommentCount?: number;
   commentsEnabled: boolean;
   myUserId: string | null;
   profileReady: boolean;
@@ -31,10 +33,12 @@ function formatTime(seconds: number): string {
 }
 
 export default function PostFeedback({
-  postId, commentsEnabled, myUserId, profileReady, onCreateProfile,
+  postId, initialCommentCount = 0, commentsEnabled, myUserId, profileReady, onCreateProfile,
   ownerId, getToken, hasAudio,
   currentAudioSeconds, onSeek, timestampRequest,
 }: Props) {
+  const [commentCount, setCommentCount] = useState(initialCommentCount);
+  const commentsRef = useRef<HTMLHeadingElement>(null);
   const [roots, setRoots] = useState<FeedbackComment[]>([]);
   const [rootCursor, setRootCursor] = useState<string | null>(null);
   const [replies, setReplies] = useState<Record<string, FeedbackComment[]>>({});
@@ -126,6 +130,7 @@ export default function PostFeedback({
         postId, getToken, body.trim(), replyTarget ? null : timestamp,
         replyTarget?.id ?? null,
       );
+      setCommentCount(count => count + 1);
       const currentRoot = replyTarget?.root;
       setBody('');
       setTimestamp(null);
@@ -175,6 +180,7 @@ export default function PostFeedback({
     setError('');
     try {
       await deleteFeedbackComment(postId, item.id, getToken);
+      setCommentCount(count => Math.max(0, count - 1));
       if (item.parent_comment_id) {
         await loadReplies(item.parent_comment_id);
         await loadRoots();
@@ -275,7 +281,7 @@ export default function PostFeedback({
   }
 
   return (
-    <section className="border-t border-ink-100 pt-4 space-y-4">
+    <section className="space-y-4">
       {showProfilePrompt && (
         <div role="dialog" aria-modal="true" aria-label="プロフィールを作成してください"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
@@ -303,15 +309,26 @@ export default function PostFeedback({
             onClick={onCreateProfile}>プロフィールを設定する</button>
         </p>
       )}
-      <button type="button" disabled={busy} onClick={() => void togglePostLike()}
-        className={postLikes.likedByMe
-          ? 'text-rose-600 flex items-center gap-2 text-sm'
-          : 'text-ink-600 flex items-center gap-2 text-sm'}>
-        <Heart size={20} fill={postLikes.likedByMe ? 'currentColor' : 'none'}/>
-        いいね {postLikes.likeCount}
-      </button>
-      <div>
-        <h3 className="font-semibold text-ink-900 flex gap-2 items-center">
+      <ContentActions kind="post" id={postId} getToken={getToken}>
+        <button type="button" disabled={busy || loading} onClick={() => void togglePostLike()}
+          aria-pressed={postLikes.likedByMe} aria-label={`いいね ${postLikes.likeCount}件`}
+          className={postLikes.likedByMe ? 'inline-flex items-center gap-1 text-rose-600' : 'inline-flex items-center gap-1'}>
+          <Heart size={16} fill={postLikes.likedByMe ? 'currentColor' : 'none'} />
+          {postLikes.likeCount}
+        </button>
+        <button type="button" className="inline-flex items-center gap-1"
+          aria-label={`コメント ${commentCount}件`}
+          onClick={() => {
+            const target = commentsEnabled && commentInputRef.current && !commentInputRef.current.disabled
+              ? commentInputRef.current : commentsRef.current;
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({ block: 'center' });
+          }}>
+          <MessageCircle size={16} />{commentCount}
+        </button>
+      </ContentActions>
+      <div className="border-t border-ink-100 pt-4">
+        <h3 ref={commentsRef} tabIndex={-1} className="font-semibold text-ink-900 flex gap-2 items-center">
           <MessageCircle size={18}/> コメント
         </h3>
         {loading && <p className="text-sm text-ink-500 mt-3">読み込み中...</p>}

@@ -4,8 +4,7 @@ import type { ScreenName } from '../types';
 import { listRecruitments, type RecruitmentRow } from '../lib/recruitmentApi';
 import { listPosts, type PostRow } from '../lib/postApi';
 import PostMediaView from '../components/PostMediaView';
-import ShareButton from '../components/ShareButton';
-import SaveButton from '../components/SaveButton';
+import ContentActions from '../components/ContentActions';
 import RecruitmentCard from '../components/RecruitmentCard';
 import { Plus, Users, Music2, MessageCircle, Heart } from 'lucide-react';
 
@@ -167,12 +166,10 @@ export default function Community({ navigate }: CommunityProps) {
                   ? seconds => navigate('postDetail', { id: post.id, commentAt: String(seconds) })
                   : undefined} />
             </div>
-            <div className="flex items-center gap-5 text-sm text-ink-500" aria-label="投稿の反応">
+            <ContentActions kind="post" id={post.id} getToken={getToken}>
               <span className="inline-flex items-center gap-1"><Heart size={16}/>{post.like_count??0}</span>
               <span className="inline-flex items-center gap-1"><MessageCircle size={16}/>{post.comment_count??0}</span>
-              <ShareButton path={"/posts/"+post.id} label="投稿"/>
-              <SaveButton kind="post" id={post.id} getToken={getToken}/>
-            </div>
+            </ContentActions>
             {post.feedback_prefs?.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {post.feedback_prefs.map(p => (
@@ -198,14 +195,13 @@ export default function Community({ navigate }: CommunityProps) {
           <>
             {recruitError && <p role="alert" className="text-sm text-red-600">{recruitError}</p>}
             {recruitments.filter(item => item.status === "open").map(item => (
-              <div key={item.id} className="space-y-1">
-                <RecruitmentCard
-                  recruitment={item}
-                  onClick={() => navigate('recruitmentDetail', { id: item.id })}
-                  onUserClick={() => navigate('userProfile', { id: item.user_id })}
-                />
-                <div className="flex justify-end items-center"><SaveButton kind="recruitment" id={item.id} getToken={getToken}/><ShareButton path={"/recruitments/"+item.id} label="募集"/></div>
-              </div>
+              <RecruitmentCard
+                key={item.id}
+                recruitment={item}
+                onClick={() => navigate('recruitmentDetail', { id: item.id })}
+                onUserClick={() => navigate('userProfile', { id: item.user_id })}
+                actions={<ContentActions kind="recruitment" id={item.id} getToken={getToken} />}
+              />
             ))}
             {recruitCursor && <button onClick={() => void loadMoreRecruitments()} disabled={recruitMoreBusy}
               className="w-full py-3 text-sm text-teal-700 border border-ink-200 rounded-xl disabled:opacity-50">

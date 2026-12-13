@@ -1,4 +1,4 @@
-import SaveButton from '../components/SaveButton';
+import ContentActions from '../components/ContentActions';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName } from '../types';
@@ -64,9 +64,7 @@ export default function RecruitmentDetail({recruitmentId,navigate}:{recruitmentI
       {(row.instruments.length?row.instruments:['その他']).map(instrument=><p key={instrument}>{instrument}：{row.instrument_counts?.[instrument]??0}件</p>)}
       {row.instruments.length>0&&!row.instruments.includes('その他')&&<p>その他：{row.instrument_counts?.['その他']??0}件</p>}
     </div>
-    <div className="flex justify-end">
-      <SaveButton kind="recruitment" id={row.id} getToken={getToken} />
-    </div>
+    <ContentActions kind="recruitment" id={row.id} getToken={getToken} />
     {owner? <div className="flex flex-wrap gap-2">
       {row.status==='open' && <button disabled={busy} onClick={()=>{setEditing(v=>!v);setEditDescription(row.description);setEditLevel(row.level);setEditPurpose(row.purpose);setEditInstruments([...row.instruments]);setEditRegions([...row.regions]);}} className="px-4 py-2 border border-ink-200 rounded-lg text-sm">{editing?'編集を閉じる':'募集内容を編集'}</button>}
       <button disabled={busy} onClick={()=>void perform(()=>setRecruitmentStatus(row.id,row.status==='open'?'closed':'open',getToken))} className="px-4 py-2 bg-teal-600 text-white rounded-lg text-sm">{row.status==='open'?'募集を終了':'募集を再開'}</button>
