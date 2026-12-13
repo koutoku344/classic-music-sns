@@ -406,3 +406,11 @@ test('STEP15-I storage moves to account settings and practice remains in all', (
   assert.match(mine, /const showPractice = filter === 'all';/);
   assert.match(read('features/sonolii/screens/AccountSettings.tsx'), /getMediaUsage\(getToken\)[\s\S]*navigate\('mediaManager'\)/);
 });
+
+test('STEP15-I search, community and detail use the current media player props', () => {
+  for (const name of ['components/PostSummary', 'screens/Community', 'screens/PostDetail']) {
+    const source = read('features/sonolii/' + name + '.tsx');
+    assert.match(source, /<PostMediaView\b/, name);
+    assert.doesNotMatch(source, /\b(?:onTimestampComment|onOpenTimestamp|onAudioTimeChange)\b/, name);
+  }
+});
