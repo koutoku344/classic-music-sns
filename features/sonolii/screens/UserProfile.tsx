@@ -1,4 +1,6 @@
 "use client";
+import LoadError from '../components/LoadError';
+import { userMessage } from '../lib/userMessage';
 
 import { TrophyPanel } from '../components/Trophies';
 import ProfileImage from '../components/ProfileImage';
@@ -77,7 +79,7 @@ export default function UserProfile({
         if (!controller.signal.aborted) setProfile(data.profile);
       } catch (e) {
         if (!controller.signal.aborted) {
-          setError('プロフィールを読み込めませんでした。再度お試しください。');
+          setError('プロフィールを読み込めませんでした。もう一度お試しください。');
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -100,19 +102,23 @@ export default function UserProfile({
       .then(page => {
         if (active) { setPosts(page.posts); setPostsCursor(page.nextCursor); }
       })
-      .catch(e => { if (active) setPostsError('投稿を読み込めませんでした。再度お試しください。'); })
+      .catch(e => { if (active) setPostsError('投稿を読み込めませんでした。もう一度お試しください。'); })
       .finally(() => { if (active) setPostsLoading(false); });
     return () => { active = false; };
   }, [isLoaded, profile?.user_id, profile?.restricted, getToken]);
 
+  const [recruitError, setRecruitError] = useState('');
+  const [recruitRetry, setRecruitRetry] = useState(0);
   useEffect(()=>{
-    if(!isLoaded||!profile?.user_id||profile.restricted){setRecruitments([]);return;}
+    setRecruitError('');
+    setRecruitments([]);
+    if(!isLoaded||!profile?.user_id||profile.restricted) return;
     let active=true;
     void listRecruitments(getToken).then(result=>{
       if(active)setRecruitments(result.recruitments.filter(r=>r.user_id===profile.user_id));
-    }).catch(()=>{if(active)setRecruitments([]);});
+    }).catch(()=>{if(active)setRecruitError('募集を読み込めませんでした。');});
     return()=>{active=false;};
-  },[isLoaded,profile?.user_id,profile?.restricted,getToken]);
+  },[isLoaded,profile?.user_id,profile?.restricted,getToken,recruitRetry]);
 
   const [followStatus, setFollowStatus] = useState<'self' | 'pending' | 'accepted' | null>(null);
   const [followLoading, setFollowLoading] = useState(false);
@@ -166,7 +172,7 @@ export default function UserProfile({
         setFollowStatus(data.follow.status);
       }
     } catch (e) {
-      setFollowError('フォロー操作を完了できませんでした。再度お試しください。');
+      setFollowError('フォロー操作を完了できませんでした。もう一度お試しください。');
     } finally {
       setFollowBusy(false);
     }
@@ -182,7 +188,7 @@ export default function UserProfile({
       )]);
       setPostsCursor(page.nextCursor);
     } catch (e) {
-      setPostsError(e instanceof Error ? e.message : '追加取得に失敗しました。');
+      setPostsError(userMessage(e, '追加取得に失敗しました。'));
     } finally {
       setMoreBusy(false);
     }
@@ -197,7 +203,7 @@ export default function UserProfile({
       >
         ← 戻る
       </button>
-      {loading && <p role="status">読み込み中...</p>}
+      {loading && <p role="status">読み込み中…</p>}
       {error && <p role="alert" className="text-red-600">{error}</p>}
       {!loading && !error && profile && (
         <div className="bg-white rounded-2xl border border-ink-100 p-6 animate-slide-up">
@@ -217,7 +223,7 @@ export default function UserProfile({
                   followStatus === 'pending' ? '申請を取り消す' :
                   followStatus === 'accepted' ? 'フォローを解除' : 'フォローする'}
               </button>
-              <button type="button" disabled={dmBusy} onClick={()=>{setDmBusy(true);setDmError('');void getOrCreateConversation(profile.user_id,getToken).then(id=>navigate('conversation',{id})).catch(e=>setDmError('メッセージを開始できませんでした。再度お試しください。')).finally(()=>setDmBusy(false));}} className="ml-2 px-4 py-2 rounded-lg border border-teal-600 text-teal-700 text-sm disabled:opacity-50">メッセージ</button>
+              <button type="button" disabled={dmBusy} onClick={()=>{setDmBusy(true);setDmError('');void getOrCreateConversation(profile.user_id,getToken).then(id=>navigate('conversation',{id})).catch(e=>setDmError('メッセージを開始できませんでした。もう一度お試しください。')).finally(()=>setDmBusy(false));}} className="ml-2 px-4 py-2 rounded-lg border border-teal-600 text-teal-700 text-sm disabled:opacity-50">メッセージ</button>
               {dmError && <p role="alert" className="mt-2 text-sm text-red-600">{dmError}</p>}
               {followError && <p role="alert" className="mt-2 text-sm text-red-600">{followError}</p>}
             </div>
@@ -241,7 +247,7 @@ export default function UserProfile({
         </div>}
         {(profileTab==='all'||contentKind!=='recruitments')&&<>
           <div className="space-y-3">
-            {postsLoading&&<p className="text-sm text-ink-500">投稿を読み込み中...</p>}
+            {postsLoading&&<p className="text-sm text-ink-500">投稿を読み込み中…</p>}
             {postsError&&<p className="text-sm text-ink-600">投稿を読み込めませんでした。</p>}
             {!postsLoading&&!postsError&&posts.length===0&&<p className="text-sm text-ink-500">表示できる投稿はありません。</p>}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -253,6 +259,7 @@ export default function UserProfile({
         </>}
         {(profileTab==='all'||contentKind!=='performances')&&<div className="space-y-3 mt-3">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {recruitError && <div className="col-span-full"><LoadError message={recruitError} retry={() => setRecruitRetry(n => n + 1)} /></div>}
             {recruitments.map(r=><ProfileTile key={r.id} kind="recruitment" title={r.piece_title||r.description||'募集'} subtitle={r.status==='open'?'募集中':'募集終了'} onClick={()=>navigate('recruitmentDetail',{id:r.id})}/>)}
           </div>
         </div>}

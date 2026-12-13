@@ -1,3 +1,4 @@
+import { userMessage } from '../lib/userMessage';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName } from '../types';
@@ -59,7 +60,7 @@ export default function Practice({ navigate }: Props) {
         }
       } catch (e) {
         if (active) {
-          setError(e instanceof Error ? e.message : '練習記録を取得できませんでした。');
+          setError(userMessage(e, '練習記録を取得できませんでした。'));
         }
       } finally {
         if (active) {
@@ -168,7 +169,7 @@ export default function Practice({ navigate }: Props) {
         <button onClick={() => setView('piece')}
           className={`px-4 py-2 rounded-lg text-sm ${view === 'piece' ? 'bg-teal-600 text-white' : 'bg-white border border-ink-200'}`}>曲別</button>
       </div>
-      {loading && <p className="text-sm text-ink-600">練習記録を読み込み中...</p>}
+      {loading && <p className="text-sm text-ink-600">練習記録を読み込み中…</p>}
       {!loading && !error && isSignedIn && <PracticeDonut items={chartItems} />}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {!isSignedIn && isLoaded && <p>練習記録を見るにはログインしてください。</p>}

@@ -1,3 +1,4 @@
+import { userMessage } from '../lib/userMessage';
 import { TrophyMark } from '../components/Trophies';
 import ProfileImage from '../components/ProfileImage';
 import { useEffect, useState } from 'react';
@@ -65,7 +66,7 @@ export default function PostDetail({ postId, navigate }: Props) {
     void getPost(postId, getToken)
       .then(data => { if (active) setPost(data); })
       .catch(e => {
-        if (active) setError(e instanceof Error ? e.message : '投稿を取得できませんでした。');
+        if (active) setError(userMessage(e, '投稿を取得できませんでした。'));
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -114,7 +115,7 @@ export default function PostDetail({ postId, navigate }: Props) {
       await deletePost(post.id, getToken);
       navigate('myPage');
     } catch (e) {
-      setError(e instanceof Error ? e.message : '削除できませんでした。');
+      setError(userMessage(e, '削除できませんでした。'));
       setDeleting(false);
     }
   }
@@ -127,7 +128,7 @@ export default function PostDetail({ postId, navigate }: Props) {
       </button>
 
       {unavailable && <div role="status" className="bg-white rounded-xl border border-ink-100 p-6 text-sm text-ink-600">この投稿は閲覧できません。非公開・削除済み、または閲覧権限がない可能性があります。</div>}
-      {loading && <p role="status" className="text-sm text-ink-500">投稿を読み込み中...</p>}
+      {loading && <p role="status" className="text-sm text-ink-500">投稿を読み込み中…</p>}
       {error && <div role="alert" className="bg-white rounded-xl border border-ink-100 p-5 text-sm text-red-600">{error}</div>}
 
       {post && (

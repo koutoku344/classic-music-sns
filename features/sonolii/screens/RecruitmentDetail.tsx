@@ -1,3 +1,4 @@
+import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
 import ContentActions from '../components/ContentActions';
 import { useEffect, useState } from 'react';
@@ -47,13 +48,13 @@ export default function RecruitmentDetail({recruitmentId,navigate}:{recruitmentI
   const mine=info.profile?.user_id===value.user_id;
   setOwner(mine);
   if(mine){const items=await listRecruitmentApplicants(recruitmentId,getToken);if(active)setApplicants(items);}
- }).catch(e=>{if(active)setError(e instanceof Error?e.message:'募集を表示できませんでした。');}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[recruitmentId,getToken,clerkId]);
- async function perform(action:()=>Promise<void>){if(busy)return;setBusy(true);setError('');try{await action();window.dispatchEvent(new Event('sonolii:recruitment-changed'));await refresh();}catch(e){setError(e instanceof Error?e.message:'操作に失敗しました。');}finally{setBusy(false);}}
- if(loading)return <div className="max-w-2xl mx-auto p-6">募集を読み込み中...</div>;
+ }).catch(e=>{if(active)setError(userMessage(e, '募集を表示できませんでした。'));}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[recruitmentId,getToken,clerkId]);
+ async function perform(action:()=>Promise<void>){if(busy)return;setBusy(true);setError('');try{await action();window.dispatchEvent(new Event('sonolii:recruitment-changed'));await refresh();}catch(e){setError(userMessage(e, '操作に失敗しました。'));}finally{setBusy(false);}}
+ if(loading)return <div className="max-w-2xl mx-auto p-6">募集を読み込み中…</div>;
  return <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-5">
   <button onClick={()=>navigate('community')} className="flex gap-2 items-center text-sm text-ink-600"><ArrowLeft size={18}/> コミュニティ</button>
   {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
-  {!row?<p>この募集は見つかりません。</p>:<>
+  {!row ? (error ? null : <p>この募集は見つかりません。</p>) : <>
    <div className="bg-white border border-ink-100 rounded-2xl p-5 space-y-4">
     <div className="flex items-center justify-between gap-2"><button onClick={()=>navigate('userProfile',{id:row.user_id})} className="font-medium text-teal-700"><span className="mr-2"><ProfileImage userId={row.user_id} /></span>{row.display_name}</button><span className="text-xs">{row.status==='open'?'募集中':'募集終了'}</span></div>
     <h1 className="text-xl font-serif">{row.composer_name&&row.piece_title?`${row.composer_name} / ${row.piece_title}`:'曲目未指定'}</h1>
@@ -100,7 +101,7 @@ export default function RecruitmentDetail({recruitmentId,navigate}:{recruitmentI
       <label className="block text-sm">募集内容<textarea className="block w-full border border-ink-200 rounded-lg p-2" rows={4} maxLength={2000} value={editDescription} onChange={e=>setEditDescription(e.target.value)}/></label>
       <button disabled={busy} className="px-4 py-2 bg-teal-600 text-white rounded-lg" onClick={()=>void perform(async()=>{await updateRecruitment(row.id,{pieceId:row.piece_id,instruments:editInstruments,regions:editRegions,level:editLevel,purpose:editPurpose,description:editDescription},getToken);setEditing(false);})}>変更を保存</button>
    </section>}
-   {owner&&<section className="bg-white border border-ink-100 rounded-2xl p-5 space-y-3"><h2 className="font-semibold">応募者管理（{applicants.length}件）</h2>{applicants.length===0&&<p className="text-sm text-ink-500">応募はまだありません。</p>}
+   {owner&&<section className="bg-white border border-ink-100 rounded-2xl p-5 space-y-3"><h2 className="font-semibold">応募者管理（{applicants.length}件）</h2>{!error&&applicants.length===0&&<p className="text-sm text-ink-500">応募はまだありません。</p>}
     {applicants.map(a=><div key={a.id} className="flex items-center gap-2 flex-wrap border-b py-2"><button onClick={()=>navigate('userProfile',{id:a.applicant_id})} className="text-sm text-teal-700">{a.display_name}</button><span className="text-xs text-ink-500">{a.status==='pending'?'審査待ち':a.status==='accepted'?'承認済み':'却下済み'}</span>
      <span className="text-xs text-ink-600">{a.instrument??'楽器指定なし'}</span>
      

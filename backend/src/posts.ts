@@ -319,9 +319,7 @@ export async function handlePosts(
     const last = visible[visible.length - 1];
     const nextCursor = rows.length > limit && last
       ? `${String(last.cursor_at)}|${last.id}` : null;
-    const badges = await loadTrophies(sql, visible.map(row => String(row.user_id)));
-    const posts = visible.map(row => ({ ...row, badge: bestTrophy(badges.get(String(row.user_id))) }));
-    return reply({ posts, nextCursor }, 200, headers);
+    return reply({ posts: visible, nextCursor }, 200, headers);
   }
 
   return reply({ error: "not_found" }, 404, headers);

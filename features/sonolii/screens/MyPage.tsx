@@ -1,3 +1,5 @@
+import LoadError from '../components/LoadError';
+import { userMessage } from '../lib/userMessage';
 import { TrophyPanel, type MonthlyTrophy } from '../components/Trophies';
 import ProfileImage from '../components/ProfileImage';
 import { useEffect, useState } from 'react';
@@ -58,8 +60,12 @@ export default function MyPage({ navigate }: MyPageProps) {
   const [profileError, setProfileError] = useState('');
   const [myRepertoire, setMyRepertoire] = useState<Piece[]>([]);
   const [repertoireError, setRepertoireError] = useState('');
+  const [repertoireRetry, setRepertoireRetry] = useState(0);
   const [repertoireLoading, setRepertoireLoading] = useState(true);
   const [myPracticeRecords, setMyPracticeRecords] = useState<PracticeRow[]>([]);
+  const [practiceLoading, setPracticeLoading] = useState(true);
+  const [practiceRetry, setPracticeRetry] = useState(0);
+  const [savedRetry, setSavedRetry] = useState(0);
   const [practiceError, setPracticeError] = useState('');
   const [mediaUsage, setMediaUsage] = useState<MediaUsage | null>(null);
   const [mediaUsageError, setMediaUsageError] = useState('');
@@ -96,7 +102,7 @@ export default function MyPage({ navigate }: MyPageProps) {
         const data = (await res.json()) as ProfileResponse;
         if (active) setProfile(data.profile);
       } catch (error) {
-        if (active) setProfileError('プロフィールを読み込めませんでした。再度お試しください。');
+        if (active) setProfileError('プロフィールを読み込めませんでした。もう一度お試しください。');
       }
     })();
 
@@ -135,7 +141,7 @@ export default function MyPage({ navigate }: MyPageProps) {
       } catch (error) {
         if (active) {
           setMyRepertoire([]);
-          setRepertoireError('レパートリーを読み込めませんでした。再度お試しください。');
+          setRepertoireError('レパートリーを読み込めませんでした。もう一度お試しください。');
         }
       } finally {
         if (active) setRepertoireLoading(false);
@@ -145,7 +151,7 @@ export default function MyPage({ navigate }: MyPageProps) {
     return () => {
       active = false;
     };
-  }, [isLoaded, isSignedIn, getToken]);
+  }, [isLoaded, isSignedIn, getToken, repertoireRetry]);
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn) {
@@ -184,7 +190,7 @@ export default function MyPage({ navigate }: MyPageProps) {
       .then(page => {
         if (active) { setMyPosts(page.posts); setPostsCursor(page.nextCursor); }
       })
-      .catch(e => { if (active) setPostsError('投稿を読み込めませんでした。再度お試しください。'); })
+      .catch(e => { if (active) setPostsError('投稿を読み込めませんでした。もう一度お試しください。'); })
       .finally(() => { if (active) setPostsLoading(false); });
     return () => { active = false; };
   }, [isLoaded, isSignedIn, profile?.user_id, getToken]);
@@ -199,7 +205,7 @@ export default function MyPage({ navigate }: MyPageProps) {
       )]);
       setPostsCursor(page.nextCursor);
     } catch (e) {
-      setPostsError('追加の投稿を読み込めませんでした。再度お試しください。');
+      setPostsError('追加の投稿を読み込めませんでした。もう一度お試しください。');
     } finally {
       setPostsMoreBusy(false);
     }
@@ -217,7 +223,7 @@ export default function MyPage({ navigate }: MyPageProps) {
         const result=await listMyRecruitments(getToken);
         if(active){setMyRecruitments(result.recruitments);setRecruitmentsCursor(result.nextCursor);}
       }catch(e){
-        if(active)setRecruitmentsError('募集を読み込めませんでした。再度お試しください。');
+        if(active)setRecruitmentsError('募集を読み込めませんでした。もう一度お試しください。');
       }finally{if(active)setRecruitmentsLoading(false);}
     })();
     return()=>{active=false;};
@@ -230,26 +236,29 @@ export default function MyPage({ navigate }: MyPageProps) {
       const result=await listMyRecruitments(getToken,recruitmentsCursor);
       setMyRecruitments(old=>[...old,...result.recruitments.filter(r=>!old.some(x=>x.id===r.id))]);
       setRecruitmentsCursor(result.nextCursor);
-    }catch(e){setRecruitmentsError('追加の募集を読み込めませんでした。再度お試しください。');}
+    }catch(e){setRecruitmentsError('追加の募集を読み込めませんでした。もう一度お試しください。');}
     finally{setRecruitmentsMoreBusy(false);}
   }
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn) {
+      setPracticeLoading(false);
       setMyPracticeRecords([]);
       return;
     }
     let active = true;
     (async () => {
       try {
+        setPracticeLoading(true);
+        setPracticeError('');
         const rows = await getAllPractices(getToken);
         if (active) setMyPracticeRecords(rows);
       } catch (e) {
-        if (active) setPracticeError(e instanceof Error ? e.message : '練習記録の取得に失敗しました。');
-      }
+        if (active) setPracticeError(userMessage(e, '練習記録の取得に失敗しました。'));
+      } finally { if (active) setPracticeLoading(false); }
     })();
     return () => { active = false; };
-  }, [isLoaded, isSignedIn, getToken]);
+  }, [isLoaded, isSignedIn, getToken, practiceRetry]);
   useEffect(()=>{
     if(!isSignedIn||filter!=='saved'){setSavedItems([]);return;}
     let active=true;
@@ -258,7 +267,7 @@ export default function MyPage({ navigate }: MyPageProps) {
       .catch(()=>{if(active)setSavedError('保存済みの一覧を読み込めませんでした。');})
       .finally(()=>{if(active)setSavedLoading(false);});
     return()=>{active=false;};
-  },[isSignedIn,getToken,filter]);
+  },[isSignedIn,getToken,filter,savedRetry]);
 
   const showPosts = filter === 'all' || (filter === 'posts' && postKind !== 'recruitments');
   const showRecruitments = filter === 'all' || (filter === 'posts' && postKind !== 'performances');
@@ -333,7 +342,7 @@ export default function MyPage({ navigate }: MyPageProps) {
       <div className="bg-white rounded-2xl border border-ink-100 p-5 mb-5">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-serif text-base font-semibold text-ink-900 flex items-center gap-2">
-            <BookOpen size={18} className="text-teal-600" /> レパートリー <span className="text-xs font-normal text-ink-500 ml-1">レパートリー {myRepertoire.filter(p => p.status === "repertoire").length}件 / 練習中 {myRepertoire.filter(p => p.status === "practicing").length}件</span>
+            <BookOpen size={18} className="text-teal-600" /> レパートリー {!repertoireLoading && !repertoireError && isSignedIn && <span className="text-xs font-normal text-ink-500 ml-1">レパートリー {myRepertoire.filter(p => p.status === "repertoire").length}件 / 練習中 {myRepertoire.filter(p => p.status === "practicing").length}件</span>}
           </h2>
           <button
             onClick={() => navigate('repertoire')}
@@ -343,10 +352,10 @@ export default function MyPage({ navigate }: MyPageProps) {
           </button>
         </div>
         {repertoireLoading && (
-          <p role="status" className="text-sm text-ink-400 mb-2">レパートリーを読み込み中...</p>
+          <p role="status" className="text-sm text-ink-400 mb-2">レパートリーを読み込み中…</p>
         )}
         {repertoireError && (
-          <p role="alert" className="text-sm text-red-600 mb-2">{repertoireError}</p>
+          <LoadError message={repertoireError} retry={() => setRepertoireRetry(n => n + 1)} />
         )}
         {!repertoireLoading && !repertoireError && myRepertoire.length === 0 && (
           <p className="text-sm text-ink-400">登録されたレパートリーはありません</p>
@@ -389,8 +398,8 @@ export default function MyPage({ navigate }: MyPageProps) {
             onClick={()=>setPostKind(item.id)} className={`px-4 py-2 rounded-full text-sm ${postKind===item.id?'bg-ink-900 text-white':'bg-white border border-ink-200 text-ink-600'}`}>{item.label}</button>)}
       </div>}
       {filter==='saved'&&<div className="space-y-2 mb-5">
-        {savedLoading&&<p className="text-sm text-ink-500">保存した項目を読み込み中...</p>}
-        {savedError&&<p role="alert" className="text-sm text-ink-600">{savedError}</p>}
+        {savedLoading&&<p className="text-sm text-ink-500">保存した項目を読み込み中…</p>}
+        {savedError && <LoadError message={savedError} retry={() => setSavedRetry(n => n + 1)} />}
         {!savedLoading&&!savedError&&savedItems.length===0&&<p className="text-sm text-ink-500">保存した投稿や募集はまだありません。</p>}
       </div>}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
@@ -407,7 +416,7 @@ export default function MyPage({ navigate }: MyPageProps) {
               : navigate('recruitmentDetail', { id: item.item_id })}
           />
         ))}
-        {showPosts && postsLoading && <p className="text-sm text-ink-500 col-span-full">投稿を読み込み中...</p>}
+        {showPosts && postsLoading && <p className="text-sm text-ink-500 col-span-full">投稿を読み込み中…</p>}
         {showPosts && postsError && <p role="alert" className="text-sm text-red-600 col-span-full">{postsError}</p>}
         {showPosts && !postsLoading && myPosts.length === 0 && !postsError && (
           <p className="text-sm text-ink-500 col-span-full">まだ投稿がありません。</p>
@@ -420,11 +429,11 @@ export default function MyPage({ navigate }: MyPageProps) {
         {showPosts && postsCursor && (
           <button type="button" onClick={() => void loadMorePosts()} disabled={postsMoreBusy}
             className="col-span-full rounded-lg border border-ink-200 text-teal-700 py-3 text-sm disabled:opacity-50">
-            {postsMoreBusy ? '読み込み中...' : 'さらに投稿を表示'}
+            {postsMoreBusy ? '読み込み中…' : 'さらに投稿を表示'}
           </button>
         )}
 
-        {showRecruitments && recruitmentsLoading && <p className="text-sm text-ink-500 col-span-full">募集を読み込み中...</p>}
+        {showRecruitments && recruitmentsLoading && <p className="text-sm text-ink-500 col-span-full">募集を読み込み中…</p>}
         {showRecruitments && recruitmentsError && <p role="alert" className="text-sm text-red-600 col-span-full">{recruitmentsError}</p>}
         {showRecruitments && !recruitmentsLoading && !recruitmentsError && myRecruitments.length===0 &&
           <p className="text-sm text-ink-500 col-span-full">自分が作成した募集はありません。</p>}
@@ -432,14 +441,15 @@ export default function MyPage({ navigate }: MyPageProps) {
           <ProfileTile key={r.id} kind="recruitment" compact title={r.piece_title || r.description || 'アンサンブル募集'}
             subtitle={r.status==='open'?'募集中':'募集終了'}
             onClick={()=>navigate('recruitmentDetail',{id:r.id})}/>)}
-        {showRecruitments && recruitmentsCursor && <button type="button" className="col-span-full border border-ink-200 rounded-lg p-3 text-sm text-teal-700" disabled={recruitmentsMoreBusy} onClick={()=>void loadMoreRecruitments()}>{recruitmentsMoreBusy?"読み込み中...":"さらに募集を表示"}</button>}
+        {showRecruitments && recruitmentsCursor && <button type="button" className="col-span-full border border-ink-200 rounded-lg p-3 text-sm text-teal-700" disabled={recruitmentsMoreBusy} onClick={()=>void loadMoreRecruitments()}>{recruitmentsMoreBusy?"読み込み中…":"さらに募集を表示"}</button>}
       </div>
 
       {showPractice && (
         <div className="space-y-3 mt-3">
           <h2 className="text-sm font-medium text-ink-700">練習記録</h2>
-          {practiceError && <p role="alert" className="text-sm text-red-600">{practiceError}</p>}
-          {!practiceError && myPracticeRecords.length === 0 &&
+          {practiceLoading && <p role="status" className="text-sm text-ink-500">練習記録を読み込み中…</p>}
+          {practiceError && <LoadError message={practiceError} retry={() => setPracticeRetry(n => n + 1)} />}
+          {!practiceLoading && !practiceError && myPracticeRecords.length === 0 &&
             <p className="text-sm text-ink-500">練習記録はまだありません。</p>}
           {myPracticeRecords.map(record => (
             <button

@@ -1,3 +1,4 @@
+import { userMessage } from '../lib/userMessage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName } from '../types';
@@ -42,12 +43,12 @@ export default function PracticeDetail({ recordId, navigate }: Props) {
             const signedUrl = await audioReadUrl(data.practice.audio_media_id, getToken);
             if (active) setAudioUrl(signedUrl);
           } catch {
-            if (active) setAudioError('音声の再生URLを取得できません。');
+            if (active) setAudioError('音声を読み込めませんでした。もう一度お試しください。');
           }
         }
       } catch (e) {
         if (active) {
-          setError(e instanceof Error ? e.message : '練習記録を取得できませんでした。');
+          setError(userMessage(e, '練習記録を取得できませんでした。'));
         }
       } finally {
         if (active) {
@@ -68,7 +69,7 @@ export default function PracticeDetail({ recordId, navigate }: Props) {
       await apiFetch(`/practices/${encodeURIComponent(record.id)}`, getToken, { method: 'DELETE' });
       navigate('practice');
     } catch (e) {
-      setError(e instanceof Error ? e.message : '削除できませんでした。');
+      setError(userMessage(e, '削除できませんでした。'));
     } finally {
       setDeleting(false);
     }
@@ -80,7 +81,7 @@ export default function PracticeDetail({ recordId, navigate }: Props) {
         className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
         <ArrowLeft size={18} /> 練習一覧
       </button>
-      {loading && <p className="text-sm text-ink-500">読み込み中...</p>}
+      {loading && <p className="text-sm text-ink-500">読み込み中…</p>}
       {error && <p role="alert" className="text-red-600 text-sm mb-3">{error}</p>}
       {!loading && !record && !error && <p className="text-ink-500">練習記録がありません。</p>}
       {record && (
@@ -104,7 +105,7 @@ export default function PracticeDetail({ recordId, navigate }: Props) {
               <h2 className="text-sm font-medium text-ink-800">録音・音声</h2>
               {audioError && <p role="alert" className="text-sm text-red-600">{audioError}</p>}
               {audioUrl ? <audio controls className="w-full" src={audioUrl} /> :
-                !audioError && <p className="text-xs text-ink-500">音声を読み込み中...</p>}
+                !audioError && <p className="text-xs text-ink-500">音声を読み込み中…</p>}
               <p className="text-xs text-ink-500">録音は練習記録を削除してもメディアとして保存されます。</p>
             </div>
           )}

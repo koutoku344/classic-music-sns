@@ -1,3 +1,4 @@
+import { userMessage } from '../lib/userMessage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { Piece, ScreenName } from '../types';
@@ -113,7 +114,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
         );
       } catch (cause) {
         if (!controller.signal.aborted) {
-          setCatalogError(cause instanceof Error ? cause.message : '曲マスタを取得できませんでした。');
+          setCatalogError(userMessage(cause, '曲の一覧を読み込めませんでした。'));
         }
       } finally {
         if (!controller.signal.aborted) setCatalogLoading(false);
@@ -163,7 +164,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
         }
       } catch (cause) {
         if (!controller.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : 'レパートリーを取得できませんでした。');
+          setError(userMessage(cause, 'レパートリーを取得できませんでした。'));
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -215,7 +216,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
       setNewStatus('practicing');
       setShowAdd(false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '曲を追加できませんでした。');
+      setError(userMessage(cause, '曲を追加できませんでした。'));
     } finally {
       setSaving(false);
     }
@@ -237,7 +238,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
       const updated = toPiece(data.repertoire);
       setRepertoire((previous) => previous.map((piece) => (piece.id === id ? updated : piece)));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'ステータスを変更できませんでした。');
+      setError(userMessage(cause, 'ステータスを変更できませんでした。'));
     } finally {
       setSaving(false);
     }
@@ -253,7 +254,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
       setRepertoire((previous) => previous.filter((piece) => piece.id !== id));
       setMenuOpenId(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '曲を削除できませんでした。');
+      setError(userMessage(cause, '曲を削除できませんでした。'));
     } finally {
       setSaving(false);
     }
@@ -335,7 +336,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
         <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">レパートリーを追加</h1>
 
         <div className="bg-white rounded-2xl border border-ink-100 p-5 sm:p-6 space-y-5 animate-slide-up">
-          {catalogLoading && <p className="text-sm text-ink-500">曲マスタを読み込み中...</p>}
+          {catalogLoading && <p className="text-sm text-ink-500">曲マスタを読み込み中…</p>}
           {catalogError && <p role="alert" className="text-sm text-red-600">{catalogError}</p>}
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
@@ -407,7 +408,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
         </button>
       </div>
 
-      {loading && <p className="mb-4 text-sm text-ink-500">レパートリーを読み込み中...</p>}
+      {loading && <p className="mb-4 text-sm text-ink-500">レパートリーを読み込み中…</p>}
       {!isSignedIn && isLoaded && <p className="mb-4 text-sm text-ink-500">ログインするとレパートリーを管理できます。</p>}
       {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
       {saving && <p className="mb-4 text-sm text-ink-500">保存中...</p>}

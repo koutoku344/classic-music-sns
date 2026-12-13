@@ -327,7 +327,43 @@ test('STEP15-G public profile hides progress and restricted profiles have no tro
   assert.match(restricted, /restricted: true/);
   assert.doesNotMatch(restricted, /loadTrophies/);
   assert.match(api, /map\(\(\{ type, rank \}\) => \(\{ type, rank \}\)\)/);
-  for (const page of ['Community', 'PostDetail']) {
-    assert.match(read('features/sonolii/screens/' + page + '.tsx'), /<TrophyMark badge=\{post.badge\}/);
+  assert.match(read('features/sonolii/screens/PostDetail.tsx'), /<TrophyMark badge=\{post.badge\}/);
+});
+
+test('STEP15-H community hides rank badges and the feed skips trophy aggregation', () => {
+  const community = read('features/sonolii/screens/Community.tsx');
+  assert.doesNotMatch(community, /TrophyMark|post\.badge/);
+  assert.match(community, /ProfileImage userId=\{post.user_id\}/);
+  assert.match(community, /<ContentActions kind="post"/);
+  const posts = read('backend/src/posts.ts');
+  assert.match(posts, /post: \{ .*badge: bestTrophy/);
+  assert.doesNotMatch(posts.slice(posts.indexOf('const visible = rows.slice')), /loadTrophies/);
+  for (const screen of ['MyPage', 'UserProfile']) {
+    assert.match(read('features/sonolii/screens/' + screen + '.tsx'), /<TrophyPanel/);
   }
+});
+
+test('STEP15-H retry and empty states remain separate', () => {
+  for (const screen of ['Community','AccountSettings','Notifications','MediaManager','Messages','MyPage']) {
+    assert.match(read('features/sonolii/screens/' + screen + '.tsx'), /<LoadError message=/);
+  }
+  const community = read('features/sonolii/screens/Community.tsx');
+  assert.match(community, /showPosts && error && <LoadError/);
+  assert.match(community, /!recruitLoading && !recruitError && !recruitCursor/);
+  assert.match(read('features/sonolii/screens/Notifications.tsx'), /!error && items.length === 0/);
+  assert.match(read('features/sonolii/screens/Conversation.tsx'), /!loading&&!error&&messages.length===0/);
+  assert.match(read('features/sonolii/screens/AccountSettings.tsx'), /loadError \|\| loading \|\| saving/);
+});
+
+test('STEP15-H network diagnostics are hidden and useful validation is preserved', async () => {
+  const { userMessage } = await import('../../features/sonolii/lib/userMessage.ts');
+  const fallback = '保存できませんでした。';
+  for (const raw of ['メッセージAPIエラー（HTTP 500）', 'Error: internal_server_error', 'R2への保存に失敗しました', 'Backend APIへ接続できません。CORS設定を確認してください。']) {
+    assert.doesNotMatch(userMessage(new Error(raw), fallback), /API|HTTP|R2|CORS|internal_server_error/);
+  }
+  assert.match(userMessage(new Error('HTTP 401'), fallback), /ログイン/);
+  assert.match(userMessage(new Error('HTTP 429'), fallback), /待って/);
+  assert.match(userMessage(new TypeError('Failed to fetch'), fallback), /接続/);
+  const validation = 'この曲はすでに登録されています。';
+  assert.equal(userMessage(new Error(validation), fallback), validation);
 });

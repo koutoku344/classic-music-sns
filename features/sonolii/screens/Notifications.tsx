@@ -1,3 +1,5 @@
+import LoadError from '../components/LoadError';
+import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
 import type { ScreenName } from '../types';
 import { useCallback, useEffect, useState } from 'react';
@@ -55,7 +57,7 @@ export default function Notifications({ navigate }: {
       setCursor(page.nextCursor);
       setUnread(unreadCount);
     } catch (e) {
-      setError(e instanceof Error ? e.message : '通知を取得できませんでした。');
+      setError(userMessage(e, '通知を取得できませんでした。'));
     } finally {
       setLoading(false);
     }
@@ -84,7 +86,7 @@ export default function Notifications({ navigate }: {
       setUnread(await getUnreadNotificationCount(getToken));
       window.dispatchEvent(new Event('sonolii:notification-read'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : '既読にできませんでした。');
+      setError(userMessage(e, '既読にできませんでした。'));
       await reload();
     } finally {
       setBusyId(null);
@@ -101,7 +103,7 @@ export default function Notifications({ navigate }: {
       await reload();
       window.dispatchEvent(new Event('sonolii:notification-read'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : '一括既読にできませんでした。');
+      setError(userMessage(e, '一括既読にできませんでした。'));
     } finally {
       setAllBusy(false);
     }
@@ -116,7 +118,7 @@ export default function Notifications({ navigate }: {
       setItems(existing => [...existing, ...page.notifications.filter(n => !existing.some(x => x.id === n.id))]);
       setCursor(page.nextCursor);
     } catch (e) {
-      setError(e instanceof Error ? e.message : '追加の通知を取得できませんでした。');
+      setError(userMessage(e, '追加の通知を取得できませんでした。'));
     } finally {
       setMoreBusy(false);
     }
@@ -132,7 +134,7 @@ export default function Notifications({ navigate }: {
         row.id === item.id ? { ...row, pendingFollowId: null } : row
       ));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'フォロー申請の処理に失敗しました。');
+      setError(userMessage(e, 'フォロー申請の処理に失敗しました。'));
       await reload();
     } finally {
       setDecisionBusyId(null);
@@ -171,7 +173,7 @@ export default function Notifications({ navigate }: {
       <div className="flex items-start justify-between gap-3 mb-5">
         <div>
           <h1 className="sr-only">通知</h1>
-          {isSignedIn && <p className="text-sm text-ink-500 mt-1">未読 {unread}件</p>}
+          {isSignedIn && !loading && !error && <p className="text-sm text-ink-500 mt-1">未読 {unread}件</p>}
         </div>
         {isSignedIn && (
           <div className="flex items-center gap-2">
@@ -188,9 +190,9 @@ export default function Notifications({ navigate }: {
         )}
       </div>
 
-      {!isLoaded || loading ? <p className="text-ink-500 text-sm">通知を読み込み中...</p> : null}
+      {!isLoaded || loading ? <p className="text-ink-500 text-sm">通知を読み込み中…</p> : null}
       {isLoaded && !isSignedIn && <p className="text-ink-500 text-sm">通知を見るにはログインしてください。</p>}
-      {error && <p role="alert" className="text-sm text-red-600 mb-3">{error}</p>}
+      {error && <LoadError message={error} retry={() => void reload()} />}
 
       {isSignedIn && !loading && (
         <>
@@ -261,7 +263,7 @@ export default function Notifications({ navigate }: {
                 </div>
               );
             })}
-            {items.length === 0 && (
+            {!error && items.length === 0 && (
               <div className="text-center py-16">
                 <Bell size={32} className="mx-auto text-ink-300 mb-2" />
                 <p className="text-ink-400 text-sm">通知はありません</p>
@@ -271,7 +273,7 @@ export default function Notifications({ navigate }: {
           {cursor && (
             <button type="button" onClick={() => void loadMore()} disabled={moreBusy}
               className="block mx-auto mt-5 px-5 py-2 rounded-xl border border-ink-200 bg-white text-sm disabled:opacity-50">
-              {moreBusy ? '読み込み中...' : 'もっと見る'}
+              {moreBusy ? '読み込み中…' : 'もっと見る'}
             </button>
           )}
           <p className="mt-4 text-xs text-ink-400">

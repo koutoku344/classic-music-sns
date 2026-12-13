@@ -1,3 +1,4 @@
+import { userMessage } from '../lib/userMessage';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName } from '../types';
@@ -175,7 +176,7 @@ export default function Recording({ navigate }: RecordingProps) {
       }
     } catch (cause) {
       if (mountedRef.current) {
-        setError(cause instanceof Error ? cause.message : '音声の保存に失敗しました。');
+        setError(userMessage(cause, '音声の保存に失敗しました。'));
       }
     } finally {
       if (mountedRef.current) setSaving(false);

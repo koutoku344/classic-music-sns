@@ -1,3 +1,5 @@
+import LoadError from '../components/LoadError';
+import { userMessage } from '../lib/userMessage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName } from '../types';
@@ -34,6 +36,8 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
   const [selectedInstruments, setSelectedInstruments] = useState<string[]>([]);
   const [selectedRegion, setSelectedRegion] = useState<string>('東京');
   const [visibility, setVisibility] = useState<'public'|'followers'|'private'>('public');
+  const [loadError, setLoadError] = useState('');
+  const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -43,6 +47,8 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
     if (!isLoaded) return;
     if (!isSignedIn) { setLoading(false); return; }
     let active = true;
+    setLoading(true);
+    setLoadError('');
     (async () => {
       try {
         const token = await getToken();
@@ -59,14 +65,14 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
           setSelectedRegion(data.profile.region);
           setVisibility(data.profile.visibility);
         }
-      } catch(e) { if (active) setError(String(e)); }
+      } catch(e) { if (active) setLoadError(userMessage(e, 'プロフィールを読み込めませんでした。')); }
       finally { if (active) setLoading(false); }
     })();
     return () => { active = false; };
-  }, [isLoaded, isSignedIn, getToken]);
+  }, [isLoaded, isSignedIn, getToken, retry]);
 
   async function saveProfile() {
-    if (!isSignedIn || loading || saving) return;
+    if (!isSignedIn || loadError || loading || saving) return;
     if (!displayName.trim()) {
       setError('表示名を入力してください。');
       return;
@@ -85,7 +91,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
       setProfileId(data.profile?.user_id ?? null);
       setSavedVisibility(data.profile?.visibility ?? null);
       setNotice('プロフィールを保存しました');
-    } catch(e) { setError(String(e)); }
+    } catch(e) { setError(userMessage(e, 'プロフィールを保存できませんでした。入力内容を確認してください。')); }
     finally { setSaving(false); }
   }
 
@@ -98,7 +104,9 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
         <ArrowLeft size={18} /> 設定
       </button>
       <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">アカウント設定</h1>
-      <div className="space-y-5">
+      {loading ? <p role="status" className="text-sm text-ink-500">プロフィールを読み込み中…</p>
+        : loadError ? <LoadError message={loadError} retry={() => setRetry(value => value + 1)} />
+        : <div className="space-y-5">
         <div className="bg-white rounded-2xl border border-ink-100 p-6">
           <h2 className="text-sm font-semibold text-ink-900 mb-4">プロフィール</h2>
           {isSignedIn && !loading && (profileId
@@ -106,9 +114,10 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
             : <p className="text-xs text-ink-500 mb-4">プロフィールを保存すると画像を登録できます。</p>)}
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-ink-500 mb-1">表示名</label>
+              <label htmlFor="profile-name" className="block text-xs font-medium text-ink-500 mb-1">表示名 <span aria-label="必須" className="text-red-600">※</span></label>
               <input
                 type="text"
+                id="profile-name" required
                 value={displayName}
                 onChange={e => setDisplayName(e.target.value)}
                 maxLength={60}
@@ -239,7 +248,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
           className="w-full py-3.5 bg-teal-600 text-white rounded-xl font-medium hover:bg-teal-700 transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-50">
           <Save size={18} /> {saving ? '保存中...' : '保存する'}
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

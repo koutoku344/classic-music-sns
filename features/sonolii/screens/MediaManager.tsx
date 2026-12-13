@@ -1,3 +1,5 @@
+import LoadError from '../components/LoadError';
+import { userMessage } from '../lib/userMessage';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import {
@@ -51,7 +53,7 @@ export default function MediaManager({ navigate }: Props) {
         setHasMore(media.length === PAGE_SIZE);
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'メディア一覧を取得できませんでした。');
+      setError(userMessage(cause, 'メディア一覧を取得できませんでした。'));
     } finally {
       setLoading(false);
     }
@@ -76,7 +78,7 @@ export default function MediaManager({ navigate }: Props) {
       );
       await refresh(page, false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '再生時間を補完できませんでした。');
+      setError(userMessage(cause, '再生時間を補完できませんでした。'));
     } finally {
       setBackfilling(false);
     }
@@ -108,7 +110,7 @@ export default function MediaManager({ navigate }: Props) {
       setPage(0);
       await refresh(0, view === 'trash');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '処理に失敗しました。');
+      setError(userMessage(cause, '処理に失敗しました。'));
     } finally {
       setActing(null);
     }
@@ -128,7 +130,7 @@ export default function MediaManager({ navigate }: Props) {
       setReadUrl(url);
     } catch (cause) {
       setPlayingId(null);
-      setError(cause instanceof Error ? cause.message : '音声の取得に失敗しました。');
+      setError(userMessage(cause, '音声の取得に失敗しました。'));
     }
   }
 
@@ -196,9 +198,9 @@ export default function MediaManager({ navigate }: Props) {
         </div>
       )}
 
-      {loading && <p role="status" className="text-sm text-ink-500">読み込み中...</p>}
-      {error && <p role="alert" className="text-sm text-red-600 mb-4">{error}</p>}
-      {!loading && isSignedIn && (view === 'saved' ? saved : deleted).length === 0 &&
+      {loading && <p role="status" className="text-sm text-ink-500">読み込み中…</p>}
+      {error && <LoadError message={error} retry={() => void refresh(page, view === 'trash')} />}
+      {!loading && !error && isSignedIn && (view === 'saved' ? saved : deleted).length === 0 &&
         <p className="bg-white border border-ink-100 p-5 rounded-xl text-sm text-ink-500">
           {view === 'saved' ? '保存済みメディアはありません。' : 'ゴミ箱は空です。'}
         </p>}
@@ -237,7 +239,7 @@ export default function MediaManager({ navigate }: Props) {
                   </button>
                   {playingId === row.id && (readUrl
                     ? <audio controls className="w-full mt-2" src={readUrl} />
-                    : <p className="text-xs text-ink-500 mt-2">読み込み中...</p>)}
+                    : <p className="text-xs text-ink-500 mt-2">読み込み中…</p>)}
                 </div>
               )}
 

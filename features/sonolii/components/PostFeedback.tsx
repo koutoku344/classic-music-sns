@@ -1,3 +1,4 @@
+import { userMessage } from '../lib/userMessage';
 import ProfileImage from './ProfileImage';
 import ContentActions from './ContentActions';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -106,7 +107,7 @@ export default function PostFeedback({
         setPostLikes(likes);
       })
       .catch(cause => {
-        if (active) setError(cause instanceof Error ? cause.message : 'コメントの読み込みに失敗しました。');
+        if (active) setError(userMessage(cause, 'コメントの読み込みに失敗しました。'));
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -117,7 +118,7 @@ export default function PostFeedback({
     setExpanded(current => ({ ...current, [rootId]: next }));
     if (next && !replies[rootId]) {
       try { await loadReplies(rootId); }
-      catch (cause) { setError(cause instanceof Error ? cause.message : '返信を読み込めませんでした。'); }
+      catch (cause) { setError(userMessage(cause, '返信を読み込めませんでした。')); }
     }
   }
 
@@ -143,7 +144,7 @@ export default function PostFeedback({
         await loadRoots();
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'コメントを送信できませんでした。');
+      setError(userMessage(cause, 'コメントを送信できませんでした。'));
     } finally { setBusy(false); }
   }
 
@@ -156,7 +157,7 @@ export default function PostFeedback({
       await setPostLiked(postId, !postLikes.likedByMe, getToken);
       setPostLikes(await getPostLikes(postId, getToken));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'いいねを更新できませんでした。');
+      setError(userMessage(cause, 'いいねを更新できませんでした。'));
     } finally { setBusy(false); }
   }
 
@@ -171,7 +172,7 @@ export default function PostFeedback({
       if (item.parent_comment_id) await loadReplies(item.parent_comment_id);
       else await loadRoots();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'いいねを更新できませんでした。');
+      setError(userMessage(cause, 'いいねを更新できませんでした。'));
     } finally { setBusy(false); }
   }
 
@@ -190,7 +191,7 @@ export default function PostFeedback({
       }
       if (replyTarget?.id === item.id) setReplyTarget(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'コメントを削除できませんでした。');
+      setError(userMessage(cause, 'コメントを削除できませんでした。'));
     } finally { setBusy(false); }
   }
 
@@ -333,9 +334,9 @@ export default function PostFeedback({
         <h3 ref={commentsRef} tabIndex={-1} className="font-semibold text-ink-900 flex gap-2 items-center">
           <MessageCircle size={18}/> コメント
         </h3>
-        {loading && <p className="text-sm text-ink-500 mt-3">読み込み中...</p>}
+        {loading && <p className="text-sm text-ink-500 mt-3">読み込み中…</p>}
         {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
-        {!loading && roots.length === 0 && (
+        {!loading && !error && roots.length === 0 && (
           <p className="text-sm text-ink-500 mt-3">まだコメントはありません。</p>
         )}
         {!loading && roots.map(renderComment)}

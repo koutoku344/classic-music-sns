@@ -1,3 +1,4 @@
+import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -46,7 +47,7 @@ export default function Search({ navigate }: SearchProps) {
     void loadCatalog().then(rows => {
       if (active) setCatalog(rows);
     }).catch(e => {
-      if (active) setCatalogError(e instanceof Error ? e.message : '曲マスターを読み込めませんでした。');
+      if (active) setCatalogError(userMessage(e, '曲の一覧を読み込めませんでした。'));
     });
     return () => { active = false; };
   }, []);
@@ -63,7 +64,7 @@ export default function Search({ navigate }: SearchProps) {
         if (active) { setPostRows(data.posts); setPostCursor(data.nextCursor); }
       })
       .catch(e => {
-        if (active) setPostsError(e instanceof Error ? e.message : '検索に失敗しました。');
+        if (active) setPostsError(userMessage(e, '検索に失敗しました。'));
       })
       .finally(() => { if (active) setPostsLoading(false); });
     return () => { active = false; };
@@ -79,7 +80,7 @@ export default function Search({ navigate }: SearchProps) {
       )]);
       setPostCursor(data.nextCursor);
     } catch (e) {
-      setPostsError(e instanceof Error ? e.message : '追加の投稿を取得できませんでした。');
+      setPostsError(userMessage(e, '追加の投稿を取得できませんでした。'));
     } finally {
       setPostsMoreBusy(false);
     }
@@ -97,7 +98,7 @@ export default function Search({ navigate }: SearchProps) {
     const timer=window.setTimeout(()=>{
       void searchUsers({keyword:userQuery,instrument:userInstrument,region:userRegion},getToken)
         .then(page=>{if(active){setUserRows(page.users);setUserCursor(page.nextCursor);}})
-        .catch(e=>{if(active)setUserError(e instanceof Error?e.message:'検索に失敗しました。');})
+        .catch(e=>{if(active)setUserError(userMessage(e, '検索に失敗しました。'));})
         .finally(()=>{if(active)setUserBusy(false);});
     },250);
     return()=>{active=false;window.clearTimeout(timer);};
@@ -109,7 +110,7 @@ export default function Search({ navigate }: SearchProps) {
       const data=await searchUsers({keyword:userQuery,instrument:userInstrument,region:userRegion,cursor:userCursor},getToken);
       setUserRows(prev=>[...prev,...data.users.filter(u=>!prev.some(x=>x.user_id===u.user_id))]);
       setUserCursor(data.nextCursor);
-    }catch(e){setUserError(String(e));}finally{setUserBusy(false);}
+    }catch(e){setUserError(userMessage(e, 'ユーザーを読み込めませんでした。'));}finally{setUserBusy(false);}
   }
 
   const filteredRecruitments = recruitments;
@@ -125,7 +126,7 @@ export default function Search({ navigate }: SearchProps) {
       pieceId:selectedPiece?.id??null,keyword
     }).then(data => {
       if(active){setRecruitments(data.recruitments);setRecruitCursor(data.nextCursor);}
-    }).catch(e => {if(active)setRecruitError(e instanceof Error?e.message:'募集を検索できませんでした。');})
+    }).catch(e => {if(active)setRecruitError(userMessage(e, '募集を検索できませんでした。'));})
       .finally(()=>{if(active)setRecruitBusy(false);});
     return ()=>{active=false;};
   }, [isLoaded,getToken,tab,rInstrument,rRegion,rLevel,rPurpose,selectedPiece?.id,keyword]);
@@ -137,7 +138,7 @@ export default function Search({ navigate }: SearchProps) {
       const data=await listRecruitments(getToken,{cursor:recruitCursor,instrument:rInstrument,region:rRegion,level:rLevel,purpose:rPurpose,pieceId:selectedPiece?.id??null,keyword});
       setRecruitments(prev=>[...prev,...data.recruitments.filter(r=>!prev.some(x=>x.id===r.id))]);
       setRecruitCursor(data.nextCursor);
-    }catch(e){setRecruitError(e instanceof Error?e.message:'募集を追加取得できませんでした。');}
+    }catch(e){setRecruitError(userMessage(e, '追加の募集を読み込めませんでした。'));}
     finally{setRecruitBusy(false);}
   }
 
@@ -242,7 +243,7 @@ export default function Search({ navigate }: SearchProps) {
             {postCursor && (
               <button type="button" onClick={() => void loadMorePosts()} disabled={postsMoreBusy}
                 className="w-full border border-ink-200 rounded-xl p-3 text-sm text-teal-700 disabled:opacity-50">
-                {postsMoreBusy ? '読み込み中...' : 'さらに投稿を表示'}
+                {postsMoreBusy ? '読み込み中…' : 'さらに投稿を表示'}
               </button>
             )}
           </div>
@@ -302,7 +303,7 @@ export default function Search({ navigate }: SearchProps) {
                 <p>該当する結果がありません</p>
               </div>
             )}
-            {recruitCursor && <button type="button" onClick={() => void loadMoreRecruitments()} disabled={recruitBusy} className="w-full border border-ink-200 rounded-xl p-3 text-sm text-teal-700 disabled:opacity-50">{recruitBusy?'読み込み中...':'さらに募集を表示'}</button>}
+            {recruitCursor && <button type="button" onClick={() => void loadMoreRecruitments()} disabled={recruitBusy} className="w-full border border-ink-200 rounded-xl p-3 text-sm text-teal-700 disabled:opacity-50">{recruitBusy?'読み込み中…':'さらに募集を表示'}</button>}
           </div>
         </>
       )}

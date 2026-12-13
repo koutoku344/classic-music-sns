@@ -1,3 +1,4 @@
+import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -31,7 +32,7 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
     if(!response.ok)throw Error('プロフィールを取得できませんでした。');
     const info=await response.json() as {profile:{user_id:string}};
     if(active)setMyId(info.profile.user_id);
-  })]).catch(e=>{if(active)setError(e instanceof Error?e.message:'取得に失敗しました。');}).finally(()=>{if(active)setLoading(false);});
+  })]).catch(e=>{if(active)setError(userMessage(e, '取得に失敗しました。'));}).finally(()=>{if(active)setLoading(false);});
   const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void refresh().catch(()=>{});},10000);
   return()=>{active=false;window.clearInterval(timer);};
  },[refresh,getToken]);
@@ -43,17 +44,18 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
    const message=await sendMessage(conversationId,draft,getToken);
    setMessages(old=>[...old,message]);
    setDraft('');
-  }catch(e){setError(e instanceof Error?e.message:'送信できませんでした。');}
+  }catch(e){setError(userMessage(e, '送信できませんでした。'));}
   finally{setBusy(false);}
  }
  async function loadOlder(){
   if(!cursor||busy)return;
+  setError('');
   setBusy(true);
   try{
    const page=await listMessages(conversationId,getToken,cursor);
    setMessages(old=>[...page.messages.slice().reverse(),...old]);
    setCursor(page.nextCursor);
-  }catch(e){setError(String(e));}finally{setBusy(false);}
+  }catch(e){setError(userMessage(e, '過去のメッセージを読み込めませんでした。'));}finally{setBusy(false);}
  }
  return <div className="max-w-2xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-3" style={{minHeight:'calc(100vh - 8rem)'}}>
   <div className="flex items-center gap-3 pb-4 border-b border-ink-100">
@@ -63,10 +65,10 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
 </div>
   </div>
   {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
-  {loading?<p className="text-sm text-ink-500">会話を読み込み中...</p>:
+  {loading?<p className="text-sm text-ink-500">会話を読み込み中…</p>:
   <div className="flex-1 space-y-3 py-3">
    {cursor&&<button disabled={busy} className="block mx-auto text-sm text-teal-700" onClick={()=>void loadOlder()}>以前のメッセージを表示</button>}
-   {messages.length===0&&<p className="text-center py-8 text-sm text-ink-400">まだメッセージはありません。</p>}
+   {!loading&&!error&&messages.length===0&&<p className="text-center py-8 text-sm text-ink-400">まだメッセージはありません。</p>}
    {messages.map(m=><div key={m.id} className={'flex '+(m.sender_id===myId?'justify-end':'justify-start')}>
     <div className={'max-w-[78%] rounded-2xl px-4 py-2.5 '+(m.sender_id===myId?'bg-teal-600 text-white':'bg-white border border-ink-100 text-ink-800')}>
      <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>

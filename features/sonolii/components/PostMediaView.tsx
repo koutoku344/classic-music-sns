@@ -1,3 +1,4 @@
+import LoadError from './LoadError';
 import { useEffect, useRef, useState } from 'react';
 import { MessageSquarePlus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { postMediaReadUrl, type PostMedia } from '../lib/postApi';
@@ -51,23 +52,17 @@ function MediaItem({
     void postMediaReadUrl(postId, item.id, getToken)
       .then(value => { if (active) setUrl(value); })
       .catch(e => {
-        if (active) setError('メディアを読み込めません。再取得してください。');
+        if (active) setError('メディアを読み込めません。');
       });
     return () => { active = false; };
   }, [postId, item.id, getToken, retry]);
 
   if (error) {
-    return (
-      <div className="rounded-lg border border-ink-200 p-3 text-sm text-ink-600">
-        {error}
-        <button type="button" className="ml-2 text-teal-700 underline"
-          onClick={() => setRetry(v => v + 1)}>再取得</button>
-      </div>
-    );
+    return <LoadError message={error} retry={() => setRetry(v => v + 1)} />;
   }
 
   if (!url) {
-    return <div className="bg-ink-50 rounded-lg p-4 text-sm text-ink-400">読み込み中...</div>;
+    return <div className="bg-ink-50 rounded-lg p-4 text-sm text-ink-400">読み込み中…</div>;
   }
 
   if (item.media_type === 'audio') {
@@ -85,11 +80,11 @@ function MediaItem({
           preload="metadata"
           src={url}
           className="w-full"
-          onError={() => setError('音声の再生に失敗しました。期限切れの場合は再取得してください。')}
+          onError={() => setError('音声の再生に失敗しました。')}
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button type="button" className="text-xs text-teal-700 underline"
-            onClick={() => setRetry(v => v + 1)}>再生URLを再取得</button>
+            onClick={() => setRetry(v => v + 1)}>音声を再読み込み</button>
           {onTimestampComment && (
             <button type="button"
               disabled={!audioReady}
@@ -121,7 +116,7 @@ function MediaItem({
       src={url}
       alt="投稿画像"
       className={compact ? 'w-full h-52 object-cover rounded-lg' : 'w-full max-h-[650px] object-contain rounded-lg bg-ink-50'}
-      onError={() => setError('画像の読み込みに失敗しました。再取得してください。')}
+      onError={() => setError('画像の読み込みに失敗しました。')}
     />
   );
 }

@@ -1,3 +1,4 @@
+import { userMessage } from '../lib/userMessage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import { ArrowLeft, CheckCircle, Image as ImageIcon, Mic, X } from 'lucide-react';
@@ -77,7 +78,7 @@ export default function CreatePost({ navigate, editId }: Props) {
             .map(m => m.id));
         }
       } catch (e) {
-        if (active) setError(e instanceof Error ? e.message : 'データの取得に失敗しました。');
+        if (active) setError(userMessage(e, 'データの取得に失敗しました。'));
       } finally {
         if (active) setLoading(false);
       }
@@ -101,7 +102,7 @@ export default function CreatePost({ navigate, editId }: Props) {
     if (loading || saving || audioBusy || imageBusy || !isSignedIn) return;
     setError('');
     if (!body.trim() && !audioId && imageIds.length === 0) {
-      setError('本文・音声・画像のうち1つ以上を入力してください。');
+      setError('メッセージ・音声・画像のいずれかを追加してください。');
       return;
     }
     if (piece && !audioId) {
@@ -109,7 +110,7 @@ export default function CreatePost({ navigate, editId }: Props) {
       return;
     }
     if (body.trim().length > 2000) {
-      setError('本文は2000文字以内にしてください。');
+      setError('メッセージは2,000文字以内で入力してください。');
       return;
     }
     setSaving(true);
@@ -130,13 +131,13 @@ export default function CreatePost({ navigate, editId }: Props) {
         setCreatedId(await createPost(input, getToken));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : '投稿の保存に失敗しました。');
+      setError(userMessage(e, '投稿の保存に失敗しました。'));
     } finally {
       setSaving(false);
     }
   }
 
-  if (!isLoaded) return <p className="p-6">読み込み中...</p>;
+  if (!isLoaded) return <p className="p-6">読み込み中…</p>;
   if (!isSignedIn) return (
     <div className="max-w-2xl mx-auto p-6">
       <p>投稿にはログインが必要です。</p>
@@ -170,13 +171,14 @@ export default function CreatePost({ navigate, editId }: Props) {
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-ink-100 p-5 sm:p-6 space-y-5">
-          {loading && <p className="text-sm text-ink-500">読み込み中...</p>}
+          {loading && <p className="text-sm text-ink-500">読み込み中…</p>}
           {error && panel !== 'main' && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
           {panel === 'main' && (
             <>
               <div>
                 <label htmlFor="post-body" className="block text-sm font-medium text-ink-700 mb-2">メッセージ</label>
+                <p className="text-xs text-ink-500 mb-2">メッセージ・音声・画像のいずれかを追加してください。</p>
                 <textarea id="post-body" rows={5} value={body} maxLength={2000}
                   onChange={e => setBody(e.target.value)}
                   placeholder="いま何を演奏していますか？感想や聴いてほしいことを入力..."
