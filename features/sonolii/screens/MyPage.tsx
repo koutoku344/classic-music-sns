@@ -396,14 +396,19 @@ export default function MyPage({ navigate }: MyPageProps) {
         {savedLoading&&<p className="text-sm text-ink-500">保存した項目を読み込み中...</p>}
         {savedError&&<p role="alert" className="text-sm text-ink-600">{savedError}</p>}
         {!savedLoading&&!savedError&&savedItems.length===0&&<p className="text-sm text-ink-500">保存した投稿や募集はまだありません。</p>}
-        {savedItems.map(item=><button type="button" key={item.item_type+item.item_id}
-          onClick={()=>navigate(item.item_type==='post'?'postDetail':'recruitmentDetail',{id:item.item_id})}
-          className="w-full text-left p-4 rounded-xl bg-white border border-ink-100 hover:border-teal-300">
-          <span className="text-xs text-ink-500">{item.item_type==='post'?'投稿':'募集'}</span>
-          <p className="text-sm text-ink-800 mt-1">{item.title||'詳細を見る'}</p>
-        </button>)}
       </div>}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        {filter === 'saved' && !savedLoading && !savedError && savedItems.map(item => (
+          <ProfileTile
+            key={item.item_type + ':' + item.item_id}
+            kind={item.item_type === 'post' ? 'performance' : 'recruitment'}
+            compact
+            title={item.title || (item.item_type === 'post' ? '演奏投稿' : 'アンサンブル募集')}
+            onClick={() => item.item_type === 'post'
+              ? navigate('postDetail', { id: item.item_id, from: 'my-page' })
+              : navigate('recruitmentDetail', { id: item.item_id })}
+          />
+        ))}
         {showPosts && postsLoading && <p className="text-sm text-ink-500 col-span-full">投稿を読み込み中...</p>}
         {showPosts && postsError && <p role="alert" className="text-sm text-red-600 col-span-full">{postsError}</p>}
         {showPosts && !postsLoading && myPosts.length === 0 && !postsError && (

@@ -146,3 +146,22 @@ test('STEP15 profile settings link belongs to profile card and only performances
  assert.match(visitor,/ProfileTile key=\{r.id\}/);
  assert.match(tile,/aspect-square/);
 });
+
+test('STEP15 saved posts and recruitments share the three-column grid and open their details', () => {
+  const mine = read('features/sonolii/screens/MyPage.tsx');
+  const grid = mine.slice(mine.indexOf('grid grid-cols-3'), mine.indexOf('{showPosts && postsLoading'));
+  assert.match(grid, /savedItems\.map[\s\S]*?<ProfileTile/);
+  assert.match(grid, /kind=\{item.item_type === 'post' \? 'performance' : 'recruitment'\}/);
+  assert.match(grid, /navigate\('postDetail', \{ id: item.item_id/);
+  assert.match(grid, /navigate\('recruitmentDetail', \{ id: item.item_id/);
+});
+
+test('STEP15 community and both detail pages use the same save toggle', () => {
+  const community = read('features/sonolii/screens/Community.tsx');
+  const post = read('features/sonolii/screens/PostDetail.tsx');
+  const recruitment = read('features/sonolii/screens/RecruitmentDetail.tsx');
+  assert.match(community, /<SaveButton kind="post" id=\{post.id\}/);
+  assert.match(community, /<SaveButton kind="recruitment" id=\{item.id\}/);
+  assert.match(post, /<SaveButton kind="post" id=\{post.id\}/);
+  assert.match(recruitment, /<SaveButton kind="recruitment" id=\{row.id\}/);
+});

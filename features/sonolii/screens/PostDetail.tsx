@@ -1,3 +1,4 @@
+import SaveButton from '../components/SaveButton';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import { ArrowLeft, Music2, MoreHorizontal, Trash2 } from 'lucide-react';
@@ -180,6 +181,10 @@ export default function PostDetail({ postId, navigate }: Props) {
               ))}
             </div>
           )}
+
+          <div className="flex justify-end">
+            <SaveButton kind="post" id={post.id} getToken={getToken} />
+          </div>
 
           <PostFeedback
             postId={post.id}
