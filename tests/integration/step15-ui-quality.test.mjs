@@ -211,7 +211,9 @@ test('STEP15-E avatar editing is separate from profile updates and reflects save
   assert.match(settings, /savedVisibility !== visibility/);
   assert.match(editor, /disabled=\{busy \|\| visibilityPending\}/);
   assert.match(editor, /canvas.width = canvas.height = 384/);
-  assert.match(editor, /画像を削除/);
+  assert.match(editor, /画像を変更/);
+  assert.match(editor, /method: 'PUT'/);
+  assert.doesNotMatch(editor, /画像を削除|DELETE|画像を選択['<]/);
   assert.match(editor, /画像を保存/);
   assert.doesNotMatch(settings, /画像変更は準備中/);
 });

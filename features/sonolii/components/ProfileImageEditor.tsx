@@ -57,24 +57,23 @@ export default function ProfileImageEditor({ userId, visibilityPending }: { user
     setVersion(v => v + 1);
   }
 
-  async function update(remove: boolean) {
-    if (busy || (!remove && (visibilityPending || !draft))) return;
-    if (remove && !window.confirm('プロフィール画像を削除しますか？')) return;
+  async function update() {
+    if (busy || visibilityPending || !draft) return;
     setBusy(true);
     setNote('');
     try {
       const token = await getToken();
       if (!token) throw Error();
       const headers = new Headers({ Authorization: 'Bearer ' + token });
-      if (!remove) headers.set('Content-Type', 'image/jpeg');
+      headers.set('Content-Type', 'image/jpeg');
       const response = await fetch(API_BASE + '/me/avatar', {
-        method: remove ? 'DELETE' : 'PUT', headers, body: remove ? null : draft,
+        method: 'PUT', headers, body: draft,
         signal: AbortSignal.timeout(30000),
       });
       if (!response.ok) throw Error();
       setDraft(null);
       refresh();
-      setNote(remove ? '画像を削除しました。' : '画像を保存しました。');
+      setNote('画像を保存しました。');
     } catch { setNote('画像を更新できませんでした。もう一度お試しください。'); }
     finally { setBusy(false); }
   }
@@ -95,14 +94,12 @@ export default function ProfileImageEditor({ userId, visibilityPending }: { user
         <div className="flex flex-wrap gap-2">
           {draft ? <>
             <button type="button" disabled={busy || visibilityPending} className="text-sm px-3 py-2 rounded-lg bg-teal-600 text-white disabled:opacity-50"
-              onClick={() => void update(false)}>画像を保存</button>
+              onClick={() => void update()}>画像を保存</button>
             <button type="button" disabled={busy} className={button} onClick={() => { setDraft(null); setNote(''); }}>キャンセル</button>
           </> : <>
             <button type="button" disabled={busy} className={button} onClick={() => input.current?.click()}>
-              {status === 'present' ? '画像を変更' : '画像を選択'}
+              画像を変更
             </button>
-            {(status === 'present' || status === 'error') && <button type="button" disabled={busy}
-              className="text-sm text-red-600 p-2" onClick={() => void update(true)}>画像を削除</button>}
             {status === 'error' && <button type="button" className={button} onClick={refresh}>画像を再読込</button>}
           </>}
         </div>
