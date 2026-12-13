@@ -56,33 +56,23 @@ export function TrophyPanel({ items, mine = false }: { items?: MonthlyTrophy[]; 
   const [selected, setSelected] = useState<TrophyType | null>(null);
   if (!items?.length) return mine ? <p className="text-xs text-ink-500">トロフィーを取得できませんでした。</p> : null;
   const current = items.find(item => item.type === selected);
-  const month = mine && items[0].progress?.month;
   const detail = mine && current?.progress;
   return (
     <section aria-label="トロフィー" className="mt-4 border-t border-ink-100 pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-1 mb-3">
-        <h2 className="text-sm font-medium text-ink-800">今月のトロフィー</h2>
-        {month && <span className="text-xs text-ink-500">{month.replace('-', '年')}月・毎月1日更新</span>}
-      </div>
+      {!mine && <h2 className="text-sm font-medium text-ink-800 mb-3">今月のトロフィー</h2>}
       <div className="grid grid-cols-3 gap-2">
         {items.map(({ type, rank, progress }) => {
           const [name, color] = styles[rank];
           return (
             <button type="button" key={type} aria-expanded={selected === type}
               onClick={() => setSelected(selected === type ? null : type)}
-              className={`min-w-0 flex flex-col items-center gap-1 px-1.5 sm:px-3 rounded-xl py-3 ${color} ${selected === type ? 'ring-1 ring-current' : ''}`}>
-              <Cup size={21} strokeWidth={1.7} />
+              className={`min-w-0 flex flex-col items-center gap-1 px-1.5 sm:px-3 rounded-xl py-2 ${color} ${selected === type ? 'ring-1 ring-current' : ''}`}>
+              <Cup size={18} strokeWidth={1.7} />
               <span className="text-sm font-medium">{names[type]}</span>
               <span className="flex flex-1 items-center text-[11px] leading-tight">{name}</span>
               {mine && progress && typeof progress.percent === 'number' && <>
-                <span aria-hidden="true" className="mt-1 w-full h-1.5 overflow-hidden rounded-full bg-black/10">
+                <span aria-hidden="true" className="mt-1 w-full h-1 overflow-hidden rounded-full bg-black/10">
                   <span className="block h-full rounded-full bg-current" style={{ width: progress.percent + '%' }} />
-                </span>
-                <span className="text-xs font-medium tabular-nums">
-                  {progress.nextRank ? progress.percent + '%' : 'MAX'}
-                </span>
-                <span className="text-[11px]">
-                  {progress.nextRank ? 'あと' + progress.remaining.toLocaleString('ja-JP') + units[type] : '最高ランク'}
                 </span>
               </>}
             </button>
@@ -95,6 +85,7 @@ export function TrophyPanel({ items, mine = false }: { items?: MonthlyTrophy[]; 
           <p className="mt-1 font-medium text-teal-700">
             今月の実績：{detail.value.toLocaleString('ja-JP')}{units[current.type]}
             {current.type !== 'expression' && '（' + detail.value.toLocaleString('ja-JP') + 'pt）'}
+            {detail.nextRank && <span>（{detail.percent}%・あと{detail.remaining.toLocaleString('ja-JP')}{units[current.type]}）</span>}
             {detail.nextRank && detail.target !== null
               ? ' ／ ' + styles[detail.nextRank][0] + 'の条件：' + detail.target.toLocaleString('ja-JP') + units[current.type]
               : ' ／ 最高ランクに到達しました'}

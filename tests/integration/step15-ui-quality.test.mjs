@@ -134,7 +134,7 @@ test('STEP15 profile settings link belongs to profile card and only performances
  const tile=read('features/sonolii/components/ProfileTile.tsx');
  const card=mine.indexOf('bg-white rounded-2xl border border-ink-100 p-6 mb-5');
  const settings=mine.indexOf('アカウント設定 <ChevronRight');
- assert.ok(card>=0 && settings>card && settings<mine.indexOf('Storage usage from authenticated Backend API'));
+ assert.ok(card>=0 && settings>card && settings<mine.indexOf('<TrophyPanel'));
  assert.match(mine,/ProfileTile key=\{post.id\}/);
  assert.match(mine,/ProfileTile key=\{r.id\}/);
  assert.match(mine,/grid grid-cols-3 [^"]*">[\s\S]*?myPosts\.map[\s\S]*?myRecruitments\.map/);
@@ -178,7 +178,7 @@ test('STEP15 post details show interactive like and comment counts before sharin
   assert.doesNotMatch(post, /<SaveButton/);
   const row = feedback.slice(feedback.indexOf('<ContentActions'), feedback.indexOf('</ContentActions>'));
   assert.match(row, /togglePostLike\(\)[\s\S]*?<Heart size=\{16\}[\s\S]*?<MessageCircle size=\{16\} \/>\{commentCount\}/);
-  assert.match(row, /commentInputRef.current/);
+  assert.match(row, /commentsRef.current/);
   assert.match(feedback, /setCommentCount\(count => count \+ 1\)/);
   assert.match(feedback, /setCommentCount\(count => Math.max\(0, count - 1\)\)/);
 });
@@ -327,7 +327,7 @@ test('STEP15-G public profile hides progress and restricted profiles have no tro
   assert.match(restricted, /restricted: true/);
   assert.doesNotMatch(restricted, /loadTrophies/);
   assert.match(api, /map\(\(\{ type, rank \}\) => \(\{ type, rank \}\)\)/);
-  assert.match(read('features/sonolii/screens/PostDetail.tsx'), /<TrophyMark badge=\{post.badge\}/);
+  assert.doesNotMatch(read('features/sonolii/screens/PostDetail.tsx'), /TrophyMark|post\.badge/);
 });
 
 test('STEP15-H community hides rank badges and the feed skips trophy aggregation', () => {
@@ -366,4 +366,43 @@ test('STEP15-H network diagnostics are hidden and useful validation is preserved
   assert.match(userMessage(new TypeError('Failed to fetch'), fallback), /接続/);
   const validation = 'この曲はすでに登録されています。';
   assert.equal(userMessage(new Error(validation), fallback), validation);
+});
+
+test('STEP15-I timestamp follows the live clock until playback ends', async () => {
+  const { commentTime } = await import('../../features/sonolii/lib/commentTime.ts');
+  const audio = { currentTime: 0, played: { length: 0 }, ended: false, paused: true };
+  assert.equal(commentTime(null), null);
+  assert.equal(commentTime(audio), null);
+  audio.played.length = 1;
+  audio.paused = false;
+  assert.equal(commentTime(audio), 0);
+  audio.currentTime = 12.8;
+  assert.equal(commentTime(audio), 12);
+  audio.paused = true;
+  assert.equal(commentTime(audio), 12);
+  assert.equal(commentTime(audio, 12), 11);
+  audio.ended = true;
+  assert.equal(commentTime(audio), null);
+});
+
+test('STEP15-I feed and detail share inline submission, overlay and cover', () => {
+  const media = read('features/sonolii/components/PostMediaView.tsx');
+  assert.doesNotMatch(media, /音声を再読み込み|この位置にコメント/);
+  assert.match(media, /absolute bottom-2[\s\S]*audioRef=/);
+  for (const path of ['PostMediaView','ProfileTile']) {
+    assert.match(read('features/sonolii/components/' + path + '.tsx'), /<DefaultPostCover/);
+  }
+  const detail = read('features/sonolii/components/PostFeedback.tsx');
+  assert.match(detail, /target \? null : commentTime/);
+  assert.match(detail, /replyTarget\?\.id === item.id[\s\S]*<CommentComposer reply/);
+  assert.match(detail, /<CommentComposer disabled=[\s\S]*<ContentActions[\s\S]*roots.map/);
+  assert.match(read('features/sonolii/screens/Community.tsx'), /<CommentComposer[\s\S]*commentTime[\s\S]*await createFeedbackComment[\s\S]*onComment\(\)/);
+  assert.match(read('backend/src/feedback.ts'), /child.deleted_at IS NULL\) AS reply_count/);
+});
+
+test('STEP15-I storage moves to account settings and practice remains in all', () => {
+  const mine = read('features/sonolii/screens/MyPage.tsx');
+  assert.doesNotMatch(mine, /getMediaUsage|key: 'practice'/);
+  assert.match(mine, /const showPractice = filter === 'all';/);
+  assert.match(read('features/sonolii/screens/AccountSettings.tsx'), /getMediaUsage\(getToken\)[\s\S]*navigate\('mediaManager'\)/);
 });

@@ -1,6 +1,7 @@
+import DefaultPostCover from './DefaultPostCover';
 import LoadError from './LoadError';
-import { useEffect, useRef, useState } from 'react';
-import { MessageSquarePlus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { postMediaReadUrl, type PostMedia } from '../lib/postApi';
 import type { TokenGetter } from '../lib/mediaApi';
 
@@ -9,46 +10,39 @@ type Props = {
   media: PostMedia[];
   getToken: TokenGetter;
   compact?: boolean;
-  onAudioTimeChange?: (seconds: number | null) => void;
+  audioRef?: RefObject<HTMLAudioElement | null>;
   seekToSeconds?: number | null;
   seekVersion?: number;
-  onTimestampComment?: (seconds: number) => void;
 };
 
 function MediaItem({
-  postId, item, getToken, compact, onAudioTimeChange, seekToSeconds, seekVersion,
-  onTimestampComment,
+  postId, item, getToken, compact, audioRef, seekToSeconds, seekVersion,
 }: {
   postId: string;
   item: PostMedia;
   getToken: TokenGetter;
   compact: boolean;
-  onAudioTimeChange?: (seconds: number | null) => void;
+  audioRef?: RefObject<HTMLAudioElement | null>;
   seekToSeconds?: number | null;
   seekVersion?: number;
-  onTimestampComment?: (seconds: number) => void;
 }) {
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [audioReady, setAudioReady] = useState(false);
-
   useEffect(() => {
     if (item.media_type !== 'audio' || seekToSeconds === null || seekToSeconds === undefined) return;
-    const audio = audioRef.current;
+    const audio = audioRef?.current;
     if (!audio) return;
     const seek = () => { audio.currentTime = seekToSeconds; };
     if (audio.readyState >= 1) seek();
     else audio.addEventListener('loadedmetadata', seek, { once: true });
     return () => audio.removeEventListener('loadedmetadata', seek);
-  }, [item.media_type, seekToSeconds, seekVersion, url]);
+  }, [item.media_type, seekToSeconds, seekVersion, url, audioRef]);
 
   useEffect(() => {
     let active = true;
     setUrl('');
     setError('');
-    setAudioReady(false);
     void postMediaReadUrl(postId, item.id, getToken)
       .then(value => { if (active) setUrl(value); })
       .catch(e => {
@@ -70,43 +64,14 @@ function MediaItem({
       <div className="space-y-1">
         <audio
           ref={audioRef}
-          onTimeUpdate={event => onAudioTimeChange?.(event.currentTarget.currentTime)}
-          onLoadedMetadata={event => {
-            setAudioReady(true);
-            onAudioTimeChange?.(event.currentTarget.currentTime);
-          }}
+          aria-label="演奏を再生"
           controls
           controlsList="nodownload"
           preload="metadata"
           src={url}
-          className="w-full"
+          className="w-full opacity-[0.85] focus-visible:opacity-100"
           onError={() => setError('音声の再生に失敗しました。')}
         />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" className="text-xs text-teal-700 underline"
-            onClick={() => setRetry(v => v + 1)}>音声を再読み込み</button>
-          {onTimestampComment && (
-            <button type="button"
-              disabled={!audioReady}
-              onClick={() => {
-                const audio = audioRef.current;
-                if (!audio || !Number.isFinite(audio.currentTime)) return;
-                // Stored durations use whole seconds; stay within the Backend's range.
-                const duration = item.duration_seconds;
-                const seconds = Math.max(
-                  0,
-                  duration !== null && duration > 0
-                    ? Math.min(Math.floor(audio.currentTime), duration - 1)
-                    : Math.floor(audio.currentTime),
-                );
-                onTimestampComment(seconds);
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-teal-200 bg-teal-50 text-teal-800 text-sm font-medium hover:bg-teal-100 disabled:opacity-40">
-              <MessageSquarePlus size={16} />
-              この位置にコメント
-            </button>
-          )}
-        </div>
       </div>
     );
   }
@@ -115,7 +80,7 @@ function MediaItem({
     <img
       src={url}
       alt="投稿画像"
-      className={compact ? 'w-full h-52 object-cover rounded-lg' : 'w-full max-h-[650px] object-contain rounded-lg bg-ink-50'}
+      className={compact ? 'w-full h-52 object-cover rounded-lg' : 'w-full min-h-44 max-h-[650px] object-contain rounded-lg bg-ink-50'}
       onError={() => setError('画像の読み込みに失敗しました。')}
     />
   );
@@ -123,7 +88,7 @@ function MediaItem({
 
 export default function PostMediaView({
   postId, media, getToken, compact = false,
-  onAudioTimeChange, seekToSeconds, seekVersion, onTimestampComment,
+  audioRef, seekToSeconds, seekVersion,
 }: Props) {
   const audio = media.find(m => m.media_type === 'audio');
   const images = media.filter(m => m.media_type === 'image')
@@ -135,8 +100,9 @@ export default function PostMediaView({
     setActiveImage(index=>Math.max(0,Math.min(images.length-1,index+delta)));
   }
   return (
-    <div className="space-y-3">
-      {images.length>0&&<div className="relative" onTouchStart={e=>{touchStart.current=e.touches[0]?.clientX??null;}}
+    <div className="relative overflow-hidden rounded-lg bg-ink-50">
+      {!images.length && <div className={compact ? 'h-52' : 'aspect-video min-h-44'}><DefaultPostCover /></div>}
+      {images.length>0&&<div className="relative min-h-44" onTouchStart={e=>{touchStart.current=e.touches[0]?.clientX??null;}}
         onTouchEnd={e=>{
           if(touchStart.current===null)return;
           const diff=e.changedTouches[0].clientX-touchStart.current;
@@ -155,14 +121,17 @@ export default function PostMediaView({
             className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 shadow disabled:opacity-30">
             <ChevronRight size={20}/>
           </button>
-          <span className="absolute bottom-2 right-2 bg-black/70 text-white px-2 py-1 rounded text-xs">
+          <span className="absolute top-2 right-2 bg-black/70 text-white px-2 py-1 rounded text-xs">
             {imageIndex+1} / {images.length}
           </span>
         </>}
       </div>}
-      {audio && <MediaItem postId={postId} item={audio} getToken={getToken} compact={compact}
-        onAudioTimeChange={onAudioTimeChange} seekToSeconds={seekToSeconds} seekVersion={seekVersion}
-        onTimestampComment={onTimestampComment} />}
+      {audio && (
+        <div className="absolute bottom-2 inset-x-2 sm:inset-x-4">
+          <MediaItem key={audio.id} postId={postId} item={audio} getToken={getToken} compact={compact}
+            audioRef={audioRef} seekToSeconds={seekToSeconds} seekVersion={seekVersion} />
+        </div>
+      )}
     </div>
   );
 }

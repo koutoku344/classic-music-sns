@@ -1,7 +1,6 @@
 import { userMessage } from '../lib/userMessage';
-import { TrophyMark } from '../components/Trophies';
 import ProfileImage from '../components/ProfileImage';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import { ArrowLeft, Music2, MoreHorizontal, Trash2 } from 'lucide-react';
 import type { ScreenName } from '../types';
@@ -24,10 +23,9 @@ export default function PostDetail({ postId, navigate }: Props) {
   const [profileReady, setProfileReady] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [audioSeconds, setAudioSeconds] = useState<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
   const [seekSeconds, setSeekSeconds] = useState<number | null>(null);
   const [seekVersion, setSeekVersion] = useState(0);
-  const [timestampRequest, setTimestampRequest] = useState<{ seconds: number; id: number } | null>(null);
   // SSR and the first browser render must agree. Read the URL after hydration.
   const [fromMyPage, setFromMyPage] = useState(false);
   const [fromNotifications, setFromNotifications] = useState(false);
@@ -38,16 +36,6 @@ export default function PostDetail({ postId, navigate }: Props) {
     setFromMyPage(params.get('from') === 'my-page');
     setFromNotifications(params.get('from') === 'notifications');
     setUnavailable(params.get('from') === 'notifications' && params.get('unavailable') === '1');
-    const commentAt = params.get('commentAt');
-    if (commentAt !== null && /^\d+$/.test(commentAt)) {
-      const seconds = Number(commentAt);
-      if (Number.isSafeInteger(seconds) && seconds >= 0 && seconds <= 86400) {
-        setTimestampRequest(previous => ({
-          seconds,
-          id: (previous?.id ?? 0) + 1,
-        }));
-      }
-    }
   }, [postId]);
 
   useEffect(() => {
@@ -139,7 +127,6 @@ export default function PostDetail({ postId, navigate }: Props) {
                 className="min-w-0 truncate font-medium text-ink-900 hover:text-teal-700 text-left">
                 <span className="mr-2"><ProfileImage userId={post.user_id} /></span>{post.display_name || 'ユーザー'}
               </button>
-              <TrophyMark badge={post.badge} />
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-ink-400">
@@ -173,11 +160,8 @@ export default function PostDetail({ postId, navigate }: Props) {
           {post.body && <p className="text-sm text-ink-700 leading-relaxed whitespace-pre-line">{post.body}</p>}
 
           <PostMediaView postId={post.id} media={post.media ?? []} getToken={getToken}
-            onAudioTimeChange={setAudioSeconds}
-            seekToSeconds={seekSeconds} seekVersion={seekVersion}
-            onTimestampComment={post.comments_enabled
-              ? seconds => setTimestampRequest(previous => ({ seconds, id: (previous?.id ?? 0) + 1 }))
-              : undefined} />
+            key={post.id} audioRef={audioRef}
+            seekToSeconds={seekSeconds} seekVersion={seekVersion} />
 
           {post.feedback_prefs?.length > 0 && (
             <div className="flex gap-2 flex-wrap">
@@ -198,8 +182,8 @@ export default function PostDetail({ postId, navigate }: Props) {
             ownerId={post.user_id}
             getToken={getToken}
             hasAudio={(post.media ?? []).some(m => m.media_type === 'audio')}
-            currentAudioSeconds={audioSeconds}
-            timestampRequest={timestampRequest}
+            audioRef={audioRef}
+            duration={post.media?.find(item => item.media_type === 'audio')?.duration_seconds}
             onSeek={seconds => {
               setSeekSeconds(seconds);
               setSeekVersion(v => v + 1);

@@ -1,10 +1,12 @@
+import { getMediaUsage, formatMediaBytes } from '../lib/mediaApi';
+import type { MediaUsage } from '../lib/mediaApi';
 import LoadError from '../components/LoadError';
 import { userMessage } from '../lib/userMessage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName } from '../types';
 import ProfileImageEditor from '../components/ProfileImageEditor';
-import { ArrowLeft, Mail, Lock, Save } from 'lucide-react';
+import { ArrowLeft, Mail, Lock, Save, HardDrive, ChevronRight } from 'lucide-react';
 
 type Profile = {
   user_id: string;
@@ -29,6 +31,25 @@ const allRegions = ['東京', '大阪', '神奈川', '京都', '愛知', '兵庫
 
 export default function AccountSettings({ navigate }: AccountSettingsProps) {
   const { isLoaded, isSignedIn, getToken } = useAuth();
+  const [mediaUsage, setMediaUsage] = useState<MediaUsage | null>(null);
+  const [mediaUsageError, setMediaUsageError] = useState('');
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) {
+      setMediaUsage(null);
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const value = await getMediaUsage(getToken);
+        if (active) { setMediaUsage(value); setMediaUsageError(''); }
+      } catch {
+        if (active) setMediaUsageError('容量を取得できませんでした。');
+      }
+    })();
+    return () => { active = false; };
+  }, [isLoaded, isSignedIn, getToken]);
+
   const [savedVisibility, setSavedVisibility] = useState<Profile['visibility'] | null>(null);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState('');
@@ -249,6 +270,43 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
           <Save size={18} /> {saving ? '保存中...' : '保存する'}
         </button>
       </div>}
+      <div className="mt-5">
+        {/* Storage usage from authenticated Backend API */}
+        <button
+          type="button"
+          onClick={() => navigate('mediaManager')}
+          className="block text-left w-full bg-white rounded-2xl border border-ink-100 p-4 mb-5 hover:border-teal-300"
+        >
+          <div className="flex items-center gap-2 mb-3">
+            <HardDrive size={16} className="text-ink-400" />
+            <p className="text-sm font-medium text-ink-700">ストレージ</p>
+            <span className="text-xs text-ink-400 ml-auto">Free プラン</span>
+            <ChevronRight size={16} className="text-ink-400" />
+          </div>
+          {mediaUsage ? (
+            <>
+              <div className="h-2 bg-ink-100 rounded-full overflow-hidden mb-2">
+                <div className="h-full bg-teal-500 rounded-full"
+                  style={{ width: `${Math.min(100, 100 * (
+                    mediaUsage.active_bytes + mediaUsage.deleted_bytes + mediaUsage.pending_bytes
+                  ) / mediaUsage.limit_bytes)}%` }} />
+              </div>
+              <p className="text-xs text-ink-500">
+                {formatMediaBytes(
+                  mediaUsage.active_bytes + mediaUsage.deleted_bytes + mediaUsage.pending_bytes
+                )} / {formatMediaBytes(mediaUsage.limit_bytes)}
+              </p>
+              <p className="text-xs text-ink-400 mt-1">
+                ゴミ箱・アップロード予約も使用量に含まれます。管理するにはこちらを選択
+              </p>
+            </>
+          ) : (
+            <p className="text-xs text-ink-500">
+              {mediaUsageError || (isSignedIn ? '使用量を取得しています...' : 'ログイン後に使用量を確認できます')}
+            </p>
+          )}
+        </button>
+      </div>
     </div>
   );
 }

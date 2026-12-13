@@ -1,6 +1,9 @@
+import CommentComposer from '../components/CommentComposer';
+import { commentTime } from '../lib/commentTime';
+import { createFeedbackComment } from '../lib/feedbackApi';
 import LoadError from '../components/LoadError';
 import ProfileImage from '../components/ProfileImage';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName } from '../types';
 import { listRecruitments, type RecruitmentRow } from '../lib/recruitmentApi';
@@ -181,12 +184,9 @@ export default function Community({ navigate }: CommunityProps) {
               </p>
             )}
             {post.body && <p className="text-sm text-ink-700 whitespace-pre-line">{post.body}</p>}
-            <div onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-              <PostMediaView postId={post.id} media={post.media ?? []} getToken={getToken} compact
-                onTimestampComment={post.comments_enabled
-                  ? seconds => navigate('postDetail', { id: post.id, commentAt: String(seconds) })
-                  : undefined} />
-            </div>
+            <FeedMedia post={post} onComment={() => setPosts(rows => rows.map(row =>
+              row.id === post.id ? { ...row, comment_count: (row.comment_count ?? 0) + 1 } : row
+            ))} />
             <ContentActions kind="post" id={post.id} getToken={getToken}>
               <span className="inline-flex items-center gap-1"><Heart size={16}/>{post.like_count??0}</span>
               <span className="inline-flex items-center gap-1"><MessageCircle size={16}/>{post.comment_count??0}</span>
@@ -239,6 +239,24 @@ export default function Community({ navigate }: CommunityProps) {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+function FeedMedia({ post, onComment }: { post: PostRow; onComment: () => void }) {
+  const { getToken, isSignedIn } = useAuth();
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const audio = post.media?.find(item => item.media_type === 'audio');
+  return (
+    <div className="space-y-3 cursor-auto" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
+      <PostMediaView postId={post.id} media={post.media ?? []} getToken={getToken} compact audioRef={audioRef} />
+      {post.comments_enabled && isSignedIn && (
+        <CommentComposer send={async body => {
+          const seconds = commentTime(audioRef.current, audio?.duration_seconds);
+          await createFeedbackComment(post.id, getToken, body, seconds, null);
+          onComment();
+        }} />
+      )}
     </div>
   );
 }

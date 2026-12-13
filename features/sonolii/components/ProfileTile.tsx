@@ -1,3 +1,4 @@
+import DefaultPostCover from './DefaultPostCover';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import { CalendarDays, Headphones, Images, Music2, Users } from 'lucide-react';
@@ -77,8 +78,9 @@ export default function ProfileTile({ kind, title, subtitle, compact = false, on
     <button type="button" onClick={onClick} aria-label={description}
       className="aspect-square w-full min-w-0 overflow-hidden bg-white border border-ink-100 rounded-xl text-left hover:border-teal-300 focus-visible:outline-teal-600 flex flex-col">
       <span className={`relative w-full flex-1 min-h-0 overflow-hidden flex flex-col justify-center items-center ${kind === 'recruitment' ? 'bg-teal-50' : 'bg-ink-50'} ${compact ? 'px-1 gap-1 sm:px-3 sm:gap-2' : 'px-3 gap-2'}`}>
-        <Icon size={28} className={compact ? 'size-4 sm:size-7 text-teal-600' : 'text-teal-600'} />
-        <span className={`font-medium text-ink-800 text-center break-words max-w-full ${compact ? 'text-xs line-clamp-2 sm:text-sm sm:line-clamp-3' : 'text-sm line-clamp-3'}`}>{title}</span>
+        {kind === 'performance' && !images.length && <DefaultPostCover />}
+        <Icon size={28} className={compact ? 'relative size-4 sm:size-7 text-teal-600' : 'relative text-teal-600'} />
+        <span className={`relative font-medium text-ink-800 text-center break-words max-w-full ${compact ? 'text-xs line-clamp-2 sm:text-sm sm:line-clamp-3' : 'text-sm line-clamp-3'}`}>{title}</span>
         {kind === 'performance' && postId && images[0] && (
           <Cover key={postId + ':' + images[0].id} postId={postId} imageId={images[0].id}
             count={images.length} audio={audio} title={title} />
