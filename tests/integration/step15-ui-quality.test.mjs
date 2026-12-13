@@ -248,45 +248,77 @@ test('STEP15-F covers use the first ordered image and the private post media rea
   assert.match(tile, /onError=\{\(\) => \{ setReady\(false\)/);
 });
 
-test('STEP15-G ranks at every threshold and below it', async () => {
-  const { calculateTrophies } = await import('../../backend/src/trophies.ts');
+test('STEP15-G checks each category at and immediately below every monthly minimum', async () => {
+  const { calculateTrophies, thresholds } = await import('../../backend/src/trophies.ts');
   const ranks = ['bronze', 'silver', 'gold', 'platinum', 'diamond'];
-  for (const [i, score] of [0, 3, 10, 30, 100].entries()) {
-    for (const delta of i === 0 ? [0] : [-1, 0]) {
-      const awards = calculateTrophies({ expression: score + delta, exploration: score + delta, connection: 2 * score + delta });
-      assert.deepEqual(awards.map(item => item.rank), Array(3).fill(ranks[i + delta]));
-      for (const item of awards) assert.doesNotMatch(item.progress, /[0-9%]/);
+  for (const [type, limits] of Object.entries(thresholds)) {
+    for (const [i, minimum] of limits.entries()) {
+      const award = value => calculateTrophies({ expression: 0, exploration: 0, connection: 0, [type]: value })
+        .find(item => item.type === type);
+      const item = award(minimum);
+      assert.equal(item.rank, ranks[i]);
+      assert.equal(item.progress.percent, i === 4 ? 100 : 0);
+      assert.equal(item.progress.nextRank, ranks[i + 1] ?? null);
+      if (i) {
+        const previous = award(minimum - 1);
+        assert.equal(previous.rank, ranks[i - 1]);
+        assert.equal(previous.progress.remaining, 1);
+        assert.ok(previous.progress.percent < 100);
+      }
     }
   }
 });
 
-test('STEP15-G badges count only the top rank and never fall back to a fabricated bronze', async () => {
+test('STEP15-G progress is relative to the current level, capped at MAX', async () => {
+  const { calculateTrophies } = await import('../../backend/src/trophies.ts');
+  const awards = calculateTrophies({ expression: 1, exploration: 540, connection: 35 }, '2026-12');
+  assert.deepEqual(awards.map(item => item.progress.percent), [50, 50, 50]);
+  assert.deepEqual(awards.map(item => item.progress.remaining), [1, 360, 15]);
+  const max = calculateTrophies({ expression: 25, exploration: 5000, connection: 101 });
+  assert.ok(max.every(item => item.progress.percent === 100 && !item.progress.remaining && item.progress.target === null));
+});
+
+test('STEP15-G JST resets at midnight including rollover and leap years', async () => {
+  const { japanMonth } = await import('../../backend/src/trophies.ts');
+  assert.deepEqual(japanMonth(new Date('2026-12-31T14:59:59.999Z')), { start: '2026-12-01', end: '2027-01-01' });
+  assert.deepEqual(japanMonth(new Date('2026-12-31T15:00:00Z')), { start: '2027-01-01', end: '2027-02-01' });
+  assert.deepEqual(japanMonth(new Date('2028-02-29T13:00:00Z')), { start: '2028-02-01', end: '2028-03-01' });
+});
+
+test('STEP15-G representative badge only contains highest rank and tied categories', async () => {
   const { calculateTrophies, bestTrophy } = await import('../../backend/src/trophies.ts');
   const badge = (expression, exploration, connection) =>
     bestTrophy(calculateTrophies({ expression, exploration, connection }));
   assert.equal(bestTrophy(undefined), undefined);
   assert.deepEqual(badge(0, 0, 0), { rank: 'bronze', types: ['expression', 'exploration', 'connection'] });
-  assert.deepEqual(badge(3, 0, 0), { rank: 'silver', types: ['expression'] });
-  assert.deepEqual(badge(3, 10, 20), { rank: 'gold', types: ['exploration', 'connection'] });
-  assert.deepEqual(badge(100, 30, 100), { rank: 'diamond', types: ['expression'] });
+  assert.deepEqual(badge(2, 0, 0), { rank: 'silver', types: ['expression'] });
+  assert.deepEqual(badge(3, 900, 20), { rank: 'gold', types: ['exploration', 'connection'] });
+  assert.deepEqual(badge(20, 2000, 50), { rank: 'diamond', types: ['expression'] });
 });
 
-test('STEP15-G batches authors and omits raw counts and scores', async () => {
+test('STEP15-G queries current audio, practice minutes and outgoing post likes in one batch', async () => {
   const { loadTrophies } = await import('../../backend/src/trophies.ts');
   let calls = 0;
-  const sql = async (parts, ids) => {
+  const sql = async (parts, ids, ...bounds) => {
     calls++;
     assert.deepEqual(JSON.parse(ids), ['a', 'b']);
-    assert.match(parts.join('?'), /Asia\/Tokyo/);
-    assert.match(parts.join('?'), /c.deleted_at IS NULL AND c.user_id <> p.user_id/);
-    return [{ id: 'a', expression: 5, exploration: 12, connection: 60 }];
+    assert.deepEqual(bounds, ['2026-12-01','2027-01-01','2026-12-01T00:00:00+09:00','2027-01-01T00:00:00+09:00']);
+    const query = parts.join('?');
+    assert.match(query, /m.media_type = 'audio'/);
+    assert.match(query, /m.upload_status = 'ready' AND m.deleted_at IS NULL/);
+    assert.match(query, /SUM\(r.duration_minutes\)/);
+    assert.match(query, /r.practice_date >= b.first_day AND r.practice_date < b.next_month/);
+    assert.match(query, /public.post_likes l JOIN authors a ON a.id = l.user_id/);
+    assert.match(query, /l.user_id <> p.user_id/);
+    assert.doesNotMatch(query, /post_comments|user_repertoire/);
+    return [{ id: 'a', expression: 5, exploration: 2000, connection: 100 }];
   };
   assert.equal((await loadTrophies(sql, [])).size, 0);
-  const result = await loadTrophies(sql, ['a', 'b', 'a']);
+  const result = await loadTrophies(sql, ['a', 'b', 'a'], new Date('2026-12-15'));
   assert.equal(calls, 1);
   assert.equal(result.has('b'), false);
-  assert.deepEqual(result.get('a').map(a => a.rank), ['silver','gold','platinum']);
-  assert.deepEqual(Object.keys(result.get('a')[0]).sort(), ['progress','rank','type']);
+  assert.deepEqual(result.get('a').map(a => a.rank), ['gold','platinum','diamond']);
+  assert.equal(result.get('a')[0].progress.month, '2026-12');
 });
 
 test('STEP15-G public profile hides progress and restricted profiles have no trophies', () => {

@@ -1,4 +1,4 @@
-import { TrophyPanel } from '../components/Trophies';
+import { TrophyPanel, type MonthlyTrophy } from '../components/Trophies';
 import ProfileImage from '../components/ProfileImage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -31,7 +31,7 @@ type ProfileResponse = {
     instruments: string[];
     region: string;
     visibility: string;
-    trophies?: import('../types').Trophy[];
+    trophies?: MonthlyTrophy[];
   } | null;
 };
 
