@@ -1,3 +1,4 @@
+import { TrophyPanel } from '../components/Trophies';
 import ProfileImage from '../components/ProfileImage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -30,6 +31,7 @@ type ProfileResponse = {
     instruments: string[];
     region: string;
     visibility: string;
+    trophies?: import('../types').Trophy[];
   } | null;
 };
 
@@ -52,14 +54,7 @@ const statusColors: Record<string, string> = {
 export default function MyPage({ navigate }: MyPageProps) {
   const [filter, setFilter] = useState<'all' | 'posts' | 'practice' | 'saved'>('all');
   const { isLoaded, isSignedIn, getToken } = useAuth();
-  const [profile, setProfile] = useState<{
-    user_id: string;
-    display_name: string;
-    bio: string;
-    instruments: string[];
-    region: string;
-    visibility: string;
-  } | null>(null);
+  const [profile, setProfile] = useState<ProfileResponse['profile']>(null);
   const [profileError, setProfileError] = useState('');
   const [myRepertoire, setMyRepertoire] = useState<Piece[]>([]);
   const [repertoireError, setRepertoireError] = useState('');
@@ -93,7 +88,7 @@ export default function MyPage({ navigate }: MyPageProps) {
         const token = await getToken();
         if (!token) throw new Error('ログインが必要です');
 
-        const res = await fetch(`${API_BASE}/me/profile`, {
+        const res = await fetch(`${API_BASE}/me/profile?trophies=1`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) throw new Error(`取得失敗 HTTP ${res.status}`);
@@ -292,6 +287,7 @@ export default function MyPage({ navigate }: MyPageProps) {
         </div>
 
         <p className="text-sm text-ink-700 leading-relaxed mb-4">{profile?.bio || ''}</p>
+        {profile && <TrophyPanel items={profile.trophies} mine />}
         {profileError && (
           <p role="alert" className="text-xs text-red-600">{profileError}</p>
         )}

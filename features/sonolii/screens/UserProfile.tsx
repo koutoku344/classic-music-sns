@@ -1,5 +1,7 @@
-import ProfileImage from '../components/ProfileImage';
 "use client";
+
+import { TrophyPanel } from '../components/Trophies';
+import ProfileImage from '../components/ProfileImage';
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -15,6 +17,7 @@ type PublicProfile = {
   display_name: string;
   visibility: 'public' | 'followers' | 'private';
   restricted: boolean;
+  trophies?: Pick<import('../types').Trophy, 'type' | 'rank'>[];
   bio?: string;
   instruments?: string[];
   region?: string | null;
@@ -62,7 +65,7 @@ export default function UserProfile({
         // 未ログインでも閲覧できるAPI。認証済みなら本人判定のためJWTを送る。
         const token = await getToken();
         if (controller.signal.aborted) return;
-        const response = await fetch(`${API}/profiles/${encodeURIComponent(userId)}`, {
+        const response = await fetch(`${API}/profiles/${encodeURIComponent(userId)}?trophies=1`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
           signal: controller.signal,
         });
@@ -220,6 +223,7 @@ export default function UserProfile({
             </div>
           )}
           <p className="mt-4 text-sm leading-relaxed text-ink-700 whitespace-pre-wrap">{profile.restricted ? '' : (profile.bio || '')}</p>
+          {!profile.restricted && <TrophyPanel items={profile.trophies} />}
           {profile.restricted && <p className="mt-4 text-sm text-ink-500">投稿は公開範囲が制限されています。</p>}
 
         </div>

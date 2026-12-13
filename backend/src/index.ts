@@ -1,3 +1,4 @@
+import { loadTrophies } from "./trophies";
 import { readAvatar, writeAvatar, type AvatarBucket } from "./avatar";
 import { verifyToken } from "@clerk/backend";
 import { neon } from "@neondatabase/serverless";
@@ -529,6 +530,9 @@ export default {
               region: row.region === "非公開" ? null : row.region,
               visibility: row.visibility,
               restricted: false,
+              trophies: url.searchParams.get('trophies') === '1'
+                ? (await loadTrophies(sql, [id])).get(id)?.map(({ type, rank }) => ({ type, rank }))
+                : undefined,
             },
           },
           200,
@@ -962,7 +966,9 @@ export default {
           LIMIT 1
         `;
 
-        return reply({ profile: rows[0] || null }, 200, headers);
+        const trophies = rows.length && url.searchParams.get('trophies') === '1'
+          ? (await loadTrophies(sql, [userId])).get(userId) : undefined;
+        return reply({ profile: rows[0] ? { ...rows[0], trophies } : null }, 200, headers);
       }
 
       if (minePatch) {

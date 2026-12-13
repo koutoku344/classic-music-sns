@@ -1,3 +1,4 @@
+import { TrophyMark } from '../components/Trophies';
 import ProfileImage from '../components/ProfileImage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -132,10 +133,13 @@ export default function PostDetail({ postId, navigate }: Props) {
       {post && (
         <article className="bg-white rounded-2xl border border-ink-100 p-5 sm:p-6 space-y-5">
           <div className="flex justify-between gap-3 items-start">
-            <button onClick={() => navigate('userProfile', { id: post.user_id })}
-              className="font-medium text-ink-900 hover:text-teal-700 text-left">
-              <span className="mr-2"><ProfileImage userId={post.user_id} /></span>{post.display_name || 'ユーザー'}
-            </button>
+            <div className="flex items-center gap-1 min-w-0">
+              <button onClick={() => navigate('userProfile', { id: post.user_id })}
+                className="min-w-0 truncate font-medium text-ink-900 hover:text-teal-700 text-left">
+                <span className="mr-2"><ProfileImage userId={post.user_id} /></span>{post.display_name || 'ユーザー'}
+              </button>
+              <TrophyMark badge={post.badge} />
+            </div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-ink-400">
                 {new Date(post.created_at).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' })}

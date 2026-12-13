@@ -33,6 +33,7 @@ export type PostMedia = {
 };
 
 export type PostRow = {
+  badge?: { rank: import('../types').TrophyRank; types: import('../types').TrophyType[] };
   id: string;
   user_id: string;
   piece_id: string | null;

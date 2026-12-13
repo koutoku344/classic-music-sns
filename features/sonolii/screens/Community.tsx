@@ -1,3 +1,4 @@
+import { TrophyMark } from '../components/Trophies';
 import ProfileImage from '../components/ProfileImage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -149,10 +150,13 @@ export default function Community({ navigate }: CommunityProps) {
             }}
             className="bg-white rounded-2xl border border-ink-100 p-4 sm:p-5 space-y-3 cursor-pointer hover:border-teal-300 hover:shadow-sm focus-visible:outline-teal-600">
             <div className="flex items-center justify-between gap-2">
-              <button type="button" onClick={e => { e.stopPropagation(); navigate('userProfile', { id: post.user_id }); }}
-                className="font-medium text-ink-900 text-sm hover:text-teal-700">
-                <span className="mr-2"><ProfileImage userId={post.user_id} /></span>{post.display_name || 'ユーザー'}
-              </button>
+              <div className="flex items-center gap-1 min-w-0">
+                <button type="button" onClick={e => { e.stopPropagation(); navigate('userProfile', { id: post.user_id }); }}
+                  className="min-w-0 truncate font-medium text-ink-900 text-sm hover:text-teal-700">
+                  <span className="mr-2"><ProfileImage userId={post.user_id} /></span>{post.display_name || 'ユーザー'}
+                </button>
+                <TrophyMark badge={post.badge} />
+              </div>
               <span className="text-xs text-ink-400">{formattedDate(post.created_at)}</span>
             </div>
             {post.piece_title && (

@@ -247,3 +247,55 @@ test('STEP15-F covers use the first ordered image and the private post media rea
   assert.match(tile, /IntersectionObserver/);
   assert.match(tile, /onError=\{\(\) => \{ setReady\(false\)/);
 });
+
+test('STEP15-G ranks at every threshold and below it', async () => {
+  const { calculateTrophies } = await import('../../backend/src/trophies.ts');
+  const ranks = ['bronze', 'silver', 'gold', 'platinum', 'diamond'];
+  for (const [i, score] of [0, 3, 10, 30, 100].entries()) {
+    for (const delta of i === 0 ? [0] : [-1, 0]) {
+      const awards = calculateTrophies({ expression: score + delta, exploration: score + delta, connection: 2 * score + delta });
+      assert.deepEqual(awards.map(item => item.rank), Array(3).fill(ranks[i + delta]));
+      for (const item of awards) assert.doesNotMatch(item.progress, /[0-9%]/);
+    }
+  }
+});
+
+test('STEP15-G badges count only the top rank and never fall back to a fabricated bronze', async () => {
+  const { calculateTrophies, bestTrophy } = await import('../../backend/src/trophies.ts');
+  const badge = (expression, exploration, connection) =>
+    bestTrophy(calculateTrophies({ expression, exploration, connection }));
+  assert.equal(bestTrophy(undefined), undefined);
+  assert.deepEqual(badge(0, 0, 0), { rank: 'bronze', types: ['expression', 'exploration', 'connection'] });
+  assert.deepEqual(badge(3, 0, 0), { rank: 'silver', types: ['expression'] });
+  assert.deepEqual(badge(3, 10, 20), { rank: 'gold', types: ['exploration', 'connection'] });
+  assert.deepEqual(badge(100, 30, 100), { rank: 'diamond', types: ['expression'] });
+});
+
+test('STEP15-G batches authors and omits raw counts and scores', async () => {
+  const { loadTrophies } = await import('../../backend/src/trophies.ts');
+  let calls = 0;
+  const sql = async (parts, ids) => {
+    calls++;
+    assert.deepEqual(JSON.parse(ids), ['a', 'b']);
+    assert.match(parts.join('?'), /Asia\/Tokyo/);
+    assert.match(parts.join('?'), /c.deleted_at IS NULL AND c.user_id <> p.user_id/);
+    return [{ id: 'a', expression: 5, exploration: 12, connection: 60 }];
+  };
+  assert.equal((await loadTrophies(sql, [])).size, 0);
+  const result = await loadTrophies(sql, ['a', 'b', 'a']);
+  assert.equal(calls, 1);
+  assert.equal(result.has('b'), false);
+  assert.deepEqual(result.get('a').map(a => a.rank), ['silver','gold','platinum']);
+  assert.deepEqual(Object.keys(result.get('a')[0]).sort(), ['progress','rank','type']);
+});
+
+test('STEP15-G public profile hides progress and restricted profiles have no trophies', () => {
+  const api = read('backend/src/index.ts');
+  const restricted = api.slice(api.indexOf('if (!canSee)'), api.indexOf('restricted: false'));
+  assert.match(restricted, /restricted: true/);
+  assert.doesNotMatch(restricted, /loadTrophies/);
+  assert.match(api, /map\(\(\{ type, rank \}\) => \(\{ type, rank \}\)\)/);
+  for (const page of ['Community', 'PostDetail']) {
+    assert.match(read('features/sonolii/screens/' + page + '.tsx'), /<TrophyMark badge=\{post.badge\}/);
+  }
+});
