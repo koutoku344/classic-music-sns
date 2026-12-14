@@ -1,13 +1,14 @@
-import { useState, useMemo } from 'react';
+import { useId, useState, useMemo } from 'react';
 import type { Piece } from '../types';
 import type { SelectablePiece } from '../lib/practiceApi';
-import { Search, X, Plus, Check, Music2, ChevronLeft, Clock } from 'lucide-react';
+import { Search, X, Plus, Check, Music2, ChevronDown, ChevronLeft, Clock } from 'lucide-react';
 
 interface PiecePickerProps {
   pieces: Piece[];
   selectedPiece: Piece | null;
   onSelect: (piece: Piece | null) => void;
   label?: string;
+  inline?: boolean;
   allowFreeInput?: boolean;
   recentPieces?: Piece[];
   ownedPieces?: SelectablePiece[];
@@ -22,11 +23,13 @@ export default function PiecePicker({
   selectedPiece,
   onSelect,
   label = '曲',
+  inline = false,
   allowFreeInput = true,
   recentPieces = [],
   ownedPieces = [],
   defaultLibraryMode = 'owned',
 }: PiecePickerProps) {
+  const panelId = useId();
   const [open, setOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<SearchMode>('composer');
   const [libraryMode, setLibraryMode] = useState<LibraryMode>(defaultLibraryMode);
@@ -97,57 +100,45 @@ export default function PiecePicker({
     }
   };
 
-  if (selectedPiece) {
-    return (
-      <div>
-        {label && <label className="block text-sm font-medium text-ink-700 mb-1.5">{label}</label>}
-        <div className="flex items-center justify-between bg-teal-50 border border-teal-200 rounded-xl p-3.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Music2 size={18} className="text-teal-600 flex-shrink-0" />
-            <div className="min-w-0">
-              <p className="text-sm font-serif italic text-ink-600 truncate">{selectedPiece.composer}</p>
-              <p className="text-sm font-medium text-ink-900 truncate">{selectedPiece.title}</p>
-            </div>
-          </div>
-          <button
-            onClick={() => { onSelect(null); resetSearch(); }}
-            className="flex-shrink-0 ml-2 w-7 h-7 flex items-center justify-center text-ink-400 hover:text-burgundy-500 hover:bg-burgundy-50 rounded-lg transition-colors"
-          >
-            <X size={18} />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div>
-      {label && <label className="block text-sm font-medium text-ink-700 mb-1.5">{label}</label>}
-      <button
-        onClick={() => setOpen(true)}
-        className="w-full flex items-center justify-center gap-2 py-3.5 border-2 border-dashed border-ink-200 rounded-xl text-sm font-medium text-ink-500 hover:border-teal-400 hover:text-teal-600 hover:bg-teal-50/30 transition-colors"
-      >
-        <Plus size={18} /> 曲を選択
-      </button>
-
+      {label && <p className="block text-sm font-medium text-ink-700 mb-1.5">{label}</p>}
+      <div className="flex items-center gap-2">
+        <button type="button" aria-expanded={open} aria-controls={open ? panelId : undefined}
+          onClick={() => open ? handleClose() : setOpen(true)}
+          className="min-w-0 flex-1 flex items-center gap-2 rounded-xl border border-ink-200 bg-white p-3 text-sm text-ink-700 hover:border-teal-400">
+          <Music2 size={17} className="shrink-0 text-teal-600" />
+          <span className="min-w-0 flex-1 truncate text-left">
+            {selectedPiece ? selectedPiece.composer + ' / ' + selectedPiece.title : '曲を選択'}
+          </span>
+          {selectedPiece && <span className="text-xs text-teal-700">変更</span>}
+          <ChevronDown size={16} className={open ? 'rotate-180' : ''} />
+        </button>
+        {selectedPiece && (
+          <button type="button" aria-label="曲の選択を解除" onClick={() => { onSelect(null); handleClose(); }}
+            className="p-2 text-ink-500 hover:text-teal-700">
+            <X size={18} />
+          </button>
+        )}
+      </div>
       {open && (
         <>
-          <div className="fixed inset-0 z-50 bg-ink-900/40 animate-fade-in" onClick={handleClose} />
-          <div className="fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-2xl shadow-2xl animate-slide-up max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-ink-100 flex-shrink-0">
-              <h3 className="font-serif font-bold text-ink-900">曲を選択</h3>
-              <button onClick={handleClose}
-                className="w-8 h-8 flex items-center justify-center text-ink-400 hover:text-ink-600 hover:bg-ink-50 rounded-lg">
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="overflow-y-auto px-5 py-4 flex-1">
+          {!inline && <div className="fixed inset-0 z-50 bg-ink-900/40 animate-fade-in" onClick={handleClose} />}
+          <div id={panelId} className={inline
+            ? 'mt-2 rounded-xl border border-ink-100 bg-white'
+            : 'fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-2xl shadow-2xl animate-slide-up max-h-[85vh] flex flex-col'}>
+            {!inline && (
+              <div className="flex items-center justify-between px-5 py-4 border-b border-ink-100">
+                <h3 className="font-serif font-bold text-ink-900">曲を選択</h3>
+                <button type="button" onClick={handleClose} aria-label="閉じる"><X size={20} /></button>
+              </div>
+            )}
+            <div className={inline ? 'p-3' : 'overflow-y-auto px-5 py-4 flex-1'}>
               {showFreeInput ? (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium text-ink-700">手動入力</p>
-                    <button onClick={() => setShowFreeInput(false)}
+                    <button type="button" onClick={() => setShowFreeInput(false)}
                       className="text-ink-400 hover:text-burgundy-500">
                       <X size={18} />
                     </button>
@@ -172,7 +163,7 @@ export default function PiecePicker({
                       className="w-full px-3 py-2.5 bg-ink-50 border border-ink-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
                     />
                   </div>
-                  <button
+                  <button type="button"
                     onClick={handleFreeConfirm}
                     disabled={!freeComposer.trim() || !freeTitle.trim()}
                     className="w-full py-2.5 bg-teal-600 text-white rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -190,7 +181,7 @@ export default function PiecePicker({
                       </p>
                       <div className="space-y-1">
                         {recentPieces.map((p) => (
-                          <button
+                          <button type="button"
                             key={p.id}
                             onClick={() => handleSelectPiece(p)}
                             className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg hover:bg-teal-50/50 transition-colors text-left"
@@ -207,32 +198,34 @@ export default function PiecePicker({
                     </div>
                   )}
 
-                  <div className="flex gap-1 bg-ink-50 rounded-xl p-1 mb-3">
-                    <button
-                      onClick={() => setLibraryMode('owned')}
-                      className={`flex-1 py-2 rounded-lg text-sm font-medium ${
-                        libraryMode === 'owned'
-                          ? 'bg-white shadow-sm text-ink-900'
-                          : 'text-ink-500'
-                      }`}
-                    >
-                      自分の曲
-                    </button>
-                    <button
-                      onClick={() => setLibraryMode('catalog')}
-                      className={`flex-1 py-2 rounded-lg text-sm font-medium ${
-                        libraryMode === 'catalog'
-                          ? 'bg-white shadow-sm text-ink-900'
-                          : 'text-ink-500'
-                      }`}
-                    >
-                      曲を探す
-                    </button>
-                  </div>
+                  {(defaultLibraryMode !== 'catalog' || ownedPieces.length > 0) && (
+                    <div className="flex gap-1 bg-ink-50 rounded-xl p-1 mb-3">
+                      <button type="button"
+                        onClick={() => setLibraryMode('owned')}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium ${
+                          libraryMode === 'owned'
+                            ? 'bg-white shadow-sm text-ink-900'
+                            : 'text-ink-500'
+                        }`}
+                      >
+                        自分の曲
+                      </button>
+                      <button type="button"
+                        onClick={() => setLibraryMode('catalog')}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium ${
+                          libraryMode === 'catalog'
+                            ? 'bg-white shadow-sm text-ink-900'
+                            : 'text-ink-500'
+                        }`}
+                      >
+                        曲を探す
+                      </button>
+                    </div>
+                  )}
                   {libraryMode === 'owned' ? (
                     <div className="space-y-1 mb-3 max-h-64 overflow-y-auto">
                       {ownedPieces.map((p) => (
-                        <button key={`${p.source}:${p.id}`} onClick={() => handleSelectPiece(p)}
+                        <button type="button" key={`${p.source}:${p.id}`} onClick={() => handleSelectPiece(p)}
                           className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-left hover:bg-teal-50/50">
                           <Music2 size={16} className="text-teal-600 flex-shrink-0" />
                           <span className="text-sm text-ink-800"><span
@@ -249,13 +242,13 @@ export default function PiecePicker({
                     <>
                   {/* Tab switch */}
                   <div className="flex gap-1 bg-ink-50 rounded-xl p-1 mb-3">
-                    <button
+                    <button type="button"
                       onClick={() => { setSearchMode('composer'); resetSearch(); }}
                       className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${searchMode === 'composer' ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500'}`}
                     >
                       作曲者から探す
                     </button>
-                    <button
+                    <button type="button"
                       onClick={() => { setSearchMode('title'); resetSearch(); }}
                       className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${searchMode === 'title' ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500'}`}
                     >
@@ -277,7 +270,7 @@ export default function PiecePicker({
                       </div>
                       <div className="max-h-60 overflow-y-auto rounded-xl border border-ink-100 divide-y divide-ink-50 bg-white">
                         {filteredComposers.map((c) => (
-                          <button
+                          <button type="button"
                             key={c}
                             onClick={() => { setSelectedComposer(c); setComposerQuery(''); }}
                             className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-teal-50/50 transition-colors text-left"
@@ -290,7 +283,7 @@ export default function PiecePicker({
                           <div className="px-4 py-6 text-center">
                             <p className="text-sm text-ink-400 mb-2">該当する作曲者が見つかりませんでした</p>
                             {allowFreeInput && (
-                              <button
+                              <button type="button"
                                 onClick={() => { setShowFreeInput(true); setFreeComposer(composerQuery); }}
                                 className="inline-flex items-center gap-1.5 text-sm text-teal-700 font-medium"
                               >
@@ -305,7 +298,7 @@ export default function PiecePicker({
 
                   {searchMode === 'composer' && selectedComposer && (
                     <>
-                      <button
+                      <button type="button"
                         onClick={() => { setSelectedComposer(null); setTitleQuery(''); }}
                         className="flex items-center gap-1.5 text-sm text-ink-500 hover:text-ink-700 font-medium mb-2"
                       >
@@ -327,7 +320,7 @@ export default function PiecePicker({
                       </div>
                       <div className="max-h-60 overflow-y-auto rounded-xl border border-ink-100 divide-y divide-ink-50 bg-white">
                         {filteredComposerPieces.map((p) => (
-                          <button
+                          <button type="button"
                             key={p.id}
                             onClick={() => handleSelectPiece(p)}
                             className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-teal-50/50 transition-colors text-left"
@@ -340,7 +333,7 @@ export default function PiecePicker({
                           <div className="px-4 py-6 text-center">
                             <p className="text-sm text-ink-400 mb-2">該当する曲が見つかりませんでした</p>
                             {allowFreeInput && (
-                              <button
+                              <button type="button"
                                 onClick={() => { setShowFreeInput(true); setFreeComposer(selectedComposer); }}
                                 className="inline-flex items-center gap-1.5 text-sm text-teal-700 font-medium"
                               >
@@ -367,7 +360,7 @@ export default function PiecePicker({
                       </div>
                       <div className="max-h-60 overflow-y-auto rounded-xl border border-ink-100 divide-y divide-ink-50 bg-white">
                         {titleQuery.trim() && titleResults.map((p) => (
-                          <button
+                          <button type="button"
                             key={p.id}
                             onClick={() => handleSelectPiece(p)}
                             className="w-full px-4 py-2.5 hover:bg-teal-50/50 transition-colors text-left"
@@ -380,7 +373,7 @@ export default function PiecePicker({
                           <div className="px-4 py-6 text-center">
                             <p className="text-sm text-ink-400 mb-2">該当する曲が見つかりませんでした</p>
                             {allowFreeInput && (
-                              <button
+                              <button type="button"
                                 onClick={() => { setShowFreeInput(true); setFreeTitle(titleQuery); }}
                                 className="inline-flex items-center gap-1.5 text-sm text-teal-700 font-medium"
                               >
@@ -403,7 +396,7 @@ export default function PiecePicker({
                   )}
 
                   {allowFreeInput && (
-                    <button
+                    <button type="button"
                       onClick={() => setShowFreeInput(true)}
                       className="mt-4 flex items-center gap-1.5 text-sm text-ink-500 hover:text-teal-700 font-medium"
                     >

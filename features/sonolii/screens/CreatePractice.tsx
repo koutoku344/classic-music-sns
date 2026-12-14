@@ -165,7 +165,7 @@ export default function CreatePractice({ navigate, editId }: Props) {
           <input id="practice-date" required type="date" value={date} onChange={e => setDate(e.target.value)}
             className="w-full px-4 py-3 bg-ink-50 border border-ink-200 rounded-xl text-sm" />
         </div>
-        <PiecePicker
+        <PiecePicker inline
           pieces={catalog}
           ownedPieces={owned}
           selectedPiece={piece}

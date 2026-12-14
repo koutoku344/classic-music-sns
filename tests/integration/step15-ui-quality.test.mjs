@@ -423,3 +423,25 @@ test('STEP15-I detail media and feedback have distinct keys stable across seeks'
     assert.ok(props.includes('key={`' + prefix + '-${post.id}`}'), component);
   }
 });
+
+test('STEP15-J filters stay in the accordion until applied and tags remove individual conditions', () => {
+  const search = read('features/sonolii/screens/Search.tsx');
+  assert.match(search, /aria-expanded=\{!!draft\} aria-controls="search-filters"/);
+  assert.match(search, /value=\{draft\[key\]\}/);
+  assert.match(search, /selectedPiece=\{draft.piece\}/);
+  assert.match(search, /applyFilters\(draft\)/);
+  assert.match(search, /setDraft\(emptyFilters\)/);
+  assert.match(search, /removeFilter\(key\)/);
+  assert.match(search, /<RecruitmentCard[\s\S]*?showCounts=\{false\}/);
+  assert.doesNotMatch(search, /独自登録曲の横断検索/);
+});
+
+test('STEP15-J search and creation screens expand the picker in place', () => {
+  for (const screen of ['Search', 'CreatePost', 'CreatePractice', 'CreateRecruitment']) {
+    assert.match(read('features/sonolii/screens/' + screen + '.tsx'), /<PiecePicker\s+inline\b/, screen);
+  }
+  const picker = read('features/sonolii/components/PiecePicker.tsx');
+  assert.match(picker, /aria-expanded=\{open\}/);
+  assert.match(picker, /!inline && <div className="fixed inset-0/);
+  assert.doesNotMatch(read('features/sonolii/screens/CreatePost.tsx'), /setPanel\('piece'\)/);
+});
