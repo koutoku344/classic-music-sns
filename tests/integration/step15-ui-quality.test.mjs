@@ -511,19 +511,18 @@ test('STEP15-M MyPage uses two named icon buttons and defaults to posts', () => 
   assert.match(page, /aria-pressed=\{filter === key\}/);
 });
 
-test('STEP15-M only an upward swipe from the bottom refreshes conversations', async () => {
+test('STEP15-M pulling down at the top reloads the messages page', async () => {
   const { canStartRefresh, isRefreshSwipe } = await import('../../features/sonolii/lib/messageSwipe.ts');
-  const page = { scrollHeight: 1200, clientHeight: 800, scrollTop: 0 };
-  assert.equal(canStartRefresh(page), false);
-  assert.equal(canStartRefresh({ ...page, scrollTop: 399 }), true);
-  assert.equal(canStartRefresh({ ...page, scrollHeight: 800 }), true);
+  assert.equal(canStartRefresh({ scrollTop: 200 }), false);
+  assert.equal(canStartRefresh({ scrollTop: 0 }), true);
+  assert.equal(canStartRefresh({ scrollTop: -20 }), true);
   const start = { clientX: 100, clientY: 250 };
-  assert.equal(isRefreshSwipe(start, { clientX: 105, clientY: 150 }), true);
-  assert.equal(isRefreshSwipe(start, { clientX: 100, clientY: 195 }), false);
-  assert.equal(isRefreshSwipe(start, { clientX: 100, clientY: 350 }), false);
-  assert.equal(isRefreshSwipe(start, { clientX: 230, clientY: 150 }), false);
+  assert.equal(isRefreshSwipe(start, { clientX: 105, clientY: 150 }), false);
+  assert.equal(isRefreshSwipe(start, { clientX: 100, clientY: 305 }), false);
+  assert.equal(isRefreshSwipe(start, { clientX: 100, clientY: 350 }), true);
+  assert.equal(isRefreshSwipe(start, { clientX: 230, clientY: 350 }), false);
   const messages = read('features/sonolii/screens/Messages.tsx');
   assert.doesNotMatch(messages, /RefreshCw|aria-label="再読み込み"/);
-  assert.match(messages, /isRefreshSwipe\(origin, point\)/);
+  assert.match(messages, /isRefreshSwipe\(origin,[\s\S]*window\.location\.reload\(\)/);
   assert.match(messages, /document.visibilityState === 'visible'/);
 });
