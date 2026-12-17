@@ -44,7 +44,7 @@ test('STEP15 requested copy updates and community header cleanup',()=>{
  assert.doesNotMatch(post,/コメント受付（将来の交流機能用）/);
  const recruiting=read('features/sonolii/screens/CreateRecruitment.tsx');
  assert.match(recruiting,/label="演奏曲目"/);
- assert.match(recruiting,/募集内容 <span aria-label="必須"/);
+ assert.match(recruiting,/募集内容<textarea required/);
 });
 
 test('STEP15 practice monthly charts and repertoire counters',()=>{
@@ -138,12 +138,7 @@ test('STEP15 profile settings link belongs to profile card and only performances
  assert.match(mine,/ProfileTile key=\{post.id\}/);
  assert.match(mine,/ProfileTile key=\{r.id\}/);
  assert.match(mine,/grid grid-cols-3 [^"]*">[\s\S]*?myPosts\.map[\s\S]*?myRecruitments\.map/);
- const practice=mine.slice(mine.indexOf('{showPractice && ('));
- assert.doesNotMatch(practice,/ProfileTile|grid-cols-/);
- assert.match(practice,/myPracticeRecords\.map[\s\S]*?navigate\('practiceDetail', \{ id: record\.id \}\)/);
- for(const field of ['practice_date','duration_minutes','composer_name','piece_title','comment']){
-  assert.ok(practice.includes('record.'+field));
- }
+ assert.doesNotMatch(mine,/getAllPractices|myPracticeRecords|showPractice|practiceDetail|練習記録/);
  assert.match(visitor,/ProfileTile key=\{post.id\}/);
  assert.match(visitor,/ProfileTile key=\{r.id\}/);
  assert.match(tile,/aspect-square/);
@@ -400,10 +395,11 @@ test('STEP15-I feed and detail share inline submission, overlay and cover', () =
   assert.match(read('backend/src/feedback.ts'), /child.deleted_at IS NULL\) AS reply_count/);
 });
 
-test('STEP15-I storage moves to account settings and practice remains in all', () => {
+test('STEP15-I storage moves to account settings and all shows posts and recruitments', () => {
   const mine = read('features/sonolii/screens/MyPage.tsx');
   assert.doesNotMatch(mine, /getMediaUsage|key: 'practice'/);
-  assert.match(mine, /const showPractice = filter === 'all';/);
+  assert.match(mine, /const showPosts = filter === 'all'/);
+  assert.match(mine, /const showRecruitments = filter === 'all'/);
   assert.match(read('features/sonolii/screens/AccountSettings.tsx'), /getMediaUsage\(getToken\)[\s\S]*navigate\('mediaManager'\)/);
 });
 
@@ -493,4 +489,15 @@ test('STEP15-K post and practice share a single open section and protect active 
   assert.match(audio, /preparing \|\| recording \|\| uploading/);
   assert.match(audio, /onChange\(id\);[\s\S]*?onExpandedChange\(false\)/);
   assert.match(audio, /音声は非公開で保存されます/);
+});
+
+test('STEP15-L standalone marks are removed while required fields retain validation', () => {
+  const screen = name => read('features/sonolii/screens/' + name + '.tsx');
+  for (const name of ['CreateRecruitment', 'CreatePractice', 'AccountSettings']) {
+    assert.doesNotMatch(screen(name), />※<|\s※"/, name);
+  }
+  assert.match(screen('CreatePractice'), /label="練習した曲"/);
+  assert.match(screen('CreatePractice'), /id="practice-date" required/);
+  assert.match(screen('CreatePractice'), /id="practice-minutes" required/);
+  assert.match(screen('AccountSettings'), /id="profile-name" required/);
 });

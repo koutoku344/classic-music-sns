@@ -9,16 +9,12 @@ import { listMyRecruitments, type RecruitmentRow } from '../lib/recruitmentApi';
 import { listUserPosts, type PostRow } from '../lib/postApi';
 import ProfileTile from '../components/ProfileTile';
 import { listSaved, type SavedItem } from '../lib/savedApi';
-import { getAllPractices } from '../lib/practiceApi';
-import type { PracticeRow } from '../lib/practiceApi';
 import { API_BASE, toPiece } from '../lib/repertoireApi';
 import type { RepertoireResponse } from '../lib/repertoireApi';
 import {
   MessageCircle,
   BookOpen,
   ChevronRight,
-  Calendar,
-  Clock,
   Settings,
 } from 'lucide-react';
 
@@ -59,11 +55,7 @@ export default function MyPage({ navigate }: MyPageProps) {
   const [repertoireError, setRepertoireError] = useState('');
   const [repertoireRetry, setRepertoireRetry] = useState(0);
   const [repertoireLoading, setRepertoireLoading] = useState(true);
-  const [myPracticeRecords, setMyPracticeRecords] = useState<PracticeRow[]>([]);
-  const [practiceLoading, setPracticeLoading] = useState(true);
-  const [practiceRetry, setPracticeRetry] = useState(0);
   const [savedRetry, setSavedRetry] = useState(0);
-  const [practiceError, setPracticeError] = useState('');
   const [postKind,setPostKind]=useState<'all'|'performances'|'recruitments'>('all');
   const [savedItems,setSavedItems]=useState<SavedItem[]>([]);
   const [savedLoading,setSavedLoading]=useState(false);
@@ -219,25 +211,6 @@ export default function MyPage({ navigate }: MyPageProps) {
     finally{setRecruitmentsMoreBusy(false);}
   }
 
-  useEffect(() => {
-    if (!isLoaded || !isSignedIn) {
-      setPracticeLoading(false);
-      setMyPracticeRecords([]);
-      return;
-    }
-    let active = true;
-    (async () => {
-      try {
-        setPracticeLoading(true);
-        setPracticeError('');
-        const rows = await getAllPractices(getToken);
-        if (active) setMyPracticeRecords(rows);
-      } catch (e) {
-        if (active) setPracticeError(userMessage(e, '練習記録の取得に失敗しました。'));
-      } finally { if (active) setPracticeLoading(false); }
-    })();
-    return () => { active = false; };
-  }, [isLoaded, isSignedIn, getToken, practiceRetry]);
   useEffect(()=>{
     if(!isSignedIn||filter!=='saved'){setSavedItems([]);return;}
     let active=true;
@@ -250,7 +223,6 @@ export default function MyPage({ navigate }: MyPageProps) {
 
   const showPosts = filter === 'all' || (filter === 'posts' && postKind !== 'recruitments');
   const showRecruitments = filter === 'all' || (filter === 'posts' && postKind !== 'performances');
-  const showPractice = filter === 'all';
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
@@ -385,39 +357,6 @@ export default function MyPage({ navigate }: MyPageProps) {
             onClick={()=>navigate('recruitmentDetail',{id:r.id})}/>)}
         {showRecruitments && recruitmentsCursor && <button type="button" className="col-span-full border border-ink-200 rounded-lg p-3 text-sm text-teal-700" disabled={recruitmentsMoreBusy} onClick={()=>void loadMoreRecruitments()}>{recruitmentsMoreBusy?"読み込み中…":"さらに募集を表示"}</button>}
       </div>
-
-      {showPractice && (
-        <div className="space-y-3 mt-3">
-          <h2 className="text-sm font-medium text-ink-700">練習記録</h2>
-          {practiceLoading && <p role="status" className="text-sm text-ink-500">練習記録を読み込み中…</p>}
-          {practiceError && <LoadError message={practiceError} retry={() => setPracticeRetry(n => n + 1)} />}
-          {!practiceLoading && !practiceError && myPracticeRecords.length === 0 &&
-            <p className="text-sm text-ink-500">練習記録はまだありません。</p>}
-          {myPracticeRecords.map(record => (
-            <button
-              type="button"
-              key={record.id}
-              onClick={() => navigate('practiceDetail', { id: record.id })}
-              className="w-full p-4 text-left bg-white rounded-xl border border-ink-100 hover:border-teal-300"
-            >
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex gap-1.5 items-center text-ink-800">
-                  <Calendar size={14} />
-                  {record.practice_date}
-                </span>
-                <span className="flex gap-1 items-center text-teal-700">
-                  <Clock size={12} />
-                  {record.duration_minutes}分
-                </span>
-              </div>
-              <p className="text-sm mt-2 text-ink-800">
-                <span className="italic text-ink-500">{record.composer_name}</span> / {record.piece_title}
-              </p>
-              {record.comment && <p className="text-xs text-ink-500 mt-1">{record.comment}</p>}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

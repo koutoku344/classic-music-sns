@@ -135,7 +135,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
             : <p className="text-xs text-ink-500 mb-4">プロフィールを保存すると画像を登録できます。</p>)}
           <div className="space-y-3">
             <div>
-              <label htmlFor="profile-name" className="block text-xs font-medium text-ink-500 mb-1">表示名 <span aria-label="必須" className="text-red-600">※</span></label>
+              <label htmlFor="profile-name" className="block text-xs font-medium text-ink-500 mb-1">表示名</label>
               <input
                 type="text"
                 id="profile-name" required

@@ -161,7 +161,7 @@ export default function CreatePractice({ navigate, editId }: Props) {
         {loading && <p className="text-ink-500 text-sm">読み込み中…</p>}
         <div>
           <label htmlFor="practice-date"
-            className="block text-sm font-medium text-ink-700 mb-2">練習日 <span aria-label="必須" className="text-red-600">※</span></label>
+            className="block text-sm font-medium text-ink-700 mb-2">練習日</label>
           <input id="practice-date" required type="date" value={date} onChange={e => setDate(e.target.value)}
             className="w-full px-4 py-3 bg-ink-50 border border-ink-200 rounded-xl text-sm" />
         </div>
@@ -172,11 +172,11 @@ export default function CreatePractice({ navigate, editId }: Props) {
           selectedPiece={piece}
           onSelect={value => setPiece(value as SelectablePiece | null)}
           recentPieces={past}
-          label="練習した曲 ※"
+          label="練習した曲"
         />
         <div>
           <label htmlFor="practice-minutes"
-            className="block text-sm font-medium text-ink-700 mb-2">練習時間（分） <span aria-label="必須" className="text-red-600">※</span></label>
+            className="block text-sm font-medium text-ink-700 mb-2">練習時間（分）</label>
           <div className="flex items-center gap-2">
             <Clock size={18} className="text-ink-400" />
             <input id="practice-minutes" required type="number" min={1} max={1440} step={1}
