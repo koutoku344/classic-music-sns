@@ -340,7 +340,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
           {catalogError && <p role="alert" className="text-sm text-red-600">{catalogError}</p>}
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
-          <PiecePicker
+          <PiecePicker inline
             pieces={catalog}
             selectedPiece={selectedPiece}
             onSelect={p => setSelectedPiece(p as SelectablePiece | null)}

@@ -28,6 +28,7 @@ export default function CreatePost({ navigate, editId }: Props) {
   const [imageIds, setImageIds] = useState<string[]>([]);
   const [prefs, setPrefs] = useState<string[]>([]);
   const [commentsEnabled, setCommentsEnabled] = useState(true);
+  const [picker, setPicker] = useState<'audio' | 'piece' | null>(null);
   const [audioBusy, setAudioBusy] = useState(false);
   const [imageBusy, setImageBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -147,7 +148,9 @@ export default function CreatePost({ navigate, editId }: Props) {
 
   const busy = loading || saving || audioBusy || imageBusy;
   const piecePicker = (
-    <PiecePicker inline pieces={catalog} selectedPiece={piece} ownedPieces={ownedPieces}
+    <PiecePicker inline disabled={audioBusy}
+      expanded={picker === 'piece'} onExpandedChange={open => setPicker(open ? 'piece' : null)}
+      pieces={catalog} selectedPiece={piece} ownedPieces={ownedPieces}
       onSelect={value => setPiece(value as SelectablePiece | null)} label="演奏した曲" />
   );
 
@@ -158,6 +161,7 @@ export default function CreatePost({ navigate, editId }: Props) {
       <button type="button" onClick={() => {
         if (panel !== 'main') {
           if (audioBusy || imageBusy) return;
+          setPicker(null);
           setPanel('main');
         } else if (editId) navigate('postDetail', { id: editId });
         else navigate('community');
@@ -190,7 +194,7 @@ export default function CreatePost({ navigate, editId }: Props) {
                 <p className="text-xs text-ink-400 text-right">{body.length}/2000文字</p>
               </div>
               <div className="flex items-center gap-3 py-2 border-y border-ink-100">
-                <button type="button" aria-label="音声を追加" onClick={() => setPanel('audio')}
+                <button type="button" aria-label="音声を追加" onClick={() => { setPicker(null); setPanel('audio'); }}
                   className="flex items-center gap-2 px-3 py-2 text-teal-700 rounded-lg hover:bg-teal-50">
                   <Mic size={21}/> <span className="text-sm">音声{audioId ? ' ✓' : ''}</span>
                 </button>
@@ -229,14 +233,13 @@ export default function CreatePost({ navigate, editId }: Props) {
             <>
               <p className="text-sm text-ink-600">録音・ファイル・保存済み音声から選択してください。曲の指定は任意です。</p>
               <PracticeAudioPicker
+                expanded={picker === 'audio'} onExpandedChange={open => setPicker(open ? 'audio' : null)}
                 getToken={getToken} value={audioId} onChange={setAudioId}
                 disabled={saving} onBusyChange={setAudioBusy}
                 contextLabel="投稿"
               />
-              <fieldset disabled={audioBusy} className="min-w-0">
-                {piecePicker}
-              </fieldset>
-              <button type="button" disabled={audioBusy} onClick={() => setPanel('main')}
+              {piecePicker}
+              <button type="button" disabled={audioBusy} onClick={() => { setPicker(null); setPanel('main'); }}
                 className="w-full py-3 rounded-xl bg-teal-600 text-white disabled:opacity-50">
                 入力画面へ戻る
               </button>
@@ -249,7 +252,7 @@ export default function CreatePost({ navigate, editId }: Props) {
                 getToken={getToken} value={imageIds} onChange={setImageIds}
                 disabled={saving} onBusyChange={setImageBusy}
               />
-              <button type="button" disabled={imageBusy} onClick={() => setPanel('main')}
+              <button type="button" disabled={imageBusy} onClick={() => { setPicker(null); setPanel('main'); }}
                 className="w-full p-3 rounded-xl bg-teal-600 text-white disabled:opacity-50">入力画面へ戻る</button>
             </>
           )}

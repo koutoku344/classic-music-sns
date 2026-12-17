@@ -456,3 +456,41 @@ test('Piece picker puts catalog first and keeps registered pieces available even
   ]);
   assert.doesNotMatch(picker, /自分の曲/);
 });
+
+test('STEP15-K catalog groups by composer and searches composer and title together', async () => {
+  const { groupPieces } = await import('../../features/sonolii/lib/pieceSearch.ts');
+  const first = { composer: 'J.S. Bach', title: 'Partita No.2', id: '1' };
+  const second = { composer: 'J.S. Bach', title: 'English Suite', id: '2' };
+  const third = { composer: 'F. Chopin', title: 'Etude', id: '3' };
+  const catalog = [first, third, second];
+  const all = groupPieces(catalog, ' ');
+  assert.deepEqual(all, [['J.S. Bach', [first, second]], ['F. Chopin', [third]]]);
+  assert.deepEqual(groupPieces(catalog, 'bach'), [all[0]]);
+  assert.equal(groupPieces(catalog, 'ＰＡＲＴＩＴＡ')[0][1][0], first);
+  assert.deepEqual(groupPieces(catalog, ' Suite　BACH '), [['J.S. Bach', [second]]]);
+  assert.deepEqual(groupPieces(catalog, 'chopin partita'), []);
+});
+
+test('STEP15-K all five screens use inline piece search without a search mode switch', () => {
+  const picker = read('features/sonolii/components/PiecePicker.tsx');
+  assert.match(picker, /作曲者・曲名で検索/);
+  assert.doesNotMatch(picker, /作曲者から探す|曲名から探す|setSearchMode/);
+  assert.match(picker, /setSelectedComposer\(visible \? null : composer\)/);
+  for (const name of ['CreatePost', 'CreatePractice', 'CreateRecruitment', 'Search', 'Repertoire']) {
+    assert.match(read('features/sonolii/screens/' + name + '.tsx'), /<PiecePicker inline/, name);
+  }
+});
+
+test('STEP15-K post and practice share a single open section and protect active audio', () => {
+  for (const name of ['CreatePost', 'CreatePractice']) {
+    const source = read('features/sonolii/screens/' + name + '.tsx');
+    assert.match(source, /expanded=\{picker === 'audio'\}/);
+    assert.match(source, /expanded=\{picker === 'piece'\}/);
+    assert.match(source, /<PiecePicker inline disabled=\{audioBusy\}/);
+  }
+  const audio = read('features/sonolii/components/PracticeAudioPicker.tsx');
+  assert.match(audio, /今すぐ録音[\s\S]*ファイルから選択[\s\S]*保存済み音声から選択/);
+  assert.match(audio, /preparing \|\| recording \|\| uploading/);
+  assert.match(audio, /onChange\(id\);[\s\S]*?onExpandedChange\(false\)/);
+  assert.match(audio, /音声は非公開で保存されます/);
+});

@@ -1,7 +1,8 @@
+import { groupPieces } from '../lib/pieceSearch';
 import { useId, useState, useMemo } from 'react';
 import type { Piece } from '../types';
 import type { SelectablePiece } from '../lib/practiceApi';
-import { Search, X, Plus, Check, Music2, ChevronDown, ChevronLeft, Clock } from 'lucide-react';
+import { Search, X, Plus, Music2, ChevronDown, Clock } from 'lucide-react';
 
 interface PiecePickerProps {
   pieces: Piece[];
@@ -9,13 +10,15 @@ interface PiecePickerProps {
   onSelect: (piece: Piece | null) => void;
   label?: string;
   inline?: boolean;
+  expanded?: boolean;
+  onExpandedChange?: (open: boolean) => void;
+  disabled?: boolean;
   allowFreeInput?: boolean;
   recentPieces?: Piece[];
   ownedPieces?: SelectablePiece[];
   defaultLibraryMode?: 'owned' | 'catalog';
 }
 
-type SearchMode = 'composer' | 'title';
 type LibraryMode = 'owned' | 'catalog';
 
 export default function PiecePicker({
@@ -24,6 +27,9 @@ export default function PiecePicker({
   onSelect,
   label = '曲',
   inline = false,
+  expanded,
+  onExpandedChange,
+  disabled = false,
   allowFreeInput = true,
   recentPieces = [],
   ownedPieces: registeredPieces,
@@ -31,48 +37,22 @@ export default function PiecePicker({
 }: PiecePickerProps) {
   const ownedPieces = registeredPieces ?? [];
   const panelId = useId();
-  const [open, setOpen] = useState(false);
-  const [searchMode, setSearchMode] = useState<SearchMode>('composer');
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = expanded ?? localOpen;
+  const setOpen = onExpandedChange ?? setLocalOpen;
   const [libraryMode, setLibraryMode] = useState<LibraryMode>(defaultLibraryMode);
-  const [composerQuery, setComposerQuery] = useState('');
+  const [query, setQuery] = useState('');
   const [selectedComposer, setSelectedComposer] = useState<string | null>(null);
-  const [titleQuery, setTitleQuery] = useState('');
   const [showFreeInput, setShowFreeInput] = useState(false);
   const [freeComposer, setFreeComposer] = useState('');
   const [freeTitle, setFreeTitle] = useState('');
 
-  const composers = useMemo(
-    () => [...new Set(pieces.map((p) => p.composer))],
-    [pieces]
-  );
-
-  const filteredComposers = useMemo(() => {
-    if (!composerQuery.trim()) return composers;
-    const q = composerQuery.toLowerCase();
-    return composers.filter((c) => c.toLowerCase().includes(q));
-  }, [composers, composerQuery]);
-
-  const composerPieces = useMemo(
-    () => selectedComposer ? pieces.filter((p) => p.composer === selectedComposer) : [],
-    [pieces, selectedComposer]
-  );
-
-  const filteredComposerPieces = useMemo(() => {
-    if (!titleQuery.trim()) return composerPieces;
-    const q = titleQuery.toLowerCase();
-    return composerPieces.filter((p) => p.title.toLowerCase().includes(q));
-  }, [composerPieces, titleQuery]);
-
-  const titleResults = useMemo(() => {
-    if (!titleQuery.trim()) return [];
-    const q = titleQuery.toLowerCase();
-    return pieces.filter((p) => p.title.toLowerCase().includes(q));
-  }, [pieces, titleQuery]);
+  const groups = useMemo(() => open && libraryMode === 'catalog'
+    ? groupPieces(pieces, query) : [], [open, libraryMode, pieces, query]);
 
   const resetSearch = () => {
-    setComposerQuery('');
+    setQuery('');
     setSelectedComposer(null);
-    setTitleQuery('');
     setShowFreeInput(false);
     setFreeComposer('');
     setFreeTitle('');
@@ -105,7 +85,7 @@ export default function PiecePicker({
     <div>
       {label && <p className="block text-sm font-medium text-ink-700 mb-1.5">{label}</p>}
       <div className="flex items-center gap-2">
-        <button type="button" aria-expanded={open} aria-controls={open ? panelId : undefined}
+        <button type="button" disabled={disabled} aria-expanded={open} aria-controls={open ? panelId : undefined}
           onClick={() => open ? handleClose() : setOpen(true)}
           className="min-w-0 flex-1 flex items-center gap-2 rounded-xl border border-ink-200 bg-white p-3 text-sm text-ink-700 hover:border-teal-400">
           <Music2 size={17} className="shrink-0 text-teal-600" />
@@ -116,7 +96,7 @@ export default function PiecePicker({
           <ChevronDown size={16} className={open ? 'rotate-180' : ''} />
         </button>
         {selectedPiece && (
-          <button type="button" aria-label="曲の選択を解除" onClick={() => { onSelect(null); handleClose(); }}
+          <button type="button" disabled={disabled} aria-label="曲の選択を解除" onClick={() => { onSelect(null); handleClose(); }}
             className="p-2 text-ink-500 hover:text-teal-700">
             <X size={18} />
           </button>
@@ -174,31 +154,6 @@ export default function PiecePicker({
                 </div>
               ) : (
                 <>
-                  {/* Recent pieces */}
-                  {recentPieces.length > 0 && !composerQuery && !titleQuery && !selectedComposer && (
-                    <div className="mb-4">
-                      <p className="text-xs font-medium text-ink-500 mb-2 flex items-center gap-1">
-                        <Clock size={12} /> 最近使った曲
-                      </p>
-                      <div className="space-y-1">
-                        {recentPieces.map((p) => (
-                          <button type="button"
-                            key={p.id}
-                            onClick={() => handleSelectPiece(p)}
-                            className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg hover:bg-teal-50/50 transition-colors text-left"
-                          >
-                            <Music2 size={16} className="text-teal-600 flex-shrink-0" />
-                            <div className="min-w-0">
-                              <p className="text-sm font-serif text-ink-800 truncate">{p.title}</p>
-                              <p className="text-xs font-serif italic text-ink-500 truncate">{p.composer}</p>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                      <div className="border-t border-ink-100 my-4" />
-                    </div>
-                  )}
-
                   {(registeredPieces !== undefined || defaultLibraryMode === 'owned') && (
                     <div className="flex gap-1 bg-ink-50 rounded-xl p-1 mb-3">
                       <button type="button"
@@ -225,6 +180,31 @@ export default function PiecePicker({
                       </button>
                     </div>
                   )}
+                  {/* Recent pieces */}
+                  {recentPieces.length > 0 && libraryMode === 'owned' && (
+                    <div className="mb-4">
+                      <p className="text-xs font-medium text-ink-500 mb-2 flex items-center gap-1">
+                        <Clock size={12} /> 最近使った曲
+                      </p>
+                      <div className="space-y-1">
+                        {recentPieces.map((p) => (
+                          <button type="button"
+                            key={p.id}
+                            onClick={() => handleSelectPiece(p)}
+                            className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg hover:bg-teal-50/50 transition-colors text-left"
+                          >
+                            <Music2 size={16} className="text-teal-600 flex-shrink-0" />
+                            <div className="min-w-0">
+                              <p className="text-sm font-serif text-ink-800 truncate">{p.title}</p>
+                              <p className="text-xs font-serif italic text-ink-500 truncate">{p.composer}</p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                      <div className="border-t border-ink-100 my-4" />
+                    </div>
+                  )}
+
                   {libraryMode === 'owned' ? (
                     <div className="space-y-1 mb-3 max-h-64 overflow-y-auto">
                       {ownedPieces.map((p) => (
@@ -243,164 +223,48 @@ export default function PiecePicker({
                     </div>
                   ) : (
                     <>
-                  {/* Tab switch */}
-                  <div className="flex gap-1 bg-ink-50 rounded-xl p-1 mb-3">
-                    <button type="button"
-                      onClick={() => { setSearchMode('composer'); resetSearch(); }}
-                      className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${searchMode === 'composer' ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500'}`}
-                    >
-                      作曲者から探す
-                    </button>
-                    <button type="button"
-                      onClick={() => { setSearchMode('title'); resetSearch(); }}
-                      className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${searchMode === 'title' ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500'}`}
-                    >
-                      曲名から探す
-                    </button>
-                  </div>
-
-                  {searchMode === 'composer' && !selectedComposer && (
-                    <>
                       <div className="relative mb-2">
-                        <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
-                        <input
-                          type="text"
-                          value={composerQuery}
-                          onChange={(e) => setComposerQuery(e.target.value)}
-                          placeholder="作曲者名を入力"
-                          className="w-full pl-10 pr-4 py-3 bg-ink-50 border border-ink-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
-                        />
+                        <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
+                        <input type="search" aria-label="作曲者・曲名で検索" placeholder="作曲者・曲名で検索"
+                          value={query} onChange={e => { setQuery(e.target.value); setSelectedComposer(null); }}
+                          className="w-full rounded-xl border border-ink-200 bg-ink-50 py-3 pl-10 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400" />
                       </div>
-                      <div className="max-h-60 overflow-y-auto rounded-xl border border-ink-100 divide-y divide-ink-50 bg-white">
-                        {filteredComposers.map((c) => (
-                          <button type="button"
-                            key={c}
-                            onClick={() => { setSelectedComposer(c); setComposerQuery(''); }}
-                            className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-teal-50/50 transition-colors text-left"
-                          >
-                            <span className="text-sm font-serif text-ink-800">{c}</span>
-                            <span className="text-xs text-ink-400">{pieces.filter((p) => p.composer === c).length}曲</span>
-                          </button>
-                        ))}
-                        {filteredComposers.length === 0 && (
-                          <div className="px-4 py-6 text-center">
-                            <p className="text-sm text-ink-400 mb-2">該当する作曲者が見つかりませんでした</p>
-                            {allowFreeInput && (
-                              <button type="button"
-                                onClick={() => { setShowFreeInput(true); setFreeComposer(composerQuery); }}
-                                className="inline-flex items-center gap-1.5 text-sm text-teal-700 font-medium"
-                              >
-                                <Plus size={16} /> 手動で入力する
-                              </button>
-                            )}
-                          </div>
-                        )}
+                      <div className="max-h-64 overflow-y-auto divide-y divide-ink-100">
+                        {groups.map(([composer, matches]) => {
+                          const searching = !!query.trim();
+                          const visible = searching || selectedComposer === composer;
+                          return (
+                            <div key={composer}>
+                              {searching ? (
+                                <p className="px-3 pt-3 text-sm font-medium text-ink-700">{composer}</p>
+                              ) : (
+                                <button type="button" aria-expanded={visible}
+                                  onClick={() => setSelectedComposer(visible ? null : composer)}
+                                  className="flex w-full items-center gap-2 rounded-lg px-3 py-3 text-left text-sm hover:bg-teal-50">
+                                  <span className="flex-1 break-words font-serif">{composer}</span>
+                                  <span className="text-xs text-ink-500">{matches.length}曲</span>
+                                  <ChevronDown size={16} className={visible ? 'rotate-180' : ''} />
+                                </button>
+                              )}
+                              {visible && matches.map(piece => (
+                                <button type="button" key={piece.id} onClick={() => handleSelectPiece(piece)}
+                                  className="flex w-full items-center gap-2 rounded-lg py-3 pl-5 pr-2 text-left text-sm text-teal-800 hover:bg-teal-50">
+                                  <Music2 size={15} className="shrink-0" />{piece.title}
+                                </button>
+                              ))}
+                            </div>
+                          );
+                        })}
+                        {!groups.length && <p role="status" className="p-4 text-center text-sm text-ink-500">
+                          {query.trim() ? '該当する曲がありません' : '表示できる曲がありません'}
+                        </p>}
                       </div>
-                    </>
-                  )}
-
-                  {searchMode === 'composer' && selectedComposer && (
-                    <>
-                      <button type="button"
-                        onClick={() => { setSelectedComposer(null); setTitleQuery(''); }}
-                        className="flex items-center gap-1.5 text-sm text-ink-500 hover:text-ink-700 font-medium mb-2"
-                      >
-                        <ChevronLeft size={16} /> 作曲者一覧へ戻る
-                      </button>
-                      <div className="flex items-center gap-2 bg-teal-50 border border-teal-200 rounded-xl px-4 py-2.5 mb-2">
-                        <Check size={16} className="text-teal-600" />
-                        <span className="text-sm font-serif text-ink-800">{selectedComposer}</span>
-                      </div>
-                      <div className="relative mb-2">
-                        <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
-                        <input
-                          type="text"
-                          value={titleQuery}
-                          onChange={(e) => setTitleQuery(e.target.value)}
-                          placeholder="曲名で絞り込み"
-                          className="w-full pl-10 pr-4 py-3 bg-ink-50 border border-ink-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
-                        />
-                      </div>
-                      <div className="max-h-60 overflow-y-auto rounded-xl border border-ink-100 divide-y divide-ink-50 bg-white">
-                        {filteredComposerPieces.map((p) => (
-                          <button type="button"
-                            key={p.id}
-                            onClick={() => handleSelectPiece(p)}
-                            className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-teal-50/50 transition-colors text-left"
-                          >
-                            <span className="text-sm font-serif text-ink-800 truncate">{p.title}</span>
-                            <Plus size={16} className="text-teal-600 flex-shrink-0 ml-2" />
-                          </button>
-                        ))}
-                        {filteredComposerPieces.length === 0 && (
-                          <div className="px-4 py-6 text-center">
-                            <p className="text-sm text-ink-400 mb-2">該当する曲が見つかりませんでした</p>
-                            {allowFreeInput && (
-                              <button type="button"
-                                onClick={() => { setShowFreeInput(true); setFreeComposer(selectedComposer); }}
-                                className="inline-flex items-center gap-1.5 text-sm text-teal-700 font-medium"
-                              >
-                                <Plus size={16} /> 手動で入力する
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </>
-                  )}
-
-                  {searchMode === 'title' && (
-                    <>
-                      <div className="relative mb-2">
-                        <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
-                        <input
-                          type="text"
-                          value={titleQuery}
-                          onChange={(e) => setTitleQuery(e.target.value)}
-                          placeholder="曲名を入力"
-                          className="w-full pl-10 pr-4 py-3 bg-ink-50 border border-ink-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
-                        />
-                      </div>
-                      <div className="max-h-60 overflow-y-auto rounded-xl border border-ink-100 divide-y divide-ink-50 bg-white">
-                        {titleQuery.trim() && titleResults.map((p) => (
-                          <button type="button"
-                            key={p.id}
-                            onClick={() => handleSelectPiece(p)}
-                            className="w-full px-4 py-2.5 hover:bg-teal-50/50 transition-colors text-left"
-                          >
-                            <p className="text-sm font-serif text-ink-800 truncate">{p.title}</p>
-                            <p className="text-xs font-serif italic text-ink-500 mt-0.5">{p.composer}</p>
-                          </button>
-                        ))}
-                        {titleQuery.trim() && titleResults.length === 0 && (
-                          <div className="px-4 py-6 text-center">
-                            <p className="text-sm text-ink-400 mb-2">該当する曲が見つかりませんでした</p>
-                            {allowFreeInput && (
-                              <button type="button"
-                                onClick={() => { setShowFreeInput(true); setFreeTitle(titleQuery); }}
-                                className="inline-flex items-center gap-1.5 text-sm text-teal-700 font-medium"
-                              >
-                                <Plus size={16} /> 手動で入力する
-                              </button>
-                            )}
-                          </div>
-                        )}
-                        {!titleQuery.trim() && (
-                          <div className="px-4 py-8 text-center">
-                            <Search size={24} className="mx-auto text-ink-300 mb-2" />
-                            <p className="text-sm text-ink-400">曲名を入力して検索してください</p>
-                          </div>
-                        )}
-                      </div>
-                    </>
-                  )}
-
                     </>
                   )}
 
                   {allowFreeInput && (
                     <button type="button"
-                      onClick={() => setShowFreeInput(true)}
+                      onClick={() => { if (selectedComposer) setFreeComposer(selectedComposer); setShowFreeInput(true); }}
                       className="mt-4 flex items-center gap-1.5 text-sm text-ink-500 hover:text-teal-700 font-medium"
                     >
                       <Plus size={16} /> 曲が見つからない場合は手動入力
