@@ -1,9 +1,10 @@
+import { canStartRefresh, isRefreshSwipe } from '../lib/messageSwipe';
 import LoadError from '../components/LoadError';
 import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/react';
-import { Mail, RefreshCw } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import type { ScreenName } from '../types';
 import { listConversations, type ConversationRow } from '../lib/messageApi';
 
@@ -14,14 +15,18 @@ export default function Messages({navigate}:{navigate:(s:ScreenName,params?:Reco
  const [error,setError]=useState('');
  const [search,setSearch]=useState('');
  const [retry,setRetry]=useState(0);
+ const start = useRef<{ clientX: number; clientY: number } | null>(null);
+ const refreshNow = useRef<(() => void) | null>(null);
+ const [refreshing, setRefreshing] = useState(false);
  useEffect(() => {
    if (!isLoaded) return;
    if (!isSignedIn) { setRows([]); setLoading(false); setError(''); return; }
    let active = true;
    let pending = false;
-   async function refresh() {
+   async function refresh(manual = false) {
      if (pending) return;
      pending = true;
+     if (manual) setRefreshing(true);
      try {
        const data = await listConversations(getToken);
        if (active) { setRows(data); setError(''); }
@@ -29,26 +34,43 @@ export default function Messages({navigate}:{navigate:(s:ScreenName,params?:Reco
        if (active) setError(userMessage(e, '会話を読み込めませんでした。'));
      } finally {
        pending = false;
-       if (active) setLoading(false);
+       if (active) { setLoading(false); setRefreshing(false); }
      }
    }
+   refreshNow.current = () => { void refresh(true); };
+   setRefreshing(false);
    setLoading(true);
    setError('');
    void refresh();
    const timer = window.setInterval(() => {
      if (document.visibilityState === 'visible') void refresh();
    }, 10000);
-   return () => { active = false; window.clearInterval(timer); };
+   return () => { active = false; refreshNow.current = null; window.clearInterval(timer); };
  }, [isLoaded, isSignedIn, getToken, retry]);
  const visible=rows.filter(r=>r.partner_name?.toLowerCase().includes(search.toLowerCase()));
- return <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-4">
-  <div className="flex items-center justify-between">
-   <h1 className="font-serif text-2xl font-bold text-ink-900">メッセージ</h1>
-   <button aria-label="再読み込み" className="p-2 border border-ink-200 rounded-lg"
-    disabled={loading || !isSignedIn} onClick={() => setRetry(n => n + 1)}><RefreshCw size={18}/></button>
-  </div>
+ return <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-4 min-h-[calc(100dvh-9rem)]"
+  onTouchStart={event => {
+    start.current = null;
+    const page = document.scrollingElement;
+    if (!page || event.touches.length !== 1 || loading || refreshing || !isSignedIn) return;
+    if (!canStartRefresh(page)) return;
+    const point = event.touches[0];
+    start.current = { clientX: point.clientX, clientY: point.clientY };
+  }}
+  onTouchCancel={() => { start.current = null; }}
+  onTouchEnd={event => {
+    const origin = start.current;
+    start.current = null;
+    if (!origin || event.touches.length || !event.changedTouches.length) return;
+    const point = event.changedTouches[0];
+    if (isRefreshSwipe(origin, point)) {
+      refreshNow.current?.();
+    }
+  }}>
+  <h1 className="font-serif text-2xl font-bold text-ink-900">メッセージ</h1>
   <input aria-label="会話を検索" placeholder="名前で会話を検索" value={search} onChange={e=>setSearch(e.target.value)}
    className="w-full px-4 py-3 border border-ink-200 rounded-xl bg-white text-sm"/>
+  {refreshing && <p role="status" className="text-xs text-teal-700">更新中…</p>}
   {loading&&<p className="text-sm text-ink-500">読み込み中…</p>}
   {!isSignedIn&&!loading&&<p>ログインすると会話を確認できます。</p>}
   {error && <LoadError message={error} retry={() => setRetry(n => n + 1)} />}

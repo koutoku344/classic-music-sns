@@ -12,10 +12,10 @@ import { listSaved, type SavedItem } from '../lib/savedApi';
 import { API_BASE, toPiece } from '../lib/repertoireApi';
 import type { RepertoireResponse } from '../lib/repertoireApi';
 import {
-  MessageCircle,
+  Grid3X3,
   BookOpen,
   ChevronRight,
-  Settings,
+  Bookmark,
 } from 'lucide-react';
 
 type ProfileResponse = {
@@ -47,7 +47,7 @@ const statusColors: Record<string, string> = {
 };
 
 export default function MyPage({ navigate }: MyPageProps) {
-  const [filter, setFilter] = useState<'all' | 'posts' | 'saved'>('all');
+  const [filter, setFilter] = useState<'posts' | 'saved'>('posts');
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [profile, setProfile] = useState<ProfileResponse['profile']>(null);
   const [profileError, setProfileError] = useState('');
@@ -56,7 +56,6 @@ export default function MyPage({ navigate }: MyPageProps) {
   const [repertoireRetry, setRepertoireRetry] = useState(0);
   const [repertoireLoading, setRepertoireLoading] = useState(true);
   const [savedRetry, setSavedRetry] = useState(0);
-  const [postKind,setPostKind]=useState<'all'|'performances'|'recruitments'>('all');
   const [savedItems,setSavedItems]=useState<SavedItem[]>([]);
   const [savedLoading,setSavedLoading]=useState(false);
   const [savedError,setSavedError]=useState('');
@@ -221,8 +220,8 @@ export default function MyPage({ navigate }: MyPageProps) {
     return()=>{active=false;};
   },[isSignedIn,getToken,filter,savedRetry]);
 
-  const showPosts = filter === 'all' || (filter === 'posts' && postKind !== 'recruitments');
-  const showRecruitments = filter === 'all' || (filter === 'posts' && postKind !== 'performances');
+  const showPosts = filter === 'posts';
+  const showRecruitments = filter === 'posts';
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
@@ -288,29 +287,20 @@ export default function MyPage({ navigate }: MyPageProps) {
         </div>
       </div>
 
-      <div className="flex gap-1 mb-5 bg-white rounded-xl border border-ink-100 p-1">
+      <div role="group" aria-label="投稿と保存済み" className="flex border-b border-ink-100 mb-4">
         {([
-          { key: 'all', label: '全て' },
-          { key: 'posts', label: '投稿' },
-          { key: 'saved', label: '保存済み' },
-        ] as const).map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setFilter(t.key)}
-            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
-              filter === t.key ? 'bg-teal-600 text-white' : 'text-ink-600 hover:bg-ink-50'
-            }`}
-          >
-            {t.label}
+          { key: 'posts', label: '投稿', Icon: Grid3X3 },
+          { key: 'saved', label: '保存済み', Icon: Bookmark },
+        ] as const).map(({ key, label, Icon }) => (
+          <button key={key} type="button" title={label} aria-label={label}
+            aria-pressed={filter === key} onClick={() => setFilter(key)}
+            className={`flex h-12 flex-1 items-center justify-center border-b-2 transition-colors ${
+              filter === key ? 'border-gold-500 text-gold-600' : 'border-transparent text-ink-400 hover:text-ink-900'
+            }`}>
+            <Icon size={21} strokeWidth={1.7} aria-hidden="true" />
           </button>
         ))}
       </div>
-
-      {filter==='posts'&&<div className="flex items-center gap-2 mb-4" aria-label="投稿の種類">
-        {([{id:'all',label:'全て'},{id:'performances',label:'演奏'},{id:'recruitments',label:'募集'}] as const).map(item=>
-          <button type="button" key={item.id} aria-pressed={postKind===item.id}
-            onClick={()=>setPostKind(item.id)} className={`px-4 py-2 rounded-full text-sm ${postKind===item.id?'bg-ink-900 text-white':'bg-white border border-ink-200 text-ink-600'}`}>{item.label}</button>)}
-      </div>}
       {filter==='saved'&&<div className="space-y-2 mb-5">
         {savedLoading&&<p className="text-sm text-ink-500">保存した項目を読み込み中…</p>}
         {savedError && <LoadError message={savedError} retry={() => setSavedRetry(n => n + 1)} />}

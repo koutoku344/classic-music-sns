@@ -35,10 +35,10 @@ export default function Header({ current, navigate, unreadNotifications, unreadM
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-ink-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <button onClick={() => navigate('community')} className="flex items-center gap-2 group">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-teal-600 to-teal-800 flex items-center justify-center shadow-sm group-hover:shadow transition-shadow">
-              <Music2 size={20} className="text-white" />
+            <div className="w-9 h-9 rounded-lg bg-ink-50 border border-gold-300/50 flex items-center justify-center">
+              <Music2 size={20} className="text-gold-600" />
             </div>
-            <span className="font-serif text-xl font-semibold text-ink-900 hidden sm:block">Sonolii</span>
+            <span className="font-serif text-2xl font-medium text-ink-900 hidden sm:block">Sonolii</span>
           </button>
 
           <nav className="hidden md:flex items-center gap-1">

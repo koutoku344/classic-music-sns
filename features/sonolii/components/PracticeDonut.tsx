@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 export type DonutItem = { label: string; minutes: number };
-const COLORS = ['#0f766e','#b45309','#6366f1','#be185d','#0891b2','#65a30d','#9333ea','#ea580c'];
+const COLORS = ['#81b3ab','#d6b681','#899ac6','#ce8893','#80b6cf','#a0b784','#b89dc5','#d19570'];
 
 export default function PracticeDonut({ items }: { items: DonutItem[] }) {
   const slices = items.filter(item => item.minutes > 0);
@@ -13,7 +13,7 @@ export default function PracticeDonut({ items }: { items: DonutItem[] }) {
     return `${COLORS[index % COLORS.length]} ${from}% ${current}%`;
   });
   const background: CSSProperties = {
-    background: total ? `conic-gradient(${segments.join(', ')})` : '#e5e7eb',
+    background: total ? `conic-gradient(${segments.join(', ')})` : '#39434a',
   };
   return (
     <section className="bg-white border border-ink-100 rounded-2xl p-4 mb-5">

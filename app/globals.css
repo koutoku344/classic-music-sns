@@ -1,12 +1,39 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
+@theme {
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.75rem;
+  --color-surface: #1a2025;
+  --color-red-50: #362227;
+  --color-red-100: #532e38;
+  --color-red-200: #713944;
+  --color-red-300: #ae5867;
+  --color-red-600: #ff9e9e;
+  --color-red-700: #ffb4ae;
+  --color-red-800: #ffc7bf;
+  --color-rose-600: #ff9dac;
+  --color-orange-50: #302924;
+  --color-amber-800: #dbb38a;
+  --color-slate-100: #28303a;
+  --color-slate-600: #cad4e2;
+  --color-yellow-50: #342f23;
+  --color-yellow-700: #ebcf8a;
+  --color-sky-50: #1d303d;
+  --color-sky-700: #aad9ef;
+}
+
 html {
-  background: #f8faf9;
+  color-scheme: dark;
+  background: #101418;
 }
 
 body {
   margin: 0;
+  font-family: Inter, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif;
+  color: #e6e8e4;
+  -webkit-font-smoothing: antialiased;
   min-width: 320px;
   min-height: 100vh;
 }
@@ -34,3 +61,25 @@ body {
 .animate-slide-up { animation: slide-up .25s ease-out; }
 .animate-scale-in { animation: scale-in .18s ease-out; }
 .animate-pulse-soft { animation: pulse 1.5s ease-in-out infinite; }
+
+@layer utilities {
+  /* Keep white foregrounds and photo overlays independent from panel colors. */
+  .bg-white { background-color: var(--color-surface); }
+  .bg-white\/90 { background-color: rgb(26 32 37 / 94%); }
+  .focus-within\:bg-white:focus-within { background-color: #20272d; }
+  .bg-ink-900\/30, .bg-ink-900\/40 { background-color: rgb(0 0 0 / 60%); }
+  .bg-ink-900.text-white { background-color: #e1c69c; color: #171717; }
+  .bg-teal-600, .bg-teal-700 { background-color: #305c58; }
+  .hover\:bg-teal-700:hover, .hover\:bg-teal-500:hover { background-color: #396b65; }
+  .bg-burgundy-500.text-white { background-color: #8f364c; }
+  .hover\:bg-burgundy-600:hover { background-color: #a03d54; }
+  .text-ink-200, .text-ink-300 { color: #99a5ac; }
+  .font-serif { letter-spacing: 0.025em; }
+}
+
+:where(h1, h2, h3).font-serif { font-weight: 600; }
+:where(input, textarea)::placeholder { color: #98a5ac; }
+:where(input, select, textarea) { accent-color: #a0c9c1; }
+select option { background: #1a2025; color: #e6e8e4; }
+:focus-visible { outline: 2px solid #e1c69c; outline-offset: 3px; }
+::selection { background: #435957; color: #fff; }

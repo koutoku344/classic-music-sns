@@ -119,7 +119,7 @@ test('STEP15 second UI review: compact sticky controls, labels and profile tabs'
  const rec=read('features/sonolii/screens/Recording.tsx');
  assert.match(community,/sticky top-16/);
  assert.match(community,/justify-between gap-2/);
- assert.match(mypage,/postKind/);
+ assert.doesNotMatch(mypage,/postKind|label: '全て'/);
  assert.doesNotMatch(mypage,/key: 'recruitments', label: '募集'/);
  assert.match(other,/contentKind/);
  assert.match(rec,/演奏として投稿する/);
@@ -395,11 +395,11 @@ test('STEP15-I feed and detail share inline submission, overlay and cover', () =
   assert.match(read('backend/src/feedback.ts'), /child.deleted_at IS NULL\) AS reply_count/);
 });
 
-test('STEP15-I storage moves to account settings and all shows posts and recruitments', () => {
+test('STEP15-I storage moves to account settings and the posts tab shows performances and recruitments', () => {
   const mine = read('features/sonolii/screens/MyPage.tsx');
   assert.doesNotMatch(mine, /getMediaUsage|key: 'practice'/);
-  assert.match(mine, /const showPosts = filter === 'all'/);
-  assert.match(mine, /const showRecruitments = filter === 'all'/);
+  assert.match(mine, /const showPosts = filter === 'posts'/);
+  assert.match(mine, /const showRecruitments = filter === 'posts'/);
   assert.match(read('features/sonolii/screens/AccountSettings.tsx'), /getMediaUsage\(getToken\)[\s\S]*navigate\('mediaManager'\)/);
 });
 
@@ -500,4 +500,30 @@ test('STEP15-L standalone marks are removed while required fields retain validat
   assert.match(screen('CreatePractice'), /id="practice-date" required/);
   assert.match(screen('CreatePractice'), /id="practice-minutes" required/);
   assert.match(screen('AccountSettings'), /id="profile-name" required/);
+});
+
+test('STEP15-M MyPage uses two named icon buttons and defaults to posts', () => {
+  const page = read('features/sonolii/screens/MyPage.tsx');
+  assert.match(page, /useState<'posts' \| 'saved'>\('posts'\)/);
+  assert.match(page, /label: '投稿', Icon: Grid3X3/);
+  assert.match(page, /label: '保存済み', Icon: Bookmark/);
+  assert.match(page, /title=\{label\} aria-label=\{label\}/);
+  assert.match(page, /aria-pressed=\{filter === key\}/);
+});
+
+test('STEP15-M only an upward swipe from the bottom refreshes conversations', async () => {
+  const { canStartRefresh, isRefreshSwipe } = await import('../../features/sonolii/lib/messageSwipe.ts');
+  const page = { scrollHeight: 1200, clientHeight: 800, scrollTop: 0 };
+  assert.equal(canStartRefresh(page), false);
+  assert.equal(canStartRefresh({ ...page, scrollTop: 399 }), true);
+  assert.equal(canStartRefresh({ ...page, scrollHeight: 800 }), true);
+  const start = { clientX: 100, clientY: 250 };
+  assert.equal(isRefreshSwipe(start, { clientX: 105, clientY: 150 }), true);
+  assert.equal(isRefreshSwipe(start, { clientX: 100, clientY: 195 }), false);
+  assert.equal(isRefreshSwipe(start, { clientX: 100, clientY: 350 }), false);
+  assert.equal(isRefreshSwipe(start, { clientX: 230, clientY: 150 }), false);
+  const messages = read('features/sonolii/screens/Messages.tsx');
+  assert.doesNotMatch(messages, /RefreshCw|aria-label="再読み込み"/);
+  assert.match(messages, /isRefreshSwipe\(origin, point\)/);
+  assert.match(messages, /document.visibilityState === 'visible'/);
 });
