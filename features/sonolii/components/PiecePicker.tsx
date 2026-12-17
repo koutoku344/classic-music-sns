@@ -26,9 +26,10 @@ export default function PiecePicker({
   inline = false,
   allowFreeInput = true,
   recentPieces = [],
-  ownedPieces = [],
-  defaultLibraryMode = 'owned',
+  ownedPieces: registeredPieces,
+  defaultLibraryMode = 'catalog',
 }: PiecePickerProps) {
+  const ownedPieces = registeredPieces ?? [];
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<SearchMode>('composer');
@@ -198,19 +199,10 @@ export default function PiecePicker({
                     </div>
                   )}
 
-                  {(defaultLibraryMode !== 'catalog' || ownedPieces.length > 0) && (
+                  {(registeredPieces !== undefined || defaultLibraryMode === 'owned') && (
                     <div className="flex gap-1 bg-ink-50 rounded-xl p-1 mb-3">
                       <button type="button"
-                        onClick={() => setLibraryMode('owned')}
-                        className={`flex-1 py-2 rounded-lg text-sm font-medium ${
-                          libraryMode === 'owned'
-                            ? 'bg-white shadow-sm text-ink-900'
-                            : 'text-ink-500'
-                        }`}
-                      >
-                        自分の曲
-                      </button>
-                      <button type="button"
+                        aria-pressed={libraryMode === 'catalog'}
                         onClick={() => setLibraryMode('catalog')}
                         className={`flex-1 py-2 rounded-lg text-sm font-medium ${
                           libraryMode === 'catalog'
@@ -219,6 +211,17 @@ export default function PiecePicker({
                         }`}
                       >
                         曲を探す
+                      </button>
+                      <button type="button"
+                        aria-pressed={libraryMode === 'owned'}
+                        onClick={() => setLibraryMode('owned')}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium ${
+                          libraryMode === 'owned'
+                            ? 'bg-white shadow-sm text-ink-900'
+                            : 'text-ink-500'
+                        }`}
+                      >
+                        登録した曲
                       </button>
                     </div>
                   )}

@@ -445,3 +445,14 @@ test('STEP15-J search and creation screens expand the picker in place', () => {
   assert.match(picker, /!inline && <div className="fixed inset-0/);
   assert.doesNotMatch(read('features/sonolii/screens/CreatePost.tsx'), /setPanel\('piece'\)/);
 });
+
+test('Piece picker puts catalog first and keeps registered pieces available even when empty', () => {
+  const picker = read('features/sonolii/components/PiecePicker.tsx');
+  assert.match(picker, /defaultLibraryMode = 'catalog'/);
+  assert.match(picker, /registeredPieces !== undefined/);
+  const buttons = [...picker.matchAll(/setLibraryMode\('([a-z]+)'\)[^>]*>\s*([^<]+)<\/button>/g)];
+  assert.deepEqual(buttons.map(([, mode, label]) => [mode, label.trim()]), [
+    ['catalog', '曲を探す'], ['owned', '登録した曲'],
+  ]);
+  assert.doesNotMatch(picker, /自分の曲/);
+});
