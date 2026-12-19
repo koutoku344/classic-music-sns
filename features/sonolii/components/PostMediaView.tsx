@@ -1,3 +1,4 @@
+import CommunityAudio from './CommunityAudio';
 import DefaultPostCover from './DefaultPostCover';
 import LoadError from './LoadError';
 import { type RefObject, useEffect, useRef, useState } from 'react';
@@ -10,18 +11,20 @@ type Props = {
   media: PostMedia[];
   getToken: TokenGetter;
   compact?: boolean;
+  community?: boolean;
   audioRef?: RefObject<HTMLAudioElement | null>;
   seekToSeconds?: number | null;
   seekVersion?: number;
 };
 
 function MediaItem({
-  postId, item, getToken, compact, audioRef, seekToSeconds, seekVersion,
+  postId, item, getToken, compact, community, audioRef, seekToSeconds, seekVersion,
 }: {
   postId: string;
   item: PostMedia;
   getToken: TokenGetter;
   compact: boolean;
+  community?: boolean;
   audioRef?: RefObject<HTMLAudioElement | null>;
   seekToSeconds?: number | null;
   seekVersion?: number;
@@ -60,6 +63,10 @@ function MediaItem({
   }
 
   if (item.media_type === 'audio') {
+    if (community && audioRef) {
+      return <CommunityAudio key={url} src={url} audioRef={audioRef} durationSeconds={item.duration_seconds}
+        onError={() => setError('音声の再生に失敗しました。')} />;
+    }
     return (
       <div className="space-y-1">
         <audio
@@ -87,7 +94,7 @@ function MediaItem({
 }
 
 export default function PostMediaView({
-  postId, media, getToken, compact = false,
+  postId, media, getToken, compact = false, community = false,
   audioRef, seekToSeconds, seekVersion,
 }: Props) {
   const audio = media.find(m => m.media_type === 'audio');
@@ -127,9 +134,9 @@ export default function PostMediaView({
         </>}
       </div>}
       {audio && (
-        <div className="absolute bottom-2 inset-x-2 sm:inset-x-4">
+        <div className={community ? 'absolute inset-x-0 bottom-0' : 'absolute bottom-2 inset-x-2 sm:inset-x-4'}>
           <MediaItem key={audio.id} postId={postId} item={audio} getToken={getToken} compact={compact}
-            audioRef={audioRef} seekToSeconds={seekToSeconds} seekVersion={seekVersion} />
+            community={community} audioRef={audioRef} seekToSeconds={seekToSeconds} seekVersion={seekVersion} />
         </div>
       )}
     </div>

@@ -120,21 +120,19 @@ export default function Community({ navigate }: CommunityProps) {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6">
-      <div className="sticky top-16 z-30 bg-ink-50/95 backdrop-blur-md py-3 -mx-4 sm:-mx-6 px-4 sm:px-6 border-b border-ink-100">
+      <div className="sticky top-16 z-30 bg-ink-50/95 backdrop-blur-md py-3 -mx-4 sm:-mx-6 px-4 sm:px-6">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="community-filters flex items-center gap-2">
           {(['all', 'posts', 'recruitments'] as const).map(item => (
             <button key={item} onClick={() => { setFilter(item); window.dispatchEvent(new Event('sonolii:recruitment-changed')); }}
-              className={`px-4 py-1.5 rounded-full text-sm font-medium ${filter === item
-                ? 'bg-ink-900 text-white'
-                : 'bg-white text-ink-600 border border-ink-200'}`}>
+              aria-pressed={filter === item} className="community-filter">
               {item === 'all' ? '全て' : item === 'posts' ? '投稿' : '募集'}
             </button>
           ))}
         </div>
           <div className="relative">
             <button onClick={() => setShowCreateMenu(v => !v)}
-              className="flex items-center gap-1.5 px-4 py-2 bg-teal-600 text-white rounded-xl text-sm font-medium">
+              aria-expanded={showCreateMenu} className="community-create">
               <Plus size={16}/> 作成
             </button>
             {showCreateMenu && (
@@ -156,7 +154,7 @@ export default function Community({ navigate }: CommunityProps) {
         </div>
       </div>
 
-      <div className="space-y-4 py-4">
+      <div className="space-y-9 py-5">
         {showPosts && loading && <p className="text-sm text-ink-500">投稿を読み込み中…</p>}
         {showPosts && error && <LoadError message={error} retry={() => {
           if (cursor && posts.length) void loadMore();
@@ -170,7 +168,7 @@ export default function Community({ navigate }: CommunityProps) {
                 e.preventDefault(); navigate('postDetail', { id: post.id });
               }
             }}
-            className="bg-white rounded-2xl border border-ink-100 p-4 sm:p-5 space-y-3 cursor-pointer hover:border-teal-300 hover:shadow-sm focus-visible:outline-teal-600">
+            className="community-entry space-y-3 cursor-pointer focus-visible:outline-teal-600">
             <div className="flex items-center justify-between gap-2">
               <button type="button" onClick={e => { e.stopPropagation(); navigate('userProfile', { id: post.user_id }); }}
                 className="min-w-0 truncate font-medium text-ink-900 text-sm hover:text-teal-700">
@@ -226,6 +224,7 @@ export default function Community({ navigate }: CommunityProps) {
               <RecruitmentCard
                 key={item.id}
                 recruitment={item}
+                community
                 showCounts={false}
                 onClick={() => navigate('recruitmentDetail', { id: item.id })}
                 onUserClick={() => navigate('userProfile', { id: item.user_id })}
@@ -249,7 +248,7 @@ function FeedMedia({ post, onComment }: { post: PostRow; onComment: () => void }
   const audio = post.media?.find(item => item.media_type === 'audio');
   return (
     <div className="space-y-3 cursor-auto" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-      <PostMediaView postId={post.id} media={post.media ?? []} getToken={getToken} compact audioRef={audioRef} />
+      <PostMediaView postId={post.id} media={post.media ?? []} getToken={getToken} compact community audioRef={audioRef} />
       {post.comments_enabled && isSignedIn && (
         <CommentComposer send={async body => {
           const seconds = commentTime(audioRef.current, audio?.duration_seconds);

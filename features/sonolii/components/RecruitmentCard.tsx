@@ -3,12 +3,13 @@ import type { ReactNode } from 'react';
 import { MapPin, Users, Music2, Activity, ChevronRight } from 'lucide-react';
 import type { RecruitmentRow } from '../lib/recruitmentApi';
 
-export default function RecruitmentCard({ recruitment:r, onClick, onUserClick, actions, showCounts = true }: {
+export default function RecruitmentCard({ recruitment:r, onClick, onUserClick, actions, community = false, showCounts = true }: {
+  community?: boolean;
   showCounts?: boolean;
   actions?: ReactNode;
   recruitment:RecruitmentRow;onClick?:()=>void;onUserClick?:()=>void;
 }) {
- return <article className="bg-white rounded-2xl border border-ink-100 p-4 sm:p-5 hover:shadow-md transition-shadow animate-slide-up">
+ return <article className={community ? "community-entry" : "bg-white rounded-2xl border border-ink-100 p-4 sm:p-5 hover:shadow-md transition-shadow animate-slide-up"}>
  <div role="link" tabIndex={0} onClick={onClick} onKeyDown={e=>{if(e.target===e.currentTarget && e.key==='Enter'){e.preventDefault();onClick?.();}}}
  className="cursor-pointer">
   <div className="flex items-center gap-3 mb-3">

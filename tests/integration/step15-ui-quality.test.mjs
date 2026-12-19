@@ -526,3 +526,30 @@ test('STEP15-M pulling down at the top reloads the messages page', async () => {
   assert.match(messages, /isRefreshSwipe\(origin,[\s\S]*window\.location\.reload\(\)/);
   assert.match(messages, /document.visibilityState === 'visible'/);
 });
+
+test('STEP15-N feed markers and line filters are scoped to community', () => {
+  const feed = read('features/sonolii/screens/Community.tsx');
+  const card = read('features/sonolii/components/RecruitmentCard.tsx');
+  const css = read('app/globals.css');
+  assert.match(feed, /aria-pressed=\{filter === item\} className="community-filter"/);
+  assert.match(feed, /aria-expanded=\{showCreateMenu\} className="community-create"/);
+  assert.match(feed, /<article[^]*?className="community-entry /);
+  assert.match(feed, /<RecruitmentCard\s+[^>]*\bcommunity\s/);
+  assert.match(card, /community = false/);
+  assert.match(card, /community \? "community-entry" : "bg-white/);
+  assert.match(css, /\.community-filter::after[^}]*dashed/);
+  assert.match(css, /\.community-filter\[aria-pressed="true"\]::after[^}]*solid/);
+  assert.match(css, /\.community-entry::after[^}]*border-radius: 50%/);
+});
+
+test('STEP15-N overlay controls share the feed comment clock and leave other players native', () => {
+  const feed = read('features/sonolii/screens/Community.tsx');
+  const media = read('features/sonolii/components/PostMediaView.tsx');
+  const player = read('features/sonolii/components/CommunityAudio.tsx');
+  assert.match(feed, /<PostMediaView [^>]*community audioRef=\{audioRef\}[^]*commentTime\(audioRef.current/);
+  assert.match(media, /if \(community && audioRef\)[^]*<CommunityAudio [^>]*audioRef=\{audioRef\}[^]*<audio\s[^>]*controls/);
+  assert.equal(player.split('<audio ').length - 1, 1);
+  assert.match(player, /<audio ref=\{audioRef\}/);
+  assert.match(player, /audioRef.current.currentTime = e.target.valueAsNumber/);
+  assert.doesNotMatch(player, /\bcontrols\b/);
+});
