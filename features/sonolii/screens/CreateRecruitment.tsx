@@ -10,7 +10,7 @@ import { useEffect } from 'react';
 
 const instruments = ['Piano','Violin','Cello','Viola','Flute','Clarinet','Oboe','Trumpet','Guitar','その他'];
 const regions = ['東京','大阪','神奈川','京都','愛知','兵庫','福岡','オンライン'];
-const selectCls = 'w-full px-3 py-2.5 bg-white border border-ink-200 rounded-xl text-sm';
+const selectCls = 'w-full px-3 py-2.5 line-field text-sm';
 export default function CreateRecruitment({navigate}:{navigate:(s:ScreenName,params?:Record<string,string>)=>void}) {
   const { getToken }=useAuth();
   const [catalog,setCatalog]=useState<SelectablePiece[]>([]);
@@ -40,7 +40,7 @@ export default function CreateRecruitment({navigate}:{navigate:(s:ScreenName,par
   return <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-5">
     <button onClick={()=>navigate('community')} className="flex items-center gap-2 text-sm text-ink-600"><ArrowLeft size={18}/> 戻る</button>
     
-    <div className="bg-white rounded-2xl border border-ink-100 p-5 space-y-5">
+    <div className="community-entry space-y-5">
       <PiecePicker inline pieces={catalog} selectedPiece={piece} onSelect={setPiece} label="演奏曲目" recentPieces={[]} allowFreeInput={false} defaultLibraryMode="catalog" />
       <fieldset><legend className="text-sm font-medium mb-2">募集楽器</legend><div className="flex flex-wrap gap-2">{instruments.map(x=><button type="button" key={x} aria-pressed={selectedInstruments.includes(x)} onClick={()=>toggle(x,selectedInstruments,setSelectedInstruments)} className={`px-3 py-2 border rounded-xl text-sm ${selectedInstruments.includes(x)?'bg-teal-100 border-teal-500':'border-ink-200'}`}>{x}</button>)}</div></fieldset>
       <fieldset><legend className="text-sm font-medium mb-2">地域（複数選択可）<span className="sr-only">必須</span></legend><div className="flex flex-wrap gap-2">{regions.map(x=><button type="button" key={x} aria-pressed={selectedRegions.includes(x)} onClick={()=>toggle(x,selectedRegions,setSelectedRegions)} className={`px-3 py-2 border rounded-xl text-sm ${selectedRegions.includes(x)?'bg-teal-100 border-teal-500':'border-ink-200'}`}>{x}</button>)}</div></fieldset>

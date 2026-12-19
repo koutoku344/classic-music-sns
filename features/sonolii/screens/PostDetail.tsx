@@ -115,13 +115,13 @@ export default function PostDetail({ postId, navigate }: Props) {
         <ArrowLeft size={18}/> {fromNotifications ? '通知へ戻る' : fromMyPage ? 'マイページへ戻る' : 'コミュニティへ戻る'}
       </button>
 
-      {unavailable && <div role="status" className="bg-white rounded-xl border border-ink-100 p-6 text-sm text-ink-600">この投稿は閲覧できません。非公開・削除済み、または閲覧権限がない可能性があります。</div>}
+      {unavailable && <div role="status" className="community-entry text-sm text-ink-600">この投稿は閲覧できません。非公開・削除済み、または閲覧権限がない可能性があります。</div>}
       {loading && <p role="status" className="text-sm text-ink-500">投稿を読み込み中…</p>}
-      {error && <div role="alert" className="bg-white rounded-xl border border-ink-100 p-5 text-sm text-red-600">{error}</div>}
+      {error && <div role="alert" className="community-entry text-sm text-red-600">{error}</div>}
 
       {post && (
-        <article className="bg-white rounded-2xl border border-ink-100 p-5 sm:p-6 space-y-5">
-          <div className="flex justify-between gap-3 items-start">
+        <article className="community-entry space-y-5">
+          <div className="flex flex-wrap justify-between gap-3 items-start">
             <div className="flex items-center gap-1 min-w-0">
               <button onClick={() => navigate('userProfile', { id: post.user_id })}
                 className="min-w-0 truncate font-medium text-ink-900 hover:text-teal-700 text-left">

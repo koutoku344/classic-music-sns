@@ -203,3 +203,28 @@ select option { background: #1a2025; color: #e6e8e4; }
   .community-audio .community-seek { order: -1; flex: 0 0 100%; margin: 0; height: 26px; }
   .community-audio { background: linear-gradient(transparent, rgb(5 10 14 / 80%) 34%); }
 }
+
+/* Single-rule fields keep a visible baseline when empty. */
+.line-field {
+  min-width: 0;
+  max-width: 100%;
+  border: 0;
+  border-bottom: 1px solid #738087;
+  border-radius: 0;
+  background-color: transparent;
+  color: #e6e8e4;
+}
+.line-field:focus, .line-field[aria-expanded="true"] {
+  border-bottom-color: #a0c9c1;
+  box-shadow: 0 1px #a0c9c1;
+}
+
+.community-audio.standalone-audio {
+  background: transparent;
+  padding: 4px 0;
+  color: #e6e8e4;
+  border-block: 1px solid #30383e;
+}
+.community-entry .community-audio { min-width: 0; }
+.community-entry .community-audio button,
+.community-entry .community-audio select { flex-shrink: 0; }

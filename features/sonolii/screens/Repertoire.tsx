@@ -271,7 +271,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
   const renderItem = (piece: Piece) => (
     <div
       key={piece.id}
-      className="bg-white rounded-xl border border-ink-100 p-4 flex items-center gap-3 group hover:shadow-sm transition-shadow relative"
+      className="community-entry flex items-center gap-3 group py-2 transition-colors"
     >
       <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${statusIconColors[piece.status]}`}>
         <Music2 size={18} />
@@ -335,7 +335,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
 
         <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">レパートリーを追加</h1>
 
-        <div className="bg-white rounded-2xl border border-ink-100 p-5 sm:p-6 space-y-5 animate-slide-up">
+        <div className="community-entry space-y-5 animate-slide-up">
           {catalogLoading && <p className="text-sm text-ink-500">曲マスタを読み込み中…</p>}
           {catalogError && <p role="alert" className="text-sm text-red-600">{catalogError}</p>}
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
@@ -350,7 +350,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
 
           <div>
             <label className="block text-sm font-medium text-ink-700 mb-2">ステータス</label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {(['practicing', 'repertoire'] as const).map((status) => (
                 <button
                   key={status}
@@ -402,7 +402,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
             setShowAdd(true);
           }}
           disabled={saving || loading || !isSignedIn}
-          className="flex items-center gap-1.5 px-4 py-2 bg-teal-600 text-white rounded-xl text-sm font-medium hover:bg-teal-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+          className="community-create disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Plus size={16} /> 追加
         </button>

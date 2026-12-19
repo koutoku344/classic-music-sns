@@ -20,7 +20,7 @@ export default function PostSummary({ post, getToken, onOpen }: Props) {
           onOpen();
         }
       }}
-      className="bg-white rounded-xl border border-ink-100 p-4 space-y-3 cursor-pointer hover:border-teal-300 hover:shadow-sm focus-visible:outline-teal-600"
+      className="community-entry space-y-3 cursor-pointer hover:border-gold-500 focus-visible:outline-teal-600"
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-ink-800">{post.display_name || 'ユーザー'}</p>

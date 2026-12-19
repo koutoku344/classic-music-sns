@@ -196,7 +196,7 @@ export default function Notifications({ navigate }: {
 
       {isSignedIn && !loading && (
         <>
-          <div className="bg-white rounded-2xl border border-ink-100 divide-y divide-ink-100">
+          <div className="community-entry divide-y divide-ink-100">
             {items.map(item => {
               const actionable = canOpen(item);
               return (

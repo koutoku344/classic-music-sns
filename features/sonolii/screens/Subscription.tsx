@@ -5,7 +5,7 @@ export default function Subscription({navigate}:{navigate:(s:ScreenName)=>void})
  return <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
   <button type="button" onClick={()=>navigate('settings')}
    className="inline-flex items-center gap-2 text-sm text-ink-600 mb-5"><ArrowLeft size={18}/>設定へ戻る</button>
-  <div className="bg-white rounded-2xl border border-ink-100 p-6 space-y-4">
+  <div className="community-entry space-y-4">
    <div className="flex items-center gap-3"><Crown className="text-gold-600" size={26}/>
     <h1 className="font-serif text-xl font-semibold text-ink-900">有料プランは準備中です</h1>
    </div>

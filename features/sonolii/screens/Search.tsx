@@ -188,18 +188,18 @@ export default function Search({ navigate }: SearchProps) {
     finally{if (generation.current === request) setRecruitBusy(false);}
   }
 
-  const selectCls = "w-full px-2 py-2 bg-ink-50 border border-ink-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-400";
+  const selectCls = "w-full px-2 py-2 line-field text-sm";
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
       <h1 className="sr-only">検索</h1>
 
-      <div className="flex gap-1 mb-5 bg-white rounded-xl border border-ink-100 p-1">
+      <div className="sticky top-16 z-30 bg-ink-50/95 backdrop-blur-md flex gap-1 mb-5 py-2 community-filters items-center">
         {(['users', 'posts', 'recruitments'] as const).map((t) => (
           <button
             key={t}
             onClick={() => { setDraft(null); setTab(t); }}
-            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${tab === t ? 'bg-teal-600 text-white' : 'text-ink-600 hover:bg-ink-50'}`}
+            aria-pressed={tab === t} className="community-filter flex-1"
           >
             {t === 'users' ? 'ユーザー' : t === 'posts' ? '投稿' : '募集'}
           </button>
@@ -215,7 +215,7 @@ export default function Search({ navigate }: SearchProps) {
               onChange={e => tab === 'users' ? setUserQuery(e.target.value) : setKeyword(e.target.value)}
               maxLength={tab === 'users' ? undefined : 100}
               placeholder={tab === 'users' ? 'ユーザー名で検索' : '本文・作曲者・曲名'}
-              className="w-full pl-10 pr-2 py-3 bg-white border border-ink-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400" />
+              className="w-full pl-10 pr-2 py-3 line-field text-sm" />
           </div>
           <button type="button" aria-expanded={!!draft} aria-controls="search-filters"
             onClick={() => setDraft(draft ? null : current)}
@@ -237,7 +237,7 @@ export default function Search({ navigate }: SearchProps) {
         )}
         <div id="search-filters" hidden={!draft}>
           {draft && (
-            <div className="space-y-4 rounded-2xl border border-ink-100 bg-white p-4">
+            <div className="community-entry space-y-4">
               {fields[tab].length > 0 && (
                 <div className={tab === 'users' ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-2 sm:grid-cols-4 gap-3'}>
                   {fields[tab].map(key => (
@@ -277,7 +277,7 @@ export default function Search({ navigate }: SearchProps) {
           {userBusy&&<p className="text-sm text-ink-500">検索中...</p>}
           <div className="space-y-3">
             {userRows.map(u=><button key={u.user_id} type="button" onClick={()=>navigate('userProfile',{id:u.user_id})}
-              className="w-full text-left bg-white rounded-xl border border-ink-100 p-4 flex gap-3 items-center">
+              className="w-full text-left community-entry py-2 hover:border-gold-500 flex gap-3 items-center">
               <ProfileImage userId={u.user_id} size={36} />
               <div><p className="font-medium text-sm">{u.display_name}</p>
                 <p className="text-xs text-ink-500">{u.instruments?.join('・')||'楽器未設定'} · {u.region||'地域未設定'}</p>
@@ -291,7 +291,7 @@ export default function Search({ navigate }: SearchProps) {
 
       {tab === 'posts' && (
         <>
-          <div className="space-y-4">
+          <div className="space-y-7">
             {postsLoading && <p className="text-sm text-ink-500">投稿を検索中...</p>}
             {postsError && <p role="alert" className="text-sm text-red-600">{postsError}</p>}
             {!postsLoading && postRows.length === 0 && !postsError && (
@@ -305,7 +305,7 @@ export default function Search({ navigate }: SearchProps) {
             ))}
             {postCursor && (
               <button type="button" onClick={() => void loadMorePosts()} disabled={postsMoreBusy}
-                className="w-full border border-ink-200 rounded-xl p-3 text-sm text-teal-700 disabled:opacity-50">
+                className="w-full line-field py-3 text-sm text-teal-700 disabled:opacity-50">
                 {postsMoreBusy ? '読み込み中…' : 'さらに投稿を表示'}
               </button>
             )}
@@ -317,11 +317,12 @@ export default function Search({ navigate }: SearchProps) {
         <>
           {recruitError && <p role="alert" className="text-sm text-red-600">{recruitError}</p>}
           {recruitBusy && <p className="text-sm text-ink-500">募集中の案件を検索しています...</p>}
-          <div className="space-y-4">
+          <div className="space-y-7">
             {filteredRecruitments.map((r) => (
               <RecruitmentCard
                 key={r.id}
                 recruitment={r}
+                community
                 showCounts={false}
                 onClick={() => navigate('recruitmentDetail', { id: r.id })}
                 onUserClick={() => navigate('userProfile', { id: r.user_id })}
@@ -332,7 +333,7 @@ export default function Search({ navigate }: SearchProps) {
                 <p>該当する結果がありません</p>
               </div>
             )}
-            {recruitCursor && <button type="button" onClick={() => void loadMoreRecruitments()} disabled={recruitBusy} className="w-full border border-ink-200 rounded-xl p-3 text-sm text-teal-700 disabled:opacity-50">{recruitBusy?'読み込み中…':'さらに募集を表示'}</button>}
+            {recruitCursor && <button type="button" onClick={() => void loadMoreRecruitments()} disabled={recruitBusy} className="w-full line-field py-3 text-sm text-teal-700 disabled:opacity-50">{recruitBusy?'読み込み中…':'さらに募集を表示'}</button>}
           </div>
         </>
       )}

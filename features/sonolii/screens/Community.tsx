@@ -291,9 +291,9 @@ function FeedMedia({ post, onComment }: { post: PostRow; onComment: () => void }
   const audio = post.media?.find(item => item.media_type === 'audio');
   return (
     <div className="space-y-3 cursor-auto" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-      <PostMediaView postId={post.id} media={post.media ?? []} getToken={getToken} compact community audioRef={audioRef} />
+      <PostMediaView postId={post.id} media={post.media ?? []} getToken={getToken} compact audioRef={audioRef} />
       {post.comments_enabled && isSignedIn && (
-        <CommentComposer community send={async body => {
+        <CommentComposer send={async body => {
           const seconds = commentTime(audioRef.current, audio?.duration_seconds);
           await createFeedbackComment(post.id, getToken, body, seconds, null);
           onComment();

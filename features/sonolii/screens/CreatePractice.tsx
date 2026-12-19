@@ -157,13 +157,13 @@ export default function CreatePractice({ navigate, editId }: Props) {
         <ArrowLeft size={18} /> 戻る
       </button>
       <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">{editId ? '練習記録を編集' : '練習を記録'}</h1>
-      <div className="bg-white rounded-2xl border border-ink-100 p-5 sm:p-6 space-y-5">
+      <div className="community-entry space-y-5">
         {loading && <p className="text-ink-500 text-sm">読み込み中…</p>}
         <div>
           <label htmlFor="practice-date"
             className="block text-sm font-medium text-ink-700 mb-2">練習日</label>
           <input id="practice-date" required type="date" value={date} onChange={e => setDate(e.target.value)}
-            className="w-full px-4 py-3 bg-ink-50 border border-ink-200 rounded-xl text-sm" />
+            className="w-full px-4 py-3 line-field text-sm" />
         </div>
         <PiecePicker inline disabled={audioBusy}
           expanded={picker === 'piece'} onExpandedChange={open => setPicker(open ? 'piece' : null)}
@@ -181,7 +181,7 @@ export default function CreatePractice({ navigate, editId }: Props) {
             <Clock size={18} className="text-ink-400" />
             <input id="practice-minutes" required type="number" min={1} max={1440} step={1}
               value={minutes} onChange={e => setMinutes(Number(e.target.value))}
-              className="w-full px-4 py-3 bg-ink-50 border border-ink-200 rounded-xl text-sm" />
+              className="w-full px-4 py-3 line-field text-sm" />
           </div>
         </div>
         <div>
@@ -189,10 +189,10 @@ export default function CreatePractice({ navigate, editId }: Props) {
             className="block text-sm font-medium text-ink-700 mb-2">メモ</label>
           <textarea id="practice-comment" maxLength={2000} rows={4} value={comment}
             onChange={e => setComment(e.target.value)} placeholder="練習内容や気づきを記録"
-            className="w-full px-4 py-3 bg-ink-50 border border-ink-200 rounded-xl text-sm" />
+            className="w-full px-4 py-3 line-field text-sm" />
         </div>
         {isSignedIn && (
-          <section className="border-t border-ink-100 pt-4">
+          <section>
             <PracticeAudioPicker
               getToken={getToken} value={audioMediaId} onChange={setAudioMediaId}
               expanded={picker === 'audio'} onExpandedChange={open => setPicker(open ? 'audio' : null)}

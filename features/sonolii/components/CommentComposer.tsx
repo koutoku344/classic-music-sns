@@ -5,11 +5,10 @@ import { userMessage } from '../lib/userMessage';
 type Props = {
   disabled?: boolean;
   reply?: boolean;
-  community?: boolean;
   send: (body: string) => Promise<void>;
 };
 
-export default function CommentComposer({ disabled, reply, community, send }: Props) {
+export default function CommentComposer({ disabled, reply, send }: Props) {
   const [body, setBody] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -39,9 +38,7 @@ export default function CommentComposer({ disabled, reply, community, send }: Pr
   return (
     <form className="cursor-auto" onClick={e => e.stopPropagation()}
       onSubmit={e => { e.preventDefault(); e.stopPropagation(); void submit(); }}>
-      <div className={community
-        ? 'flex items-end gap-1 border-b border-ink-300 focus-within:border-teal-600'
-        : 'flex items-end gap-1 rounded-xl border border-ink-200 bg-ink-50 pl-3 focus-within:border-teal-500 focus-within:bg-white'}>
+      <div className="flex items-end gap-1 border-b border-ink-300 focus-within:border-teal-600">
         <textarea ref={input} aria-label={reply ? '返信本文' : 'コメント本文'}
           autoFocus={reply} value={body} onChange={e => setBody(e.target.value)}
           disabled={disabled || pending} rows={1} maxLength={1000}

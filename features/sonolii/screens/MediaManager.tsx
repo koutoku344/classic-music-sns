@@ -1,3 +1,4 @@
+import { AudioPreview } from '../components/CommunityAudio';
 import LoadError from '../components/LoadError';
 import { userMessage } from '../lib/userMessage';
 import { useCallback, useEffect, useState } from 'react';
@@ -142,7 +143,7 @@ export default function MediaManager({ navigate }: Props) {
       </button>
       <h1 className="font-serif text-2xl font-bold text-ink-900 mb-5">メディア管理</h1>
 
-      <section className="bg-white border border-ink-100 rounded-2xl p-5 mb-5">
+      <section className="community-entry mb-5">
         <div className="flex justify-between items-center mb-2">
           <h2 className="text-sm font-semibold text-ink-800 flex items-center gap-2">
             <HardDrive size={16} /> 保存容量
@@ -171,18 +172,18 @@ export default function MediaManager({ navigate }: Props) {
 
       <div className="flex gap-2 mb-4">
         <button type="button" onClick={() => { setView('saved'); setPage(0); setPlayingId(null); setReadUrl(''); }}
-          className={`px-4 py-2 rounded-xl text-sm ${view === 'saved' ? 'bg-teal-600 text-white' : 'bg-white border border-ink-200'}`}>
+          aria-pressed={view === 'saved'} className="community-filter px-3">
           保存済み
         </button>
         <button type="button" onClick={() => { setView('trash'); setPage(0); setPlayingId(null); setReadUrl(''); }}
-          className={`px-4 py-2 rounded-xl text-sm ${view === 'trash' ? 'bg-teal-600 text-white' : 'bg-white border border-ink-200'}`}>
+          aria-pressed={view === 'trash'} className="community-filter px-3">
           ゴミ箱
         </button>
       </div>
 
       {!isSignedIn && isLoaded && <p className="text-sm text-ink-500">利用するにはログインしてください。</p>}
       {view === 'saved' && isSignedIn && (
-        <div className="mb-4 rounded-xl border border-ink-200 bg-white p-4">
+        <div className="community-entry mb-6">
           <p className="text-sm text-ink-700 mb-2">
             過去に保存した音声の再生時間が未登録の場合、音声ファイルは変更せず再生時間だけを補完できます。
           </p>
@@ -201,7 +202,7 @@ export default function MediaManager({ navigate }: Props) {
       {loading && <p role="status" className="text-sm text-ink-500">読み込み中…</p>}
       {error && <LoadError message={error} retry={() => void refresh(page, view === 'trash')} />}
       {!loading && !error && isSignedIn && (view === 'saved' ? saved : deleted).length === 0 &&
-        <p className="bg-white border border-ink-100 p-5 rounded-xl text-sm text-ink-500">
+        <p className="py-4 text-sm text-ink-500">
           {view === 'saved' ? '保存済みメディアはありません。' : 'ゴミ箱は空です。'}
         </p>}
 
@@ -210,7 +211,7 @@ export default function MediaManager({ navigate }: Props) {
           const isDeleted = view === 'trash';
           const trashRow = isDeleted ? row as DeletedMediaRow : null;
           return (
-            <section key={row.id} className="bg-white rounded-xl border border-ink-100 p-4">
+            <section key={row.id} className="community-entry">
               <div className="flex gap-3">
                 <div className="w-10 h-10 shrink-0 bg-ink-50 rounded-lg flex items-center justify-center">
                   {row.media_type === 'audio'
@@ -238,7 +239,7 @@ export default function MediaManager({ navigate }: Props) {
                     {playingId === row.id ? 'プレビューを閉じる' : '音声をプレビュー'}
                   </button>
                   {playingId === row.id && (readUrl
-                    ? <audio controls className="w-full mt-2" src={readUrl} />
+                    ? <AudioPreview key={readUrl} src={readUrl} />
                     : <p className="text-xs text-ink-500 mt-2">読み込み中…</p>)}
                 </div>
               )}

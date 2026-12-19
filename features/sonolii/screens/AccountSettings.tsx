@@ -128,7 +128,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
       {loading ? <p role="status" className="text-sm text-ink-500">プロフィールを読み込み中…</p>
         : loadError ? <LoadError message={loadError} retry={() => setRetry(value => value + 1)} />
         : <div className="space-y-5">
-        <div className="bg-white rounded-2xl border border-ink-100 p-6">
+        <div className="community-entry">
           <h2 className="text-sm font-semibold text-ink-900 mb-4">プロフィール</h2>
           {isSignedIn && !loading && (profileId
             ? <ProfileImageEditor key={profileId} userId={profileId} visibilityPending={saving || savedVisibility !== visibility} />
@@ -142,7 +142,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
                 value={displayName}
                 onChange={e => setDisplayName(e.target.value)}
                 maxLength={60}
-                className="w-full px-4 py-2.5 bg-ink-50 border border-ink-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+                className="w-full px-4 py-2.5 line-field text-sm"
               />
             </div>
             <div>
@@ -152,7 +152,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
                 onChange={e => setBio(e.target.value)}
                 maxLength={500}
                 rows={3}
-                className="w-full px-4 py-2.5 bg-ink-50 border border-ink-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none"
+                className="w-full px-4 py-2.5 line-field text-sm resize-none"
               />
             </div>
             <div>
@@ -200,7 +200,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
                 ['followers','フォロワーのみ公開','承認済みフォロワーに公開'],
                 ['private','非公開','他のユーザーには表示名のみ公開'],
               ] as const).map(([value,label,description]) => (
-                <label key={value} className="flex items-start gap-3 p-3 rounded-xl border border-ink-200 cursor-pointer">
+                <label key={value} className="flex items-start gap-3 py-3 border-b border-ink-200 cursor-pointer">
                   <input type="radio" name="visibility" checked={visibility===value}
                     onChange={() => setVisibility(value)} className="mt-1" />
                   <span><span className="block text-sm font-medium text-ink-800">{label}</span>
@@ -210,7 +210,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-ink-100 p-6">
+        <div className="community-entry">
           <h2 className="text-sm font-semibold text-ink-900 mb-4">メール・パスワード</h2>
           <p className="text-xs text-ink-400 mb-3">この機能は準備中です。「保存する」ボタンでは変更されません。</p>
           <div className="space-y-3">
@@ -223,7 +223,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
                   placeholder="メールアドレス変更は準備中"
                   disabled
                   readOnly
-                  className="w-full pl-9 pr-3 py-2.5 bg-ink-50 border border-ink-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+                  className="w-full pl-9 pr-3 py-2.5 line-field text-sm"
                 />
               </div>
             </div>
@@ -235,13 +235,13 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
                   type="password"
                   placeholder="パスワード変更は準備中"
                   disabled
-                  className="w-full pl-9 pr-3 py-2.5 bg-ink-50 border border-ink-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+                  className="w-full pl-9 pr-3 py-2.5 line-field text-sm"
                 />
               </div>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-ink-100 p-6">
+        <div className="community-entry">
           <h2 className="text-sm font-semibold text-ink-900 mb-4">通知設定</h2>
           <p className="text-xs text-ink-400 mb-3">この機能は準備中です。「保存する」ボタンでは変更されません。</p>
           <div className="space-y-3">
@@ -275,7 +275,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
         <button
           type="button"
           onClick={() => navigate('mediaManager')}
-          className="block text-left w-full bg-white rounded-2xl border border-ink-100 p-4 mb-5 hover:border-teal-300"
+          className="block text-left w-full community-entry mb-5 hover:text-teal-700"
         >
           <div className="flex items-center gap-2 mb-3">
             <HardDrive size={16} className="text-ink-400" />

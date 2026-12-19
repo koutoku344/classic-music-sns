@@ -37,12 +37,12 @@ export default function Settings({ navigate }: SettingsProps) {
         {sections.map((section) => (
           <div key={section.title}>
             <h2 className="text-xs font-medium text-ink-400 uppercase tracking-wide mb-2 px-1">{section.title}</h2>
-            <div className="bg-white rounded-2xl border border-ink-100 divide-y divide-ink-50 overflow-hidden">
+            <div className="community-entry divide-y divide-ink-100">
               {section.items.map((item) => (
                 <button
                   key={item.label}
                   onClick={() => navigate(item.screen)}
-                  className="w-full flex items-center gap-3 p-4 hover:bg-ink-50 transition-colors text-left"
+                  className="w-full flex items-center gap-3 py-4 hover:bg-teal-50 transition-colors text-left"
                 >
                   <div className="w-9 h-9 rounded-lg bg-ink-50 flex items-center justify-center flex-shrink-0">
                     <item.icon size={18} className="text-ink-600" />
@@ -60,10 +60,10 @@ export default function Settings({ navigate }: SettingsProps) {
 
         <div>
           <h2 className="text-xs font-medium text-ink-400 uppercase tracking-wide mb-2 px-1">その他</h2>
-          <div className="bg-white rounded-2xl border border-ink-100 overflow-hidden">
+          <div className="community-entry">
             <button
               onClick={() => navigate('landing')}
-              className="w-full flex items-center gap-3 p-4 hover:bg-ink-50 transition-colors text-left text-burgundy-600"
+              className="w-full flex items-center gap-3 py-4 hover:bg-teal-50 transition-colors text-left text-burgundy-600"
             >
               <div className="w-9 h-9 rounded-lg bg-burgundy-50 flex items-center justify-center flex-shrink-0">
                 <LogOut size={18} />

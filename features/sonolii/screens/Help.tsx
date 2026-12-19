@@ -26,11 +26,11 @@ export default function Help({ navigate }: HelpProps) {
 
       <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">ヘルプ・お問い合わせ</h1>
 
-      <div className="bg-white rounded-2xl border border-ink-100 p-5 mb-5">
+      <div className="community-entry mb-5">
         <h2 className="font-serif text-base font-semibold text-ink-900 mb-4">よくある質問</h2>
         <div className="space-y-2">
           {faqs.map((faq, i) => (
-            <details key={i} className="group bg-ink-50 rounded-xl overflow-hidden">
+            <details key={i} className="group border-b border-ink-100">
               <summary className="flex items-center justify-between cursor-pointer p-3.5 list-none">
                 <span className="text-sm font-medium text-ink-800">{faq.q}</span>
                 <ChevronRight size={16} className="text-ink-400 group-open:rotate-90 transition-transform flex-shrink-0" />
@@ -41,7 +41,7 @@ export default function Help({ navigate }: HelpProps) {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-ink-100 p-5">
+      <div className="community-entry">
         <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">お問い合わせ</h2>
         <p className="text-sm text-ink-600 mb-4">お問い合わせ窓口は現在準備中です。</p>
         <p className="text-sm text-ink-500">お問い合わせ先は公開準備が整い次第ご案内します。</p>

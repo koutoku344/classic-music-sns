@@ -87,7 +87,7 @@ export default function PiecePicker({
       <div className="flex items-center gap-2">
         <button type="button" disabled={disabled} aria-expanded={open} aria-controls={open ? panelId : undefined}
           onClick={() => open ? handleClose() : setOpen(true)}
-          className="min-w-0 flex-1 flex items-center gap-2 rounded-xl border border-ink-200 bg-white p-3 text-sm text-ink-700 hover:border-teal-400">
+          className="min-w-0 flex-1 flex items-center gap-2 line-field p-3 text-sm text-ink-700 hover:border-teal-400">
           <Music2 size={17} className="shrink-0 text-teal-600" />
           <span className="min-w-0 flex-1 truncate text-left">
             {selectedPiece ? selectedPiece.composer + ' / ' + selectedPiece.title : '曲を選択'}
@@ -106,7 +106,7 @@ export default function PiecePicker({
         <>
           {!inline && <div className="fixed inset-0 z-50 bg-ink-900/40 animate-fade-in" onClick={handleClose} />}
           <div id={panelId} className={inline
-            ? 'mt-2 rounded-xl border border-ink-100 bg-white'
+            ? 'mt-2 border-b border-ink-100'
             : 'fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-2xl shadow-2xl animate-slide-up max-h-[85vh] flex flex-col'}>
             {!inline && (
               <div className="flex items-center justify-between px-5 py-4 border-b border-ink-100">
@@ -131,7 +131,7 @@ export default function PiecePicker({
                       value={freeComposer}
                       onChange={(e) => setFreeComposer(e.target.value)}
                       placeholder="例: J.S. Bach"
-                      className="w-full px-3 py-2.5 bg-ink-50 border border-ink-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+                      className="w-full px-3 py-2.5 line-field text-sm"
                     />
                   </div>
                   <div>
@@ -141,7 +141,7 @@ export default function PiecePicker({
                       value={freeTitle}
                       onChange={(e) => setFreeTitle(e.target.value)}
                       placeholder="例: Partita No.2 Sinfonia"
-                      className="w-full px-3 py-2.5 bg-ink-50 border border-ink-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+                      className="w-full px-3 py-2.5 line-field text-sm"
                     />
                   </div>
                   <button type="button"
@@ -155,26 +155,18 @@ export default function PiecePicker({
               ) : (
                 <>
                   {(registeredPieces !== undefined || defaultLibraryMode === 'owned') && (
-                    <div className="flex gap-1 bg-ink-50 rounded-xl p-1 mb-3">
+                    <div className="flex gap-2 mb-3">
                       <button type="button"
                         aria-pressed={libraryMode === 'catalog'}
                         onClick={() => setLibraryMode('catalog')}
-                        className={`flex-1 py-2 rounded-lg text-sm font-medium ${
-                          libraryMode === 'catalog'
-                            ? 'bg-white shadow-sm text-ink-900'
-                            : 'text-ink-500'
-                        }`}
+                        className="community-filter flex-1"
                       >
                         曲を探す
                       </button>
                       <button type="button"
                         aria-pressed={libraryMode === 'owned'}
                         onClick={() => setLibraryMode('owned')}
-                        className={`flex-1 py-2 rounded-lg text-sm font-medium ${
-                          libraryMode === 'owned'
-                            ? 'bg-white shadow-sm text-ink-900'
-                            : 'text-ink-500'
-                        }`}
+                        className="community-filter flex-1"
                       >
                         登録した曲
                       </button>
@@ -227,7 +219,7 @@ export default function PiecePicker({
                         <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
                         <input type="search" aria-label="作曲者・曲名で検索" placeholder="作曲者・曲名で検索"
                           value={query} onChange={e => { setQuery(e.target.value); setSelectedComposer(null); }}
-                          className="w-full rounded-xl border border-ink-200 bg-ink-50 py-3 pl-10 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400" />
+                          className="w-full line-field py-3 pl-10 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400" />
                       </div>
                       <div className="max-h-64 overflow-y-auto divide-y divide-ink-100">
                         {groups.map(([composer, matches]) => {

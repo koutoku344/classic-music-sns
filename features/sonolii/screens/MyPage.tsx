@@ -225,10 +225,10 @@ export default function MyPage({ navigate }: MyPageProps) {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
-      <div className="bg-white rounded-2xl border border-ink-100 p-6 mb-5 animate-slide-up">
-        <div className="flex items-start gap-4 mb-4">
+      <div className="community-entry mb-5 animate-slide-up">
+        <div className="flex flex-wrap items-start gap-3 sm:gap-4 mb-4">
           <ProfileImage userId={profile?.user_id} size={80} />
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-24">
             <h1 className="font-serif text-xl font-bold text-ink-900">
               {profile?.display_name || 'プロフィール未設定'}
             </h1>
@@ -253,9 +253,9 @@ export default function MyPage({ navigate }: MyPageProps) {
 
       </div>
 
-      <div className="bg-white rounded-2xl border border-ink-100 p-5 mb-5">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-serif text-base font-semibold text-ink-900 flex items-center gap-2">
+      <div className="community-entry mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 className="font-serif text-base font-semibold text-ink-900 flex flex-wrap items-center gap-2">
             <BookOpen size={18} className="text-teal-600" /> レパートリー {!repertoireLoading && !repertoireError && isSignedIn && <span className="text-xs font-normal text-ink-500 ml-1">レパートリー {myRepertoire.filter(p => p.status === "repertoire").length}件 / 練習中 {myRepertoire.filter(p => p.status === "practicing").length}件</span>}
           </h2>
           <button
@@ -287,16 +287,14 @@ export default function MyPage({ navigate }: MyPageProps) {
         </div>
       </div>
 
-      <div role="group" aria-label="投稿と保存済み" className="flex border-b border-ink-100 mb-4">
+      <div role="group" aria-label="投稿と保存済み" className="flex gap-3 mb-4">
         {([
           { key: 'posts', label: '投稿', Icon: Grid3X3 },
           { key: 'saved', label: '保存済み', Icon: Bookmark },
         ] as const).map(({ key, label, Icon }) => (
           <button key={key} type="button" title={label} aria-label={label}
             aria-pressed={filter === key} onClick={() => setFilter(key)}
-            className={`flex h-12 flex-1 items-center justify-center border-b-2 transition-colors ${
-              filter === key ? 'border-gold-500 text-gold-600' : 'border-transparent text-ink-400 hover:text-ink-900'
-            }`}>
+            className="community-filter flex-1">
             <Icon size={21} strokeWidth={1.7} aria-hidden="true" />
           </button>
         ))}

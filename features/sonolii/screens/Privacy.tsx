@@ -14,7 +14,7 @@ export default function Privacy({ navigate }: PrivacyProps) {
 
       <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">プライバシーポリシー</h1>
 
-      <div className="bg-white rounded-2xl border border-ink-100 p-6 space-y-5 text-sm leading-relaxed text-ink-700">
+      <div className="community-entry space-y-5 text-sm leading-relaxed text-ink-700">
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">1. 収集する情報</h2>
           <p>本サービスは、利用登録時に表示名、メールアドレス、楽器、地域等の情報を収集します。また、投稿された演奏音声、画像、コメント等のコンテンツ情報を保存します。</p>

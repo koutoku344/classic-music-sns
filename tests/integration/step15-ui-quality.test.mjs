@@ -132,7 +132,7 @@ test('STEP15 profile settings link belongs to profile card and only performances
  const mine=read('features/sonolii/screens/MyPage.tsx');
  const visitor=read('features/sonolii/screens/UserProfile.tsx');
  const tile=read('features/sonolii/components/ProfileTile.tsx');
- const card=mine.indexOf('bg-white rounded-2xl border border-ink-100 p-6 mb-5');
+ const card=mine.indexOf('community-entry mb-5 animate-slide-up');
  const settings=mine.indexOf('アカウント設定 <ChevronRight');
  assert.ok(card>=0 && settings>card && settings<mine.indexOf('<TrophyPanel'));
  assert.match(mine,/ProfileTile key=\{post.id\}/);
@@ -383,7 +383,7 @@ test('STEP15-I timestamp follows the live clock until playback ends', async () =
 test('STEP15-I feed and detail share inline submission, overlay and cover', () => {
   const media = read('features/sonolii/components/PostMediaView.tsx');
   assert.doesNotMatch(media, /音声を再読み込み|この位置にコメント/);
-  assert.match(media, /absolute bottom-2[\s\S]*audioRef=/);
+  assert.match(media, /absolute inset-x-0 bottom-0[\s\S]*audioRef=/);
   for (const path of ['PostMediaView','ProfileTile']) {
     assert.match(read('features/sonolii/components/' + path + '.tsx'), /<DefaultPostCover/);
   }
@@ -557,12 +557,15 @@ test('STEP15-P outline play icon and thin sliders retain native range controls',
   assert.match(css, /::-moz-range-thumb\s*\{[^}]*border-radius: 50%/);
 });
 
-test('STEP15-N overlay controls share the feed comment clock and leave other players native', () => {
+test('STEP15-R feed and detail use one overlay player with the comment clock', () => {
   const feed = read('features/sonolii/screens/Community.tsx');
   const media = read('features/sonolii/components/PostMediaView.tsx');
   const player = read('features/sonolii/components/CommunityAudio.tsx');
-  assert.match(feed, /<PostMediaView [^>]*community audioRef=\{audioRef\}[^]*commentTime\(audioRef.current/);
-  assert.match(media, /if \(community && audioRef\)[^]*<CommunityAudio [^>]*audioRef=\{audioRef\}[^]*<audio\s[^>]*controls/);
+  assert.match(feed, /<PostMediaView [^>]*audioRef=\{audioRef\}[^]*commentTime\(audioRef.current/);
+  assert.match(media, /<CommunityAudio [^>]*audioRef=\{audioRef \?\? localAudio\}/);
+  assert.doesNotMatch(media, /<audio\b/);
+  assert.match(read('features/sonolii/screens/PostDetail.tsx'), /<PostMediaView [^]*?audioRef=\{audioRef\}[^]*?seekToSeconds=\{seekSeconds\}/);
+  assert.match(media, /audio.currentTime = seekToSeconds/);
   assert.equal(player.split('<audio ').length - 1, 1);
   assert.match(player, /<audio ref=\{audioRef\}/);
   assert.match(player, /audioRef.current.currentTime = e.target.valueAsNumber/);
@@ -572,8 +575,8 @@ test('STEP15-N overlay controls share the feed comment clock and leave other pla
 test('STEP15-O community comments use a single underline and retain the send action', () => {
   const feed = read('features/sonolii/screens/Community.tsx');
   const composer = read('features/sonolii/components/CommentComposer.tsx');
-  assert.match(feed, /<CommentComposer community send=/);
-  assert.match(composer, /className=\{community\s*\? 'flex items-end gap-1 border-b [^']*'/);
+  assert.match(feed, /<CommentComposer send=/);
+  assert.match(composer, /className="flex items-end gap-1 border-b [^"]*"/);
   assert.match(composer, /<textarea[^]*<button type="submit"[^]*<Send /);
 });
 
@@ -632,4 +635,26 @@ test('STEP15-Q daily bars open a single record or expose all sessions and preser
   assert.match(chart, /disabled=\{!rows.length\}/);
   assert.match(chart, /if \(rows.length === 1\) openRecord\(rows\[0\].id\)/);
   assert.match(chart, /active.rows.map[^]*openRecord\(row.id\)/);
+});
+
+test('STEP15-R screen sections, detail views and search results use the shared double rule', () => {
+  for (const screen of ['PostDetail', 'PracticeDetail', 'RecruitmentDetail', 'Recording',
+    'CreatePost', 'CreatePractice', 'CreateRecruitment', 'MyPage', 'UserProfile', 'Search',
+    'Repertoire', 'Messages', 'Notifications', 'AccountSettings', 'Settings', 'MediaManager',
+    'Help', 'Terms', 'Privacy', 'Subscription', 'Landing']) {
+    assert.match(read('features/sonolii/screens/' + screen + '.tsx'), /community-entry/, screen);
+  }
+  assert.match(read('features/sonolii/components/PostSummary.tsx'), /community-entry/);
+  assert.match(read('features/sonolii/screens/Search.tsx'), /<RecruitmentCard[^>]*\bcommunity\s/);
+});
+
+test('STEP15-R switching views exposes selection and audio previews share controls', () => {
+  for (const screen of ['Search', 'MyPage', 'UserProfile', 'MediaManager', 'Auth']) {
+    assert.match(read('features/sonolii/screens/' + screen + '.tsx'), /aria-pressed=[^]{1,160}community-filter/, screen);
+  }
+  for (const path of ['screens/Recording', 'screens/PracticeDetail', 'screens/MediaManager', 'components/PracticeAudioPicker']) {
+    const source = read('features/sonolii/' + path + '.tsx');
+    assert.match(source, /<AudioPreview key=/);
+    assert.doesNotMatch(source, /<audio controls/);
+  }
 });

@@ -70,16 +70,16 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
    {cursor&&<button disabled={busy} className="block mx-auto text-sm text-teal-700" onClick={()=>void loadOlder()}>以前のメッセージを表示</button>}
    {!loading&&!error&&messages.length===0&&<p className="text-center py-8 text-sm text-ink-400">まだメッセージはありません。</p>}
    {messages.map(m=><div key={m.id} className={'flex '+(m.sender_id===myId?'justify-end':'justify-start')}>
-    <div className={'max-w-[78%] rounded-2xl px-4 py-2.5 '+(m.sender_id===myId?'bg-teal-600 text-white':'bg-white border border-ink-100 text-ink-800')}>
+    <div className={'max-w-[78%] px-4 py-2.5 break-words '+(m.sender_id===myId?'border-r-2 border-gold-500 bg-gold-50 text-ink-900':'border-l-2 border-teal-400 bg-teal-50 text-ink-800')}>
      <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>
      <time className="block text-xs opacity-70 mt-1">{new Date(m.created_at).toLocaleString('ja-JP',{dateStyle:'short',timeStyle:'short'})}</time>
     </div>
    </div>)}
   </div>}
-  <form onSubmit={e=>void send(e)} className="flex gap-2 border-t border-ink-100 pt-3">
+  <form onSubmit={e=>void send(e)} className="flex gap-2 border-b border-ink-300 focus-within:border-teal-600 pt-3">
    <input aria-label="メッセージ本文" maxLength={2000} value={draft} onChange={e=>setDraft(e.target.value)}
-    placeholder="メッセージを入力..." className="flex-1 min-w-0 border border-ink-200 rounded-xl p-3 text-sm bg-white"/>
-   <button type="submit" disabled={loading||busy||!draft.trim()} aria-label="送信" className="px-4 py-3 rounded-xl bg-teal-600 text-white disabled:opacity-50"><Send size={18}/></button>
+    placeholder="メッセージを入力..." className="flex-1 min-w-0 bg-transparent py-3 text-sm"/>
+   <button type="submit" disabled={loading||busy||!draft.trim()} aria-label="送信" className="p-3 text-teal-700 disabled:opacity-50"><Send size={18}/></button>
   </form>
  </div>;
 }

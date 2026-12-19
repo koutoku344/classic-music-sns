@@ -100,7 +100,7 @@ export default function PostImagePicker({
         <span className="text-xs text-ink-400">{value.length}/5枚</span>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <label className={`border-2 border-dashed border-ink-200 rounded-xl p-4 text-center text-sm cursor-pointer hover:border-teal-400 ${disabled || uploading || value.length >= 5 ? 'opacity-40 pointer-events-none' : ''}`}>
+        <label className={`border-b border-dashed border-ink-300 py-4 text-center text-sm cursor-pointer hover:border-teal-400 ${disabled || uploading || value.length >= 5 ? 'opacity-40 pointer-events-none' : ''}`}>
           <ImagePlus size={21} className="mx-auto mb-1 text-ink-500" />
           画像をアップロード
           <input type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif" multiple className="hidden"
@@ -108,7 +108,7 @@ export default function PostImagePicker({
             onChange={e => { void addFiles(e.target.files); e.target.value = ''; }} />
         </label>
         <button type="button" disabled={disabled || uploading} onClick={() => void loadPast()}
-          className="border-2 border-dashed border-ink-200 rounded-xl p-4 text-center text-sm hover:border-teal-400 disabled:opacity-40">
+          className="border-b border-dashed border-ink-300 py-4 text-center text-sm hover:border-teal-400 disabled:opacity-40">
           <Library size={21} className="mx-auto mb-1 text-ink-500" />保存済み画像
         </button>
       </div>
@@ -129,7 +129,7 @@ export default function PostImagePicker({
         </div>
       )}
       {showPast && (
-        <div className="border border-ink-200 rounded-xl p-3 space-y-2 max-h-60 overflow-y-auto">
+        <div className="border-y border-ink-200 py-3 space-y-2 max-h-60 overflow-y-auto">
           <div className="flex justify-between">
             <p className="text-xs font-medium text-ink-700">保存済み画像</p>
             <button type="button" onClick={() => setShowPast(false)} aria-label="閉じる"><X size={16}/></button>

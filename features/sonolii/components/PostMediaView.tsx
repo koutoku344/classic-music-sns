@@ -11,24 +11,23 @@ type Props = {
   media: PostMedia[];
   getToken: TokenGetter;
   compact?: boolean;
-  community?: boolean;
   audioRef?: RefObject<HTMLAudioElement | null>;
   seekToSeconds?: number | null;
   seekVersion?: number;
 };
 
 function MediaItem({
-  postId, item, getToken, compact, community, audioRef, seekToSeconds, seekVersion,
+  postId, item, getToken, compact, audioRef, seekToSeconds, seekVersion,
 }: {
   postId: string;
   item: PostMedia;
   getToken: TokenGetter;
   compact: boolean;
-  community?: boolean;
   audioRef?: RefObject<HTMLAudioElement | null>;
   seekToSeconds?: number | null;
   seekVersion?: number;
 }) {
+  const localAudio = useRef<HTMLAudioElement>(null);
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -63,24 +62,8 @@ function MediaItem({
   }
 
   if (item.media_type === 'audio') {
-    if (community && audioRef) {
-      return <CommunityAudio key={url} src={url} audioRef={audioRef} durationSeconds={item.duration_seconds}
-        onError={() => setError('音声の再生に失敗しました。')} />;
-    }
-    return (
-      <div className="space-y-1">
-        <audio
-          ref={audioRef}
-          aria-label="演奏を再生"
-          controls
-          controlsList="nodownload"
-          preload="metadata"
-          src={url}
-          className="w-full opacity-[0.85] focus-visible:opacity-100"
-          onError={() => setError('音声の再生に失敗しました。')}
-        />
-      </div>
-    );
+    return <CommunityAudio key={url} src={url} audioRef={audioRef ?? localAudio}
+      durationSeconds={item.duration_seconds} onError={() => setError('音声の再生に失敗しました。')} />;
   }
 
   return (
@@ -94,7 +77,7 @@ function MediaItem({
 }
 
 export default function PostMediaView({
-  postId, media, getToken, compact = false, community = false,
+  postId, media, getToken, compact = false,
   audioRef, seekToSeconds, seekVersion,
 }: Props) {
   const audio = media.find(m => m.media_type === 'audio');
@@ -134,9 +117,9 @@ export default function PostMediaView({
         </>}
       </div>}
       {audio && (
-        <div className={community ? 'absolute inset-x-0 bottom-0' : 'absolute bottom-2 inset-x-2 sm:inset-x-4'}>
+        <div className="absolute inset-x-0 bottom-0">
           <MediaItem key={audio.id} postId={postId} item={audio} getToken={getToken} compact={compact}
-            community={community} audioRef={audioRef} seekToSeconds={seekToSeconds} seekVersion={seekVersion} />
+            audioRef={audioRef} seekToSeconds={seekToSeconds} seekVersion={seekVersion} />
         </div>
       )}
     </div>

@@ -85,13 +85,13 @@ export default function Messages({navigate}:{navigate:(s:ScreenName,params?:Reco
   {pulling && <span role="status" className="fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-full border border-ink-200 bg-white px-4 py-2 text-sm text-gold-600 shadow-lg pointer-events-none">離して更新</span>}
   <h1 className="font-serif text-2xl font-bold text-ink-900">メッセージ</h1>
   <input aria-label="会話を検索" placeholder="名前で会話を検索" value={search} onChange={e=>setSearch(e.target.value)}
-   className="w-full px-4 py-3 border border-ink-200 rounded-xl bg-white text-sm"/>
+   className="w-full py-3 line-field text-sm"/>
   {loading&&<p className="text-sm text-ink-500">読み込み中…</p>}
   {!isSignedIn&&!loading&&<p>ログインすると会話を確認できます。</p>}
   {error && <LoadError message={error} retry={() => setRetry(n => n + 1)} />}
   {!loading&&isSignedIn&&!error&&visible.length===0&&<div className="text-center py-16 text-ink-400"><Mail className="mx-auto mb-3"/><p>{search.trim() ? "一致する会話がありません。" : "会話はまだありません。相手のプロフィールからメッセージを始められます。"}</p></div>}
   <div className="space-y-2">
-   {visible.map(r=><button key={r.id} onClick={()=>navigate('conversation',{id:r.id})} className="w-full text-left border border-ink-100 bg-white rounded-xl p-4">
+   {visible.map(r=><button key={r.id} onClick={()=>navigate('conversation',{id:r.id})} className="w-full text-left community-entry py-2 hover:border-gold-500">
     <div className="flex justify-between items-center">
      <span className="inline-flex items-center gap-2 font-semibold text-sm"><ProfileImage userId={r.partner_id} size={36} />{r.partner_name}</span>
      {!!r.unread_count&&<span className="text-xs text-teal-700 font-bold">未読 {r.unread_count}</span>}

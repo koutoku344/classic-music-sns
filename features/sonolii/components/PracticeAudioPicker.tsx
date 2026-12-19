@@ -1,3 +1,4 @@
+import { AudioPreview } from './CommunityAudio';
 import { useId, useEffect, useRef, useState } from 'react';
 import { ChevronDown, Mic, Upload, Library, StopCircle, RotateCcw, X } from 'lucide-react';
 import { audioReadUrl, listPastAudio, uploadAudio } from '../lib/mediaApi';
@@ -239,7 +240,7 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
   }
 
   return (
-    <section className="border border-ink-200 rounded-xl p-4 space-y-3">
+    <section className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-ink-800">音声（任意・最大1件）</h2>
         {value && (
@@ -251,7 +252,7 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
       <p className="text-xs text-ink-500">音声は非公開で保存されます。{contextLabel}から外しても音声自体は残ります。</p>
       <button type="button" aria-expanded={expanded} aria-controls={expanded ? panelId : undefined}
         disabled={disabled || busy} onClick={() => onExpandedChange(!expanded)}
-        className="flex w-full items-center gap-2 rounded-xl border border-ink-200 bg-white p-3 text-sm text-ink-700 hover:border-teal-400">
+        className="flex w-full items-center gap-2 line-field p-3 text-sm text-ink-700 hover:border-teal-400">
         <Mic size={17} className="text-teal-600" />
         <span className="flex-1 text-left">{value ? '音声を変更' : '音声を選択'}</span>
         <ChevronDown size={16} className={expanded ? 'rotate-180' : ''} />
@@ -279,7 +280,7 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
                       録音時間 {Math.floor(recordedSeconds / 60)}:{String(recordedSeconds % 60).padStart(2, '0')}
                       {' ・ '}{(recorded.size / 1_000_000).toFixed(1)}MB
                     </p>
-                    {recordPreview && <audio controls controlsList="nodownload" preload="metadata" src={recordPreview} className="w-full" />}
+                    {recordPreview && <AudioPreview key={recordPreview} src={recordPreview} />}
                     <p className="text-xs text-ink-500">WebM形式では、Chromeの標準プレイヤーが再生時間を0:00と表示する場合があります。上記の録音時間が実測値です。</p>
                     <div className="flex flex-wrap gap-2">
                       <button type="button" disabled={uploading || disabled}
@@ -335,7 +336,7 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {value && <div className="space-y-2">
         <p className="text-xs text-teal-700">音声を選択中（{contextLabel}の保存で紐づけ確定）</p>
-        {preview && <audio controls controlsList="nodownload" src={preview} className="w-full" />}
+        {preview && <AudioPreview key={preview} src={preview} />}
       </div>}
     </section>
   );

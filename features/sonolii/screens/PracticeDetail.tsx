@@ -1,3 +1,4 @@
+import { AudioPreview } from '../components/CommunityAudio';
 import { userMessage } from '../lib/userMessage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -85,14 +86,14 @@ export default function PracticeDetail({ recordId, navigate }: Props) {
       {error && <p role="alert" className="text-red-600 text-sm mb-3">{error}</p>}
       {!loading && !record && !error && <p className="text-ink-500">練習記録がありません。</p>}
       {record && (
-        <div className="bg-white rounded-2xl border border-ink-100 p-6">
-          <div className="flex items-center justify-between gap-3 mb-5">
+        <div className="community-entry">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <h1 className="font-serif text-2xl font-bold text-ink-900">{record.practice_date}</h1>
             <span className="flex items-center gap-1 text-teal-700 font-medium">
               <Clock size={16} /> {record.duration_minutes} 分
             </span>
           </div>
-          <div className="bg-ink-50 rounded-xl p-4">
+          <div className="border-y border-ink-100 py-4">
             <p className="font-medium text-ink-900 flex gap-2 items-center">
               <Music2 size={18} className="text-teal-600" />
               <span><span
@@ -104,7 +105,7 @@ export default function PracticeDetail({ recordId, navigate }: Props) {
             <div className="mt-5 space-y-2">
               <h2 className="text-sm font-medium text-ink-800">録音・音声</h2>
               {audioError && <p role="alert" className="text-sm text-red-600">{audioError}</p>}
-              {audioUrl ? <audio controls className="w-full" src={audioUrl} /> :
+              {audioUrl ? <AudioPreview key={audioUrl} src={audioUrl} /> :
                 !audioError && <p className="text-xs text-ink-500">音声を読み込み中…</p>}
               <p className="text-xs text-ink-500">録音は練習記録を削除してもメディアとして保存されます。</p>
             </div>

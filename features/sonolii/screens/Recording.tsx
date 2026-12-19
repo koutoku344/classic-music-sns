@@ -1,3 +1,4 @@
+import { AudioPreview } from '../components/CommunityAudio';
 import { userMessage } from '../lib/userMessage';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -193,13 +194,13 @@ export default function Recording({ navigate }: RecordingProps) {
 
       <h1 className="sr-only">録音</h1>
 
-      {!savedId && <div className="bg-white rounded-2xl border border-ink-100 p-6 sm:p-8 animate-slide-up">
+      {!savedId && <div className="community-entry animate-slide-up">
         {error && <p role="alert" className="text-sm text-red-600 mb-5">{error}</p>}
         {phase === 'idle' && (
           <div className="text-center py-8">
             <button type="button" onClick={() => void startRecording()}
               disabled={!isLoaded || !isSignedIn || saving}
-              className="border-2 border-dashed border-burgundy-300 bg-burgundy-50/30 rounded-2xl p-10 text-center hover:border-burgundy-400 hover:bg-burgundy-50/50 transition-colors w-full max-w-sm disabled:opacity-40">
+              className="border-y border-burgundy-300 py-10 text-center hover:border-burgundy-400 hover:bg-burgundy-50/50 transition-colors w-full max-w-sm disabled:opacity-40">
               <Mic size={40} className="mx-auto text-burgundy-500 mb-3" />
               <p className="text-base text-ink-800 font-medium">今から録音する</p>
               <p className="text-xs text-ink-400 mt-1">マイクに向かって演奏（最大30分）</p>
@@ -218,7 +219,7 @@ export default function Recording({ navigate }: RecordingProps) {
             </p>
             <button type="button" onClick={stopRecording}
               className="inline-flex items-center gap-2 px-6 py-3 bg-burgundy-500 text-white rounded-xl text-sm font-medium hover:bg-burgundy-600 transition-colors shadow-sm">
-              <span className="w-3.5 h-3.5 bg-white rounded-sm" /> 停止
+              <span className="w-3.5 h-3.5 bg-ink-900 rounded-sm" /> 停止
             </button>
           </div>
         )}
@@ -231,7 +232,7 @@ export default function Recording({ navigate }: RecordingProps) {
                 {audioFile && ` ・ ${(audioFile.size / 1_000_000).toFixed(1)}MB`}
               </p>
             </div>
-            {previewUrl && <audio controls preload="metadata" src={previewUrl} className="w-full" />}
+            {previewUrl && <AudioPreview key={previewUrl} src={previewUrl} />}
             <p className="text-xs text-ink-400">
               WebMでは標準プレイヤーの時間が0:00になることがあります。上の録音時間が実測値です。
             </p>
@@ -255,7 +256,7 @@ export default function Recording({ navigate }: RecordingProps) {
       </div>}
 
       {savedId && (
-        <div role="status" className="mt-5 bg-white rounded-2xl border border-ink-100 p-6 space-y-4">
+        <div role="status" className="mt-5 community-entry space-y-4">
           <h2 className="font-serif font-bold text-ink-900 text-lg">録音を保存しました</h2>
           <p className="text-sm text-ink-500">
             音声は非公開でR2に保存されています。練習記録を作る場合はこの音声が自動選択されます。

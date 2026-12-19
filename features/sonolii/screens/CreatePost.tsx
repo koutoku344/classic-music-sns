@@ -171,14 +171,14 @@ export default function CreatePost({ navigate, editId }: Props) {
       {(panel !== "main" || editId) && <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">{heading}</h1>}
 
       {createdId ? (
-        <div className="bg-white rounded-2xl border border-ink-100 p-6 space-y-3">
+        <div className="community-entry space-y-3">
           <CheckCircle size={28} className="text-teal-600"/>
           <p className="font-bold">投稿を保存しました</p>
           <button onClick={() => navigate('postDetail', { id: createdId })}
             className="px-4 py-2 bg-teal-600 text-white rounded-lg">投稿を見る</button>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-ink-100 p-5 sm:p-6 space-y-5">
+        <div className="community-entry space-y-5">
           {loading && <p className="text-sm text-ink-500">読み込み中…</p>}
           {error && panel !== 'main' && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
@@ -190,7 +190,7 @@ export default function CreatePost({ navigate, editId }: Props) {
                 <textarea id="post-body" rows={5} value={body} maxLength={2000}
                   onChange={e => setBody(e.target.value)}
                   placeholder="いま何を演奏していますか？感想や聴いてほしいことを入力..."
-                  className="w-full px-4 py-3 bg-ink-50 border border-ink-200 rounded-xl text-sm resize-none"/>
+                  className="w-full px-4 py-3 line-field text-sm resize-none"/>
                 <p className="text-xs text-ink-400 text-right">{body.length}/2000文字</p>
               </div>
               <div className="flex items-center gap-3 py-2 border-y border-ink-100">

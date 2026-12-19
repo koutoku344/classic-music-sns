@@ -22,7 +22,7 @@ export default function Header({ current, navigate, unreadNotifications, unreadM
   const [menuOpen, setMenuOpen] = useState(false);
 
   const isActive = (s: ScreenName) => {
-    if (s === 'community') return ['community', 'posts', 'postDetail', 'createPost', 'recruitmentDetail', 'createRecruitment'].includes(current);
+    if (s === 'community') return ['community', 'posts', 'postDetail', 'createPost', 'editPost', 'recruitmentDetail', 'createRecruitment'].includes(current);
     if (s === 'practice') return ['practice', 'practiceDetail', 'createPractice'].includes(current);
     if (s === 'recording') return ['recording'].includes(current);
     if (s === 'search') return ['search'].includes(current);
@@ -38,7 +38,7 @@ export default function Header({ current, navigate, unreadNotifications, unreadM
             <div className="w-9 h-9 rounded-lg bg-ink-50 border border-gold-300/50 flex items-center justify-center">
               <Music2 size={20} className="text-gold-600" />
             </div>
-            <span className="font-serif text-2xl font-medium text-ink-900 hidden sm:block">Sonolii</span>
+            <span className="font-serif text-2xl font-medium text-ink-900 hidden sm:block md:hidden lg:block">Sonolii</span>
           </button>
 
           <nav className="hidden md:flex items-center gap-1">
@@ -46,8 +46,9 @@ export default function Header({ current, navigate, unreadNotifications, unreadM
               <button
                 key={screen}
                 onClick={() => navigate(screen)}
-                className={`relative flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  isActive(screen) ? 'bg-teal-50 text-teal-700' : 'text-ink-600 hover:bg-ink-50'
+                aria-current={isActive(screen) ? 'page' : undefined}
+                className={`relative flex items-center gap-1 lg:gap-2 px-2 lg:px-4 py-2 border-b-2 text-sm font-medium transition-colors ${
+                  isActive(screen) ? 'border-gold-500 text-gold-700' : 'border-transparent text-ink-600 hover:text-ink-900'
                 }`}
               >
                 <Icon size={18} />
@@ -62,8 +63,8 @@ export default function Header({ current, navigate, unreadNotifications, unreadM
           <div className="flex items-center gap-1">
             <button
               onClick={() => navigate('notifications')}
-              className={`relative w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${
-                current === 'notifications' ? 'bg-teal-50 text-teal-700' : 'text-ink-600 hover:bg-ink-50'
+              className={`relative w-10 h-10 flex items-center justify-center transition-colors ${
+                current === 'notifications' ? 'border-b-2 border-gold-500 text-gold-700' : 'text-ink-600 hover:text-ink-900'
               }`}
             >
               <Bell size={20} />
@@ -73,16 +74,16 @@ export default function Header({ current, navigate, unreadNotifications, unreadM
             </button>
             <button
               onClick={() => navigate('myPage')}
-              className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${
-                ['myPage', 'repertoire', 'performanceHistory', 'subscription', 'settings'].includes(current) ? 'bg-teal-50 text-teal-700' : 'text-ink-600 hover:bg-ink-50'
+              className={`w-10 h-10 flex items-center justify-center transition-colors ${
+                ['myPage', 'repertoire', 'addRepertoire', 'performanceHistory', 'subscription'].includes(current) ? 'border-b-2 border-gold-500 text-gold-700' : 'text-ink-600 hover:text-ink-900'
               }`}
             >
               <User size={20} />
             </button>
             <button
               onClick={() => navigate('settings')}
-              className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${
-                current === 'settings' ? 'bg-teal-50 text-teal-700' : 'text-ink-600 hover:bg-ink-50'
+              className={`w-10 h-10 flex items-center justify-center transition-colors ${
+                ['settings', 'accountSettings', 'mediaManager', 'help', 'terms', 'privacy'].includes(current) ? 'border-b-2 border-gold-500 text-gold-700' : 'text-ink-600 hover:text-ink-900'
               }`}
             >
               <Settings size={20} />

@@ -206,7 +206,7 @@ export default function UserProfile({
       {loading && <p role="status">読み込み中…</p>}
       {error && <p role="alert" className="text-red-600">{error}</p>}
       {!loading && !error && profile && (
-        <div className="bg-white rounded-2xl border border-ink-100 p-6 animate-slide-up">
+        <div className="community-entry animate-slide-up">
           <div className="flex items-center gap-4 mb-4">
             <ProfileImage userId={profile.restricted ? null : profile.user_id} size={80} />
             <div className="min-w-0">
@@ -235,15 +235,15 @@ export default function UserProfile({
         </div>
       )}
       {!loading&&!error&&profile&&!profile.restricted&&<>
-        <div className="flex gap-1 mt-5 mb-4 bg-white rounded-xl border border-ink-100 p-1">
+        <div className="flex gap-1 mt-5 mb-4 community-filters items-center">
           {([{id:'all',label:'全て'},{id:'posts',label:'投稿'}] as const).map(item=>
             <button key={item.id} onClick={()=>setProfileTab(item.id)}
-              className={`flex-1 py-2 rounded-lg text-sm ${profileTab===item.id?'bg-teal-600 text-white':'text-ink-600'}`}>{item.label}</button>)}
+              aria-pressed={profileTab===item.id} className="community-filter flex-1">{item.label}</button>)}
         </div>
         {profileTab==='posts'&&<div className="flex gap-2 mb-4">
           {([{id:'all',label:'全て'},{id:'performances',label:'演奏'},{id:'recruitments',label:'募集'}] as const).map(item=>
             <button key={item.id} onClick={()=>setContentKind(item.id)}
-              className={`px-4 py-2 rounded-full text-sm ${contentKind===item.id?'bg-ink-900 text-white':'bg-white border border-ink-200'}`}>{item.label}</button>)}
+              aria-pressed={contentKind===item.id} className="community-filter px-3">{item.label}</button>)}
         </div>}
         {(profileTab==='all'||contentKind!=='recruitments')&&<>
           <div className="space-y-3">

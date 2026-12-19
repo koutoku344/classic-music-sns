@@ -16,8 +16,8 @@ export default function Landing({ navigate }: LandingProps) {
       <div className="relative max-w-6xl mx-auto px-6 py-16 sm:py-24">
         <nav className="flex items-center justify-between mb-20">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-lg bg-teal-600 flex items-center justify-center">
-              <Music2 size={20} className="text-white" />
+            <div className="w-9 h-9 rounded-lg bg-ink-50 border border-gold-300/50 flex items-center justify-center">
+              <Music2 size={20} className="text-gold-600" />
             </div>
             <span className="font-serif text-xl font-semibold">Sonolii</span>
           </div>
@@ -59,7 +59,7 @@ export default function Landing({ navigate }: LandingProps) {
             { icon: MessageSquare, title: '演奏投稿', desc: '録音を投稿して、タイムスタンプ付きフィードバック' },
             { icon: Users, title: 'アンサンブル募集', desc: '楽器・地域・レベルで仲間を探せる掲示板' },
           ].map(({ icon: Icon, title, desc }) => (
-            <div key={title} className="bg-white/5 backdrop-blur rounded-2xl p-6 border border-white/10 hover:bg-white/10 transition-colors">
+            <div key={title} className="community-entry">
               <Icon className="text-teal-300 mb-3" size={24} />
               <h3 className="font-serif text-lg font-semibold mb-2">{title}</h3>
               <p className="text-sm text-ink-300 leading-relaxed">{desc}</p>
