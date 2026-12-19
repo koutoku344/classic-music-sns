@@ -587,24 +587,41 @@ test('STEP15-O likes start with viewer state and toggle without navigating away'
   assert.match(feed, /liked_by_me: status.likedByMe, like_count: status.likeCount/);
 });
 
-test('STEP15-Q recent chart covers four consecutive weeks with one total per day', async () => {
+test('STEP15-Q calendar month totals exclude adjacent months and end weeks on Sunday', async () => {
   const { practiceWeeks, shortTime } = await import('../../features/sonolii/lib/practiceWeeks.ts');
   const rows = [
     { id: 'old', practice_date: '2025-12-31', duration_minutes: 90 },
     { id: 'first', practice_date: '2026-01-01', duration_minutes: 20 },
     { id: 'a', practice_date: '2026-01-28', duration_minutes: 25 },
     { id: 'b', practice_date: '2026-01-28', duration_minutes: 45 },
-    { id: 'future', practice_date: '2026-01-29', duration_minutes: 30 },
+    { id: 'future', practice_date: '2026-02-01', duration_minutes: 30 },
   ];
   const weeks = practiceWeeks(rows, '2026-01-28');
-  assert.deepEqual(weeks.map(w => w.length), [7,7,7,7]);
-  assert.deepEqual(weeks.map(w => w[0].date), ['2026-01-01','2026-01-08','2026-01-15','2026-01-22']);
+  assert.deepEqual(weeks.map(w => w.length), [4,7,7,7,6]);
+  assert.deepEqual(weeks.map(w => w[0].date), ['2026-01-01','2026-01-05','2026-01-12','2026-01-19','2026-01-26']);
   assert.equal(weeks[0][1].minutes, 0);
-  assert.equal(weeks[3][6].minutes, 70);
+  assert.equal(weeks[4][2].minutes, 70);
   assert.deepEqual(weeks.flat().flatMap(d => d.rows.map(r => r.id)), ['first','a','b']);
   assert.deepEqual([0,45,60,70].map(shortTime), ['0m','45m','1h','1h10m']);
-  assert.equal(practiceWeeks([], '2024-03-01')[3][5].date, '2024-02-29');
-  assert.equal(practiceWeeks([], '2026-01-01')[0][0].date, '2025-12-05');
+  assert.equal(weeks.at(-1).at(-1).date, '2026-01-31');
+  assert.equal(practiceWeeks([], '2024-02-01').flat().at(-1).date, '2024-02-29');
+});
+
+test('Calendar weeks cover 4 to 6 rows including months beginning on Sunday', async () => {
+  const { practiceWeeks } = await import('../../features/sonolii/lib/practiceWeeks.ts');
+  assert.deepEqual(practiceWeeks([], '2021-02-14').map(w => w.length), [7,7,7,7]);
+  assert.deepEqual(practiceWeeks([], '2026-03-15').map(w => w.length), [1,7,7,7,7,2]);
+  for (let year = 2024; year <= 2030; year++) {
+    for (let m = 1; m <= 12; m++) {
+      const prefix = year + '-' + String(m).padStart(2, '0') + '-';
+      const weeks = practiceWeeks([], prefix + '15');
+      const length = new Date(Date.UTC(year, m, 0)).getUTCDate();
+      assert.deepEqual(weeks.flat().map(d => d.date),
+        Array.from({ length }, (_, i) => prefix + String(i + 1).padStart(2, '0')));
+      for (const week of weeks.slice(0, -1)) assert.equal(new Date(week.at(-1).date).getUTCDay(), 0);
+      for (const week of weeks.slice(1)) assert.equal(week[0].weekday, 0);
+    }
+  }
 });
 
 test('STEP15-Q daily bars open a single record or expose all sessions and preserve history', () => {

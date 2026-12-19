@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { PracticeRow } from '../lib/practiceApi';
-import { practiceWeeks, shortTime } from '../lib/practiceWeeks';
+import { type practiceWeeks, shortTime } from '../lib/practiceWeeks';
 
 type Props = {
-  records: PracticeRow[];
+  weeks: ReturnType<typeof practiceWeeks>;
+  currentWeek: number;
   today: string;
   openRecord: (id: string) => void;
 };
@@ -13,9 +13,8 @@ function shortDate(date: string) {
   return Number(date.slice(5, 7)) + '/' + Number(date.slice(8));
 }
 
-export default function PracticeWeeks({ records, today, openRecord }: Props) {
-  const weeks = useMemo(() => practiceWeeks(records, today), [records, today]);
-  const [index, setIndex] = useState(weeks.length - 1);
+export default function PracticeWeeks({ weeks, currentWeek, today, openRecord }: Props) {
+  const [index, setIndex] = useState(currentWeek);
   const [selected, setSelected] = useState('');
   const days = weeks[index];
   const active = days.find(day => day.date === selected);
@@ -28,9 +27,9 @@ export default function PracticeWeeks({ records, today, openRecord }: Props) {
   }
 
   return (
-    <section className="community-entry" aria-label="直近4週間の日別練習時間">
+    <section className="community-entry" aria-label="今月の日別練習時間">
       <div className="flex flex-wrap items-center justify-between gap-x-2">
-        <h2 className="text-sm font-semibold">直近4週間</h2>
+        <h2 className="text-sm font-semibold">{Number(today.slice(5, 7))}月の練習時間</h2>
         <div className="flex items-center text-sm">
           <button type="button" aria-label="前の週" disabled={index === 0}
             className="p-3 disabled:opacity-30" onClick={() => changeWeek(index - 1)}>
@@ -47,8 +46,8 @@ export default function PracticeWeeks({ records, today, openRecord }: Props) {
         第{index + 1}週　{shortDate(days[0].date)} 〜 {shortDate(days[days.length - 1].date)}　合計 {total}分
       </p>
       <div className="grid grid-cols-7 tabular-nums text-[10px] sm:text-xs">
-        {days.map(({ date, minutes, rows }) => (
-          <button key={date} type="button" disabled={!rows.length}
+        {days.map(({ date, minutes, rows, weekday }) => (
+          <button key={date} style={{ gridColumnStart: weekday + 1 }} type="button" disabled={!rows.length}
             aria-label={`${date}、${minutes}分、${rows.length}件`}
             aria-expanded={rows.length > 1 ? selected === date : undefined}
             onClick={() => {
@@ -61,7 +60,9 @@ export default function PracticeWeeks({ records, today, openRecord }: Props) {
               <span className={`w-1/2 max-w-9 group-hover:bg-gold-500 ${selected === date ? 'bg-gold-500' : 'bg-teal-400'}`}
                 style={{ height: minutes ? Math.max(3, 128 * minutes / peak) : 0 }} />
             </span>
-            <span className={`block pt-2 ${date === today ? 'text-gold-700' : 'text-ink-500'}`}>{shortDate(date)}</span>
+            <span className={`block pt-2 ${date === today ? 'text-gold-700' : 'text-ink-500'}`}>{shortDate(date)}
+              <span className="block mt-1">{'月火水木金土日'[weekday]}</span>
+            </span>
           </button>
         ))}
       </div>

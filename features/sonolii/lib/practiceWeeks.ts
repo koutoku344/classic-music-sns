@@ -8,14 +8,19 @@ export function practiceWeeks(records: PracticeRow[], today: string) {
     rows.push(record);
     byDate.set(record.practice_date, rows);
   }
-  const end = Date.parse(today);
-  return Array.from({ length: 4 }, (_, week) =>
-    Array.from({ length: 7 }, (_, day) => {
-      const date = new Date(end - (27 - week * 7 - day) * 86400000).toISOString().slice(0, 10);
-      const rows = byDate.get(date) ?? [];
-      const minutes = rows.reduce((total, row) => total + row.duration_minutes, 0);
-      return { date, rows, minutes };
-    }),
+  const month = today.slice(0, 7);
+  const first = new Date(month + '-01T00:00:00Z');
+  const offset = (first.getUTCDay() + 6) % 7;
+  const count = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const days = Array.from({ length: count }, (_, index) => {
+    const date = month + '-' + String(index + 1).padStart(2, '0');
+    const rows = byDate.get(date) ?? [];
+    const minutes = rows.reduce((total, row) => total + row.duration_minutes, 0);
+    return { date, rows, minutes, weekday: (offset + index) % 7 };
+  });
+  // Monday is column zero. Partial weeks never pull in an adjacent month.
+  return Array.from({ length: Math.ceil((offset + count) / 7) }, (_, index) =>
+    days.slice(Math.max(0, index * 7 - offset), (index + 1) * 7 - offset),
   );
 }
 

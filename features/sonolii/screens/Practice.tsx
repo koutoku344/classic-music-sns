@@ -1,3 +1,4 @@
+import { practiceWeeks } from '../lib/practiceWeeks';
 import PracticeWeeks from '../components/PracticeWeeks';
 import { userMessage } from '../lib/userMessage';
 import { useEffect, useMemo, useState } from 'react';
@@ -17,15 +18,6 @@ const ymd = (date: Date) =>
     String(date.getMonth() + 1).padStart(2, '0'),
     String(date.getDate()).padStart(2, '0'),
   ].join('-');
-function bounds(period: Period, date: Date) {
-  const a = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const b = new Date(a);
-  if (period === 'week') a.setDate(a.getDate() - ((a.getDay() + 6) % 7));
-  if (period === 'month') a.setDate(1);
-  if (period === 'week') b.setFullYear(a.getFullYear(), a.getMonth(), a.getDate() + 6);
-  if (period === 'month') b.setMonth(b.getMonth() + 1, 0);
-  return [ymd(a), ymd(b)];
-}
 function monthBounds(year: number, month: number): [string, string] {
   return [ymd(new Date(year, month - 1, 1)), ymd(new Date(year, month, 0))];
 }
@@ -74,14 +66,11 @@ export default function Practice({ navigate }: Props) {
 
   const now = todayLocal();
   const today = new Date(Number(now.slice(0, 4)), Number(now.slice(5, 7)) - 1, Number(now.slice(8, 10)));
-  const periodRange = bounds(period, today);
-  const actualMinutes = records
-    .filter(
-      (record) =>
-        record.practice_date >= periodRange[0] &&
-        record.practice_date <= periodRange[1],
-    )
-    .reduce((sum, record) => sum + record.duration_minutes, 0);
+  const weeks = useMemo(() => practiceWeeks(records, now), [records, now]);
+  const currentWeek = weeks.findIndex(days => days.some(day => day.date === now));
+  const periodDays = period === 'month' ? weeks.flat() : weeks[currentWeek];
+  const actualMinutes = periodDays.reduce((total, day) =>
+    period === 'today' && day.date !== now ? total : total + day.minutes, 0);
   const currentMonth = history ? month : { year: today.getFullYear(), month: today.getMonth() + 1 };
   const monthRange = monthBounds(currentMonth.year, currentMonth.month);
   const monthRecords = records.filter(r => r.practice_date >= monthRange[0] && r.practice_date <= monthRange[1]);
@@ -175,7 +164,7 @@ export default function Practice({ navigate }: Props) {
       {!isSignedIn && isLoaded && <p>練習記録を見るにはログインしてください。</p>}
       {!loading && !error && isSignedIn && records.length === 0 && !history && view === 'piece' && <p className="text-sm text-ink-500">練習記録はまだありません。</p>}
       {!loading && !error && isSignedIn && view === 'date' && !history && (
-        <PracticeWeeks records={records} today={now}
+        <PracticeWeeks key={now} weeks={weeks} currentWeek={currentWeek} today={now}
           openRecord={id => navigate('practiceDetail', { id })} />
       )}
       {!loading && !error && isSignedIn && view === 'date' && history && (
