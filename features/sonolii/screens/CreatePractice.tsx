@@ -1,3 +1,4 @@
+import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -142,7 +143,7 @@ export default function CreatePractice({ navigate, editId }: Props) {
           }),
         });
       const data = await res.json() as { practice: PracticeRow };
-      navigate('practiceDetail', { id: data.practice.id });
+      navigate('practiceDetail', { id: data.practice.id, intent: 'complete' });
     } catch (e) {
       setError(userMessage(e, '保存できませんでした。'));
     } finally {
@@ -152,7 +153,7 @@ export default function CreatePractice({ navigate, editId }: Props) {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
-      <button onClick={() => editId ? navigate('practiceDetail', { id: editId }) : navigate('practice')}
+      <button onClick={() => editId ? backTo(navigate, 'practiceDetail', { id: editId }) : backTo(navigate, 'practice')}
         className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
         <ArrowLeft size={18} /> 戻る
       </button>

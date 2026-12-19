@@ -1,3 +1,5 @@
+import { useViewState } from '../lib/useViewState';
+import { backTo } from '../lib/navigation';
 import { AudioPreview } from '../components/CommunityAudio';
 import LoadError from '../components/LoadError';
 import { userMessage } from '../lib/userMessage';
@@ -17,11 +19,11 @@ const PAGE_SIZE = 30;
 
 export default function MediaManager({ navigate }: Props) {
   const { isLoaded, isSignedIn, getToken } = useAuth();
-  const [view, setView] = useState<View>('saved');
+  const [view, setView] = useViewState<View>('view', 'saved');
   const [saved, setSaved] = useState<MediaRow[]>([]);
   const [deleted, setDeleted] = useState<DeletedMediaRow[]>([]);
   const [usage, setUsage] = useState<MediaUsage | null>(null);
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useViewState('page', 0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState<string | null>(null);
@@ -137,9 +139,9 @@ export default function MediaManager({ navigate }: Props) {
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6">
-      <button type="button" onClick={() => navigate('settings')}
+      <button type="button" onClick={() => backTo(navigate, 'settings')}
         className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
-        <ArrowLeft size={18} /> 設定へ戻る
+        <ArrowLeft size={18} /> 戻る
       </button>
       <h1 className="font-serif text-2xl font-bold text-ink-900 mb-5">メディア管理</h1>
 

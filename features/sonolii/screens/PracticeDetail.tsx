@@ -1,3 +1,4 @@
+import { backTo } from '../lib/navigation';
 import { AudioPreview } from '../components/CommunityAudio';
 import { userMessage } from '../lib/userMessage';
 import { useEffect, useState } from 'react';
@@ -68,7 +69,7 @@ export default function PracticeDetail({ recordId, navigate }: Props) {
     setError('');
     try {
       await apiFetch(`/practices/${encodeURIComponent(record.id)}`, getToken, { method: 'DELETE' });
-      navigate('practice');
+      backTo(navigate, 'practice');
     } catch (e) {
       setError(userMessage(e, '削除できませんでした。'));
     } finally {
@@ -78,9 +79,9 @@ export default function PracticeDetail({ recordId, navigate }: Props) {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
-      <button onClick={() => navigate('practice')}
+      <button onClick={() => backTo(navigate, 'practice')}
         className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
-        <ArrowLeft size={18} /> 練習一覧
+        <ArrowLeft size={18} /> 戻る
       </button>
       {loading && <p className="text-sm text-ink-500">読み込み中…</p>}
       {error && <p role="alert" className="text-red-600 text-sm mb-3">{error}</p>}

@@ -1,3 +1,4 @@
+import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
 import ContentActions from '../components/ContentActions';
@@ -52,7 +53,7 @@ export default function RecruitmentDetail({recruitmentId,navigate}:{recruitmentI
  async function perform(action:()=>Promise<void>){if(busy)return;setBusy(true);setError('');try{await action();window.dispatchEvent(new Event('sonolii:recruitment-changed'));await refresh();}catch(e){setError(userMessage(e, '操作に失敗しました。'));}finally{setBusy(false);}}
  if(loading)return <div className="max-w-2xl mx-auto p-6">募集を読み込み中…</div>;
  return <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-5">
-  <button onClick={()=>navigate('community')} className="flex gap-2 items-center text-sm text-ink-600"><ArrowLeft size={18}/> コミュニティ</button>
+  <button onClick={()=>backTo(navigate, 'community')} className="flex gap-2 items-center text-sm text-ink-600"><ArrowLeft size={18}/> 戻る</button>
   {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
   {!row ? (error ? null : <p>この募集は見つかりません。</p>) : <>
    <div className="community-entry space-y-4">
@@ -70,7 +71,7 @@ export default function RecruitmentDetail({recruitmentId,navigate}:{recruitmentI
     {owner? <div className="flex flex-wrap gap-2">
       {row.status==='open' && <button disabled={busy} onClick={()=>{setEditing(v=>!v);setEditDescription(row.description);setEditLevel(row.level);setEditPurpose(row.purpose);setEditInstruments([...row.instruments]);setEditRegions([...row.regions]);}} className="px-4 py-2 border border-ink-200 rounded-lg text-sm">{editing?'編集を閉じる':'募集内容を編集'}</button>}
       <button disabled={busy} onClick={()=>void perform(()=>setRecruitmentStatus(row.id,row.status==='open'?'closed':'open',getToken))} className="px-4 py-2 bg-teal-600 text-white rounded-lg text-sm">{row.status==='open'?'募集を終了':'募集を再開'}</button>
-      <button disabled={busy} onClick={()=>{if(window.confirm('この募集と応募履歴を削除しますか？'))void perform(async()=>{await deleteRecruitment(row.id,getToken);navigate('community');});}} className="px-4 py-2 border border-red-300 text-red-700 rounded-lg text-sm">募集を削除</button>
+      <button disabled={busy} onClick={()=>{if(window.confirm('この募集と応募履歴を削除しますか？'))void perform(async()=>{await deleteRecruitment(row.id,getToken);backTo(navigate, 'community');});}} className="px-4 py-2 border border-red-300 text-red-700 rounded-lg text-sm">募集を削除</button>
      </div>:
      <div>
       {row.my_application==='pending'? <button disabled={busy} onClick={()=>void perform(()=>cancelRecruitmentApplication(row.id,getToken))} className="px-4 py-2 border rounded-lg">応募を取り消す</button>:

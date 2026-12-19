@@ -1,3 +1,4 @@
+import { backTo } from '../lib/navigation';
 import { getMediaUsage, formatMediaBytes } from '../lib/mediaApi';
 import type { MediaUsage } from '../lib/mediaApi';
 import LoadError from '../components/LoadError';
@@ -22,7 +23,7 @@ type ProfileResponse = {
 };
 
 interface AccountSettingsProps {
-  navigate: (s: ScreenName) => void;
+  navigate: (s: ScreenName, params?: Record<string, string>) => void;
 }
 
 const allInstruments = ['Piano', 'Violin', 'Cello', 'Viola', 'Flute', 'Clarinet', 'Oboe', 'Trumpet', 'Guitar', 'その他'];
@@ -107,7 +108,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
         body: JSON.stringify({ displayName, bio, instruments: selectedInstruments, region: selectedRegion, visibility }),
       });
       if (!res.ok) throw new Error(`保存失敗 HTTP ${res.status}`);
-      navigate('myPage');
+      navigate('myPage', { intent: 'complete' });
     } catch(e) { setError(userMessage(e, 'プロフィールを保存できませんでした。入力内容を確認してください。')); }
     finally { setSaving(false); }
   }
@@ -117,8 +118,8 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
   };
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
-      <button onClick={() => navigate('settings')} className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
-        <ArrowLeft size={18} /> 設定
+      <button onClick={() => backTo(navigate, 'settings')} className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
+        <ArrowLeft size={18} /> 戻る
       </button>
       <h1 className="sr-only">アカウント設定</h1>
       {loading ? <p role="status" className="text-sm text-ink-500">プロフィールを読み込み中…</p>

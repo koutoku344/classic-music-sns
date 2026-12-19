@@ -1,3 +1,4 @@
+import { useViewState } from '../lib/useViewState';
 import { canStartRefresh, isRefreshSwipe } from '../lib/messageSwipe';
 import LoadError from '../components/LoadError';
 import { userMessage } from '../lib/userMessage';
@@ -13,7 +14,7 @@ export default function Messages({navigate}:{navigate:(s:ScreenName,params?:Reco
  const [rows,setRows]=useState<ConversationRow[]>([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
- const [search,setSearch]=useState('');
+ const [search,setSearch]=useViewState('search', '');
  const [retry,setRetry]=useState(0);
  const start = useRef<{ clientX: number; clientY: number } | null>(null);
  const [pulling, setPulling] = useState(false);

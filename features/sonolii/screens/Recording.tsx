@@ -1,3 +1,5 @@
+import { useViewState } from '../lib/useViewState';
+import { backTo } from '../lib/navigation';
 import { AudioPreview } from '../components/CommunityAudio';
 import { userMessage } from '../lib/userMessage';
 import { useEffect, useRef, useState } from 'react';
@@ -25,7 +27,7 @@ export default function Recording({ navigate }: RecordingProps) {
   const [recordSec, setRecordSec] = useState(0);
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
-  const [savedId, setSavedId] = useState<string | null>(null);
+  const [savedId, setSavedId] = useViewState<string | null>('savedId', null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -187,7 +189,7 @@ export default function Recording({ navigate }: RecordingProps) {
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
       <button type="button" disabled={phase === 'recording' || saving}
-        onClick={() => navigate('community')}
+        onClick={() => backTo(navigate, 'community')}
         className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium disabled:opacity-40">
         <ArrowLeft size={18} /> 戻る
       </button>

@@ -1,3 +1,4 @@
+import { useViewState } from '../lib/useViewState';
 import { groupPracticePieces, practiceWeeks } from '../lib/practiceWeeks';
 import PracticeWeeks from '../components/PracticeWeeks';
 import { userMessage } from '../lib/userMessage';
@@ -25,10 +26,10 @@ function monthBounds(year: number, month: number): [string, string] {
 export default function Practice({ navigate }: Props) {
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [records, setRecords] = useState<PracticeRow[]>([]);
-  const [period, setPeriod] = useState<Period>('week');
-  const [view, setView] = useState<View>('date');
-  const [history, setHistory] = useState(false);
-  const [month, setMonth] = useState(() => ({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 }));
+  const [period, setPeriod] = useViewState<Period>('period', 'week');
+  const [view, setView] = useViewState<View>('view', 'date');
+  const [history, setHistory] = useViewState('history', false);
+  const [month, setMonth] = useViewState('month', () => ({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 }));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const now = todayLocal();

@@ -505,7 +505,7 @@ test('STEP15-L standalone marks are removed while required fields retain validat
 
 test('STEP15-M MyPage uses two named icon buttons and defaults to posts', () => {
   const page = read('features/sonolii/screens/MyPage.tsx');
-  assert.match(page, /useState<'posts' \| 'saved'>\('posts'\)/);
+  assert.match(page, /useViewState<'posts' \| 'saved'>\('filter', 'posts'\)/);
   assert.match(page, /label: '投稿', Icon: Grid3X3/);
   assert.match(page, /label: '保存済み', Icon: Bookmark/);
   assert.match(page, /title=\{label\} aria-label=\{label\}/);
@@ -681,7 +681,7 @@ test('STEP15-S compact actions and form labels match the practice and community 
 test('STEP15-S profile save returns to MyPage only after a successful response', () => {
   const settings = read('features/sonolii/screens/AccountSettings.tsx');
   const save = settings.slice(settings.indexOf('async function saveProfile'), settings.indexOf('const toggleInstrument'));
-  assert.match(save, /method: 'PATCH'[^]*if \(!res.ok\) throw [^;]+;\s*navigate\('myPage'\);\s*\} catch/);
+  assert.match(save, /method: 'PATCH'[^]*if \(!res.ok\) throw [^;]+;\s*navigate\('myPage', \{ intent: 'complete' \}\);\s*\} catch/);
   assert.doesNotMatch(save.slice(save.indexOf('catch')), /navigate\(/);
   assert.match(settings, /saving \? '保存中...' : '保存'/);
   assert.doesNotMatch(settings, /「保存する」/);
@@ -723,4 +723,107 @@ test('STEP15-T compact actions and accessible headings', () => {
   assert.match(screen('Notifications'), /toolbar-submit[^>]*>\s*全て既読/);
   for (const page of ['Messages', 'AccountSettings', 'Repertoire']) assert.match(screen(page), /<h1 className="sr-only">/);
   assert.doesNotMatch(screen('Recording'), /WebMでは標準プレイヤー/);
+});
+
+async function historyFixture(t, initial) {
+  const nav = await import('../../features/sonolii/lib/navigation.ts');
+  const entries = [];
+  let position = -1;
+  const history = {
+    get state() { return entries[position].state; },
+    replaceState(state) { entries[position].state = structuredClone(state); },
+  };
+  globalThis.window = { history, get location() { return entries[position].url; } };
+  t.after(() => {
+    nav.cancelPending();
+    nav.clearViews();
+    delete globalThis.window;
+  });
+  function replace(href) {
+    entries[position] = { url: new URL(href, 'https://example.org'), state: { routerData: 1 } };
+    nav.enterScreen();
+    assert.equal(history.state.routerData, 1);
+  }
+  const router = {
+    push(href) { entries.splice(++position); replace(href); },
+    replace,
+    back() {
+      assert.ok(position > 0, 'never go back outside the app');
+      position--;
+      nav.cancelPending();
+      nav.enterScreen();
+    },
+  };
+  router.push(initial);
+  return {
+    ...nav,
+    go: (href, intent) => nav.transition(router, href, intent),
+    back: fallback => nav.backTo((href, params) => nav.transition(router, href, params.intent), fallback),
+    path: () => window.location.pathname + window.location.search,
+    depth: () => position,
+  };
+}
+
+test('STEP15-U practice history survives detail, edit and back, but a fresh visit starts clean', async t => {
+  const h = await historyFixture(t, '/practice');
+  const choices = { history: true, month: { year: 2026, month: 10 }, view: 'piece',
+    'index:2026-10-01': 2, 'selected:2026-10-01': 'bach' };
+  for (const [name, value] of Object.entries(choices)) h.rememberView(name, value);
+  h.go('/practice/123');
+  h.go('/practice/123/edit');
+  h.go('/practice/123', 'complete');
+  assert.equal(h.depth(), 1);
+  h.back('/practice');
+  assert.equal(h.path(), '/practice');
+  for (const [name, value] of Object.entries(choices)) assert.deepEqual(h.readView(name), value);
+  h.go('/posts');
+  h.go('/practice');
+  assert.equal(h.readView('history'), undefined);
+  const practice = read('features/sonolii/screens/Practice.tsx');
+  for (const key of ['period', 'view', 'history', 'month']) assert.ok(practice.includes("('" + key + "', "));
+  assert.match(read('features/sonolii/components/PracticeWeeks.tsx'), /useViewState\('index:'[^]*useViewState\('selected:'/);
+});
+
+test('STEP15-U account and media backtrack through the actual source, including repeated settings visits', async t => {
+  const h = await historyFixture(t, '/my-page');
+  h.rememberView('filter', 'saved');
+  h.go('/settings/account');
+  h.go('/settings/media');
+  h.back('/settings');
+  assert.equal(h.path(), '/settings/account');
+  h.back('/settings');
+  assert.equal(h.path(), '/my-page');
+  assert.equal(h.readView('filter'), 'saved');
+  h.go('/settings');
+  h.go('/settings/account');
+  h.back('/settings');
+  assert.equal(h.path(), '/settings');
+  h.back('/my-page');
+  assert.equal(h.depth(), 0);
+});
+
+test('STEP15-U direct entry replaces the fallback and completed forms do not reopen', async t => {
+  const h = await historyFixture(t, '/settings/account');
+  h.back('/settings');
+  assert.equal(h.depth(), 0);
+  assert.equal(h.path(), '/settings');
+  h.go('/search');
+  h.go('/recruitments/new');
+  h.go('/recruitments/1', 'complete');
+  h.back('/posts');
+  assert.equal(h.path(), '/search');
+  h.go('/posts/42?from=notifications');
+  h.go('/posts/42/edit');
+  h.go('/posts/42', 'complete');
+  assert.equal(h.path(), '/posts/42?from=notifications');
+  h.back('/posts');
+  assert.equal(h.path(), '/search');
+});
+
+test('STEP15-U screen back controls use the shared history handler', () => {
+  for (const name of ['AccountSettings', 'Conversation', 'CreatePost', 'CreatePractice',
+    'CreateRecruitment', 'Help', 'MediaManager', 'PostDetail', 'PracticeDetail', 'Privacy',
+    'Recording', 'RecruitmentDetail', 'Repertoire', 'Settings', 'Subscription', 'Terms', 'UserProfile']) {
+    assert.match(read('features/sonolii/screens/' + name + '.tsx'), /onClick=\{\(\)\s*=>[^]*?backTo\(navigate,/, name);
+  }
 });

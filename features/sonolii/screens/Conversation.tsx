@@ -1,3 +1,4 @@
+import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
 import { useCallback, useEffect, useState } from 'react';
@@ -59,7 +60,7 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
  }
  return <div className="max-w-2xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-3" style={{minHeight:'calc(100vh - 8rem)'}}>
   <div className="flex items-center gap-3 pb-4 border-b border-ink-100">
-   <button aria-label="メッセージ一覧へ戻る" onClick={()=>navigate('messages')}><ArrowLeft size={20}/></button>
+   <button aria-label="戻る" onClick={()=>backTo(navigate, 'messages')}><ArrowLeft size={20}/></button>
    <ProfileImage userId={conversation?.partner_id} size={36} />
    <div><p className="font-semibold text-ink-900">{conversation?.partner_name??'会話'}</p>
 </div>

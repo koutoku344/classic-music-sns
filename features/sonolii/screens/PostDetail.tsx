@@ -1,3 +1,4 @@
+import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
 import { useEffect, useRef, useState } from 'react';
@@ -101,7 +102,7 @@ export default function PostDetail({ postId, navigate }: Props) {
     setError('');
     try {
       await deletePost(post.id, getToken);
-      navigate('myPage');
+      backTo(navigate, 'myPage');
     } catch (e) {
       setError(userMessage(e, '削除できませんでした。'));
       setDeleting(false);
@@ -110,9 +111,9 @@ export default function PostDetail({ postId, navigate }: Props) {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
-      <button onClick={() => navigate(fromNotifications ? 'notifications' : fromMyPage ? 'myPage' : 'community')}
+      <button onClick={() => backTo(navigate, fromNotifications ? 'notifications' : fromMyPage ? 'myPage' : 'community')}
         className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
-        <ArrowLeft size={18}/> {fromNotifications ? '通知へ戻る' : fromMyPage ? 'マイページへ戻る' : 'コミュニティへ戻る'}
+        <ArrowLeft size={18}/> 戻る
       </button>
 
       {unavailable && <div role="status" className="community-entry text-sm text-ink-600">この投稿は閲覧できません。非公開・削除済み、または閲覧権限がない可能性があります。</div>}

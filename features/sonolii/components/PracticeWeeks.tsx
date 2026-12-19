@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useViewState } from '../lib/useViewState';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { groupPracticePieces, type practiceWeeks, shortTime } from '../lib/practiceWeeks';
 
@@ -15,8 +15,8 @@ function shortDate(date: string) {
 }
 
 export default function PracticeWeeks({ weeks, currentWeek, today, view, openRecord }: Props) {
-  const [index, setIndex] = useState(currentWeek);
-  const [selected, setSelected] = useState('');
+  const [index, setIndex] = useViewState('index:' + weeks[0][0].date, currentWeek);
+  const [selected, setSelected] = useViewState('selected:' + weeks[0][0].date, '');
   const days = weeks[index];
   const pieces = view === 'piece' ? groupPracticePieces(days.flatMap(day => day.rows)) : [];
   const active = view === 'date' ? days.find(day => day.date === selected) : pieces.find(piece => piece.key === selected);

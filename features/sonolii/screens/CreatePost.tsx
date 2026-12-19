@@ -1,3 +1,4 @@
+import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -158,7 +159,7 @@ export default function CreatePost({ navigate, editId }: Props) {
       };
       if (editId) {
         await updatePost(editId, input, getToken);
-        navigate('postDetail', { id: editId });
+        navigate('postDetail', { id: editId, intent: 'complete' });
       } else {
         setCreatedId(await createPost(input, getToken));
       }
@@ -196,8 +197,8 @@ export default function CreatePost({ navigate, editId }: Props) {
       <button type="button" disabled={audioBusy || saving || imageBusy} onClick={() => {
         if (panel !== 'main') {
           closeAudio();
-        } else if (editId) navigate('postDetail', { id: editId });
-        else navigate('community');
+        } else if (editId) backTo(navigate, 'postDetail', { id: editId });
+        else backTo(navigate, 'community');
       }} className="flex items-center gap-2 text-ink-600 mb-4 text-sm">
         <ArrowLeft size={18}/> {panel === 'main' ? '戻る' : '入力画面へ戻る'}
       </button>
@@ -207,7 +208,7 @@ export default function CreatePost({ navigate, editId }: Props) {
         <div className="community-entry space-y-3">
           <CheckCircle size={28} className="text-teal-600"/>
           <p className="font-bold">投稿を保存しました</p>
-          <button onClick={() => navigate('postDetail', { id: createdId })}
+          <button onClick={() => navigate('postDetail', { id: createdId, intent: 'complete' })}
             className="px-4 py-2 bg-teal-600 text-white rounded-lg">投稿を見る</button>
         </div>
       ) : (

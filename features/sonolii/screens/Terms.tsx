@@ -1,3 +1,4 @@
+import { backTo } from '../lib/navigation';
 import type { ScreenName } from '../types';
 import { ArrowLeft } from 'lucide-react';
 
@@ -8,8 +9,8 @@ interface TermsProps {
 export default function Terms({ navigate }: TermsProps) {
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
-      <button onClick={() => navigate('settings')} className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
-        <ArrowLeft size={18} /> 設定
+      <button onClick={() => backTo(navigate, 'settings')} className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
+        <ArrowLeft size={18} /> 戻る
       </button>
 
       <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">利用規約</h1>

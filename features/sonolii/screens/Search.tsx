@@ -1,3 +1,4 @@
+import { useViewState } from '../lib/useViewState';
 import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
 import { useEffect, useRef, useState } from 'react';
@@ -35,15 +36,15 @@ const options = {
 };
 
 export default function Search({ navigate }: SearchProps) {
-  const [tab, setTab] = useState<Tab>('users');
-  const [userQuery, setUserQuery] = useState('');
-  const [keyword,setKeyword]=useState('');
+  const [tab, setTab] = useViewState<Tab>('tab', 'users');
+  const [userQuery, setUserQuery] = useViewState('userQuery', '');
+  const [keyword,setKeyword]=useViewState('keyword', '');
   const [userRows,setUserRows]=useState<SearchUser[]>([]);
   const [userCursor,setUserCursor]=useState<string|null>(null);
   const [userBusy,setUserBusy]=useState(false);
   const [userError,setUserError]=useState('');
   const { isLoaded, getToken } = useAuth();
-  const [applied, setApplied] = useState<Record<Tab, Filters>>({
+  const [applied, setApplied] = useViewState<Record<Tab, Filters>>('applied', {
     users: emptyFilters, posts: emptyFilters, recruitments: emptyFilters,
   });
   const [pickerVersion, setPickerVersion] = useState(0);

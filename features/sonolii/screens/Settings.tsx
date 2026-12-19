@@ -1,3 +1,4 @@
+import { backTo } from '../lib/navigation';
 import type { ScreenName } from '../types';
 import { ArrowLeft, User, FileText, Crown, HardDrive, Shield, HelpCircle, LogOut, ChevronRight } from 'lucide-react';
 
@@ -27,8 +28,8 @@ export default function Settings({ navigate }: SettingsProps) {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
-      <button onClick={() => navigate('myPage')} className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
-        <ArrowLeft size={18} /> マイページ
+      <button onClick={() => backTo(navigate, 'myPage')} className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
+        <ArrowLeft size={18} /> 戻る
       </button>
 
       <h1 className="sr-only">設定</h1>

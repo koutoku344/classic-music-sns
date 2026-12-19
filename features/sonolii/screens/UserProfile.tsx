@@ -1,4 +1,6 @@
 "use client";
+import { useViewState } from '../lib/useViewState';
+import { backTo } from '../lib/navigation';
 import LoadError from '../components/LoadError';
 import { userMessage } from '../lib/userMessage';
 
@@ -47,8 +49,8 @@ export default function UserProfile({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [posts, setPosts] = useState<PostRow[]>([]);
-  const [profileTab,setProfileTab]=useState<'all'|'posts'>('all');
-  const [contentKind,setContentKind]=useState<'all'|'performances'|'recruitments'>('all');
+  const [profileTab,setProfileTab]=useViewState<'all'|'posts'>('profileTab', 'all');
+  const [contentKind,setContentKind]=useViewState<'all'|'performances'|'recruitments'>('contentKind', 'all');
   const [recruitments,setRecruitments]=useState<RecruitmentRow[]>([]);
   const [postsCursor, setPostsCursor] = useState<string | null>(null);
   const [postsLoading, setPostsLoading] = useState(false);
@@ -198,7 +200,7 @@ export default function UserProfile({
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
       <button
         type="button"
-        onClick={() => navigate(fromNotifications ? 'notifications' : 'community')}
+        onClick={() => backTo(navigate, fromNotifications ? 'notifications' : 'community')}
         className="text-sm text-teal-700 mb-4"
       >
         ← 戻る

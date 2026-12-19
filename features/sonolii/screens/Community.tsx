@@ -1,3 +1,4 @@
+import { useViewState } from '../lib/useViewState';
 import CommentComposer from '../components/CommentComposer';
 import { commentTime } from '../lib/commentTime';
 import { userMessage } from '../lib/userMessage';
@@ -31,7 +32,7 @@ export default function Community(props: CommunityProps) {
 
 function CommunityFeed({ navigate }: CommunityProps) {
   const { isLoaded, getToken } = useAuth();
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useViewState<Filter>('filter', 'all');
   const [postRetry, setPostRetry] = useState(0);
   const [moreRecruitError, setMoreRecruitError] = useState(false);
   const [recruitRetry, setRecruitRetry] = useState(0);

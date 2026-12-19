@@ -1,3 +1,4 @@
+import { useViewState } from '../lib/useViewState';
 import LoadError from '../components/LoadError';
 import { userMessage } from '../lib/userMessage';
 import { TrophyPanel, type MonthlyTrophy } from '../components/Trophies';
@@ -47,7 +48,7 @@ const statusColors: Record<string, string> = {
 };
 
 export default function MyPage({ navigate }: MyPageProps) {
-  const [filter, setFilter] = useState<'posts' | 'saved'>('posts');
+  const [filter, setFilter] = useViewState<'posts' | 'saved'>('filter', 'posts');
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [profile, setProfile] = useState<ProfileResponse['profile']>(null);
   const [profileError, setProfileError] = useState('');

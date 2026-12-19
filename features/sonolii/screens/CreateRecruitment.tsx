@@ -1,3 +1,4 @@
+import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
 import { useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -33,12 +34,12 @@ export default function CreateRecruitment({navigate}:{navigate:(s:ScreenName,par
     try{
       const id=await createRecruitment({pieceId:piece?.id??null,instruments:selectedInstruments,regions:selectedRegions,level,purpose,description},getToken);
       window.dispatchEvent(new Event('sonolii:recruitment-changed'));
-      navigate('recruitmentDetail',{id});
+      navigate('recruitmentDetail', { id, intent: 'complete' });
     }catch(e){setError(userMessage(e, '募集を作成できませんでした。'));}
     finally{setBusy(false);}
   }
   return <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-    <button onClick={()=>navigate('community')} className="flex items-center gap-2 text-sm text-ink-600"><ArrowLeft size={18}/> 戻る</button>
+    <button onClick={()=>backTo(navigate, 'community')} className="flex items-center gap-2 text-sm text-ink-600"><ArrowLeft size={18}/> 戻る</button>
     
     <div className="community-entry space-y-5">
       <PiecePicker inline pieces={catalog} selectedPiece={piece} onSelect={setPiece} label="演奏曲目" recentPieces={[]} allowFreeInput={false} defaultLibraryMode="catalog" />

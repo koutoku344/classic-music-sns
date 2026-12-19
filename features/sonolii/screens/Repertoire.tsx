@@ -1,3 +1,4 @@
+import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
@@ -385,9 +386,9 @@ export default function Repertoire({ navigate }: RepertoireProps) {
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
       <h1 className="sr-only">レパートリー</h1>
       <div className="flex items-center justify-between mb-6">
-        <button onClick={() => navigate('myPage')}
+        <button onClick={() => backTo(navigate, 'myPage')}
           className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 text-sm font-medium">
-          <ArrowLeft size={18} /> マイページ
+          <ArrowLeft size={18} /> 戻る
         </button>
         <button
           onClick={() => {

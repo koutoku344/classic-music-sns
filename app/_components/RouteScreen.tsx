@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { cancelPending, clearViews, enterScreen, transition } from "@/features/sonolii/lib/navigation";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { getUnreadNotificationCount } from "@/features/sonolii/lib/notificationApi";
 import type { ScreenName } from "@/features/sonolii/types";
@@ -95,6 +96,16 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
     return () => { active = false; };
   }, [isLoaded, isSignedIn, getToken, screen]);
 
+  useLayoutEffect(() => {
+    enterScreen();
+    window.addEventListener("popstate", cancelPending);
+    return () => window.removeEventListener("popstate", cancelPending);
+  }, [screen, id]);
+
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) clearViews();
+  }, [isLoaded, isSignedIn]);
+
   const navigate = (next: ScreenName, params?: Record<string, string>) => {
     const targetId = params?.id ?? "";
     let href = routeMap[next] ?? "/posts";
@@ -123,8 +134,7 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
       href = `/users/${targetId}`;
       if (params?.from === "notifications") href += "?from=notifications";
     }
-    router.push(href);
-    window.scrollTo(0, 0);
+    transition(router, href, screen === "auth" ? "complete" : params?.intent);
   };
 
   if (screen === "landing") return <Landing navigate={navigate} />;
@@ -164,7 +174,7 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
   return (
     <div className="min-h-screen bg-ink-50 pb-20 md:pb-0">
       <Header current={screen} navigate={navigate} unreadNotifications={unreadNotifications} unreadMessages={unreadMessages} />
-      <main>{content}</main>
+      <main key={screen + ":" + id}>{content}</main>
       <BottomNav current={screen} navigate={navigate} />
     </div>
   );
