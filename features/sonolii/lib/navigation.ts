@@ -19,6 +19,8 @@ type BrowserHistory = {
 type Arrival = { href: string; previousKey?: string };
 const storageKey = 'sonolii:visits:v2';
 const arrivalKey = 'sonolii:arrival:v2';
+const ownerKey = 'sonolii:view-owner';
+let viewOwner: string | undefined;
 let visits: Visit[] | undefined;
 let pending: Arrival | undefined;
 
@@ -137,4 +139,16 @@ export function clearViews() {
   visits = [];
   cancelPending();
   try { window.sessionStorage.removeItem(storageKey); } catch {}
+}
+
+export function syncViewOwner(userId: string | null) {
+  const owner = userId ?? '';
+  if (viewOwner === undefined) {
+    try { viewOwner = window.sessionStorage.getItem(ownerKey) ?? undefined; }
+    catch { /* Storage disabled: compare the in-memory account. */ }
+  }
+  if (viewOwner === owner) return;
+  clearViews();
+  viewOwner = owner;
+  try { window.sessionStorage.setItem(ownerKey, owner); } catch {}
 }

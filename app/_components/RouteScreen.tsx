@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { cancelPending, clearViews, enterScreen, transition } from "@/features/sonolii/lib/navigation";
+import { cancelPending, enterScreen, syncViewOwner, transition } from "@/features/sonolii/lib/navigation";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { getUnreadNotificationCount } from "@/features/sonolii/lib/notificationApi";
@@ -135,9 +135,9 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
     return () => window.removeEventListener("popstate", cancelPending);
   }, [screen, id]);
 
-  useEffect(() => {
-    if (isLoaded && !isSignedIn) clearViews();
-  }, [isLoaded, isSignedIn]);
+  useLayoutEffect(() => {
+    if (isLoaded) syncViewOwner(userId ?? null);
+  }, [isLoaded, userId]);
 
   useEffect(() => {
     if (!isSignedIn) return;

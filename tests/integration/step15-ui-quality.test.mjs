@@ -1023,3 +1023,30 @@ test('the MyPage counts link to both real routes and list entries open the exist
   assert.match(list, /navigate\('userProfile', \{ id: person.userId \}\)/);
   assert.match(list, /backTo\(navigate, 'myPage'\)/);
 });
+
+test('STEP15-X guest route mounts keep navigation and an account change clears choices', async t => {
+  const h = await historyFixture(t, '/search');
+  h.syncViewOwner(null);
+  h.rememberView('tab', 'recruitments');
+  h.rememberView('region', '大阪');
+  h.go('/recruitments/123');
+  h.syncViewOwner(null);
+  h.back('/posts');
+  h.syncViewOwner(null);
+  assert.equal(h.path(), '/search');
+  assert.equal(h.readView('tab'), 'recruitments');
+  assert.equal(h.readView('region'), '大阪');
+
+  h.syncViewOwner('owner-a');
+  assert.equal(h.readView('region'), undefined);
+  h.rememberView('tab', 'saved');
+  h.syncViewOwner('owner-b');
+  assert.equal(h.readView('tab'), undefined);
+  h.rememberView('tab', 'posts');
+  h.syncViewOwner(null);
+  assert.equal(h.readView('tab'), undefined);
+
+  const routes = read('app/_components/RouteScreen.tsx');
+  assert.match(routes, /if \(isLoaded\) syncViewOwner\(userId \?\? null\)/);
+  assert.doesNotMatch(routes, /!isSignedIn\) clearViews/);
+});
