@@ -527,7 +527,7 @@ test('STEP15-M pulling down at the top reloads the messages page', async () => {
   assert.match(messages, /document.visibilityState === 'visible'/);
 });
 
-test('STEP15-O wave accents stay on the menu and posts have no side markers', () => {
+test('STEP15-P straight menu accents and separate double rules on community entries', () => {
   const feed = read('features/sonolii/screens/Community.tsx');
   const card = read('features/sonolii/components/RecruitmentCard.tsx');
   const css = read('app/globals.css');
@@ -539,8 +539,22 @@ test('STEP15-O wave accents stay on the menu and posts have no side markers', ()
   assert.match(card, /community \? "community-entry" : "bg-white/);
   assert.match(css, /\.community-filter::after[^}]*dashed/);
   assert.match(css, /\.community-filter\[aria-pressed="true"\]::after[^}]*solid/);
-  assert.doesNotMatch(css, /\.community-entry::|\.community-entry\s*\{[^}]*border/);
-  assert.match(css, /\.community-filters::before, \.community-create::after[^}]*image\/svg\+xml/);
+  assert.match(css, /\.community-entry\s*\{[^}]*border-inline-start: 4px solid/);
+  assert.match(css, /\.community-entry::before\s*\{[^}]*inset-block: 14px 0;[^}]*width: 1px/);
+  assert.doesNotMatch(css, /\.community-entry::after/);
+  assert.match(css, /\.community-filters::before, \.community-create::after[^}]*width: 4px/);
+  assert.match(css, /\.community-filters::before\s*\{[^}]*box-shadow: 7px 0/);
+});
+
+test('STEP15-P outline play icon and thin sliders retain native range controls', () => {
+  const player = read('features/sonolii/components/CommunityAudio.tsx');
+  const css = read('app/globals.css');
+  assert.match(player, /<Play [^>]*fill="none"/);
+  assert.match(player, /type="range" aria-label="再生位置"/);
+  assert.match(css, /::-webkit-slider-runnable-track\s*\{[^}]*height: 2px/);
+  assert.match(css, /::-moz-range-track\s*\{[^}]*height: 2px/);
+  assert.match(css, /::-webkit-slider-thumb\s*\{[^}]*border-radius: 50%/);
+  assert.match(css, /::-moz-range-thumb\s*\{[^}]*border-radius: 50%/);
 });
 
 test('STEP15-N overlay controls share the feed comment clock and leave other players native', () => {

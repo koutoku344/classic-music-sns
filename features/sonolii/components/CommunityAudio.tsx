@@ -39,7 +39,7 @@ export default function CommunityAudio({ src, audioRef, durationSeconds, onError
         onRateChange={e => setSpeed(e.currentTarget.playbackRate)}
         onVolumeChange={({ currentTarget: a }) => setVolume(a.muted ? 0 : a.volume)} />
       <button type="button" aria-label={playing ? '一時停止' : '演奏を再生'} onClick={toggle}>
-        {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+        {playing ? <Pause size={18} fill="currentColor" /> : <Play size={20} strokeWidth={1.6} fill="none" />}
       </button>
       <span>{clock(elapsed)} / {duration ? clock(duration) : '--:--'}</span>
       <input type="range" aria-label="再生位置" className="community-seek"

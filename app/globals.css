@@ -84,14 +84,32 @@ select option { background: #1a2025; color: #e6e8e4; }
 :focus-visible { outline: 2px solid #e1c69c; outline-offset: 3px; }
 ::selection { background: #435957; color: #fff; }
 
-/* Only the sticky menu uses wave marks. Entries share the full feed width. */
-.community-entry { overflow-wrap: anywhere; }
+/* Each entry has its own pair of rules, aligned at the bottom. */
+.community-entry {
+  position: relative;
+  overflow-wrap: anywhere;
+  border-inline-start: 4px solid #7daaa4;
+  padding-inline-start: clamp(20px, 4vw, 30px);
+}
+.community-entry::before {
+  content: "";
+  position: absolute;
+  inset-block: 14px 0;
+  inset-inline-start: 7px;
+  width: 1px;
+  background: #7daaa4;
+  pointer-events: none;
+}
 .community-filters::before, .community-create::after {
   content: "";
   flex: none;
-  width: 10px;
-  height: 26px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 26'%3E%3Cpath d='M5 1q-6 3 0 6t0 6t0 6t0 6' fill='none' stroke='%237daaa4' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  width: 4px;
+  height: 23px;
+  background: #7daaa4;
+}
+.community-filters::before {
+  box-shadow: 7px 0 #7daaa4;
+  margin-right: 9px;
 }
 .community-filter, .community-create {
   display: inline-flex;
@@ -116,7 +134,7 @@ select option { background: #1a2025; color: #e6e8e4; }
 .community-filter[aria-pressed="true"]::after, .community-create::before {
   border-bottom: 2px solid currentColor;
 }
-.community-create::before { inset-inline: 0 22px; }
+.community-create::before { inset-inline: 0 16px; }
 .community-filter:hover, .community-create:hover { color: #fff; }
 
 .community-audio {
@@ -146,7 +164,34 @@ select option { background: #1a2025; color: #e6e8e4; }
   height: 36px;
   min-width: 0;
   cursor: pointer;
-  accent-color: #f5f2ea;
+  /* Keep the full input hit area around the two-pixel track. */
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  color: #f5f2ea;
+}
+.community-audio input::-webkit-slider-runnable-track {
+  height: 2px;
+  background: currentColor;
+}
+.community-audio input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.community-audio input::-moz-range-track {
+  height: 2px;
+  background: currentColor;
+}
+.community-audio input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  border: 0;
+  border-radius: 50%;
 }
 .community-seek { flex: 1; margin-left: 10px; }
 .community-volume { width: 64px; margin-right: 8px; }
