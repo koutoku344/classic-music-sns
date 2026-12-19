@@ -959,3 +959,67 @@ test('STEP15-V DM catch-up pages forward without moving the older-history cursor
   assert.deepEqual(await res.json(), { messages: rows.slice(0, 30), nextCursor: rows[29].id });
   assert.equal(queries, 2);
 });
+
+test('MyPage follow counts and lists are scoped to the signed-in account and accepted follows', async () => {
+  const { handleFollow, isFollowRoute, isPublicFollowRead } = await import('../../backend/src/follows.ts');
+  const owner = '00000000-0000-4000-8000-000000000001';
+  const person = '00000000-0000-4000-8000-000000000002';
+  const follow = '00000000-0000-4000-8000-000000000003';
+  const next = '00000000-0000-4000-8000-000000000004';
+  const origin = 'https://example.org';
+
+  for (const path of ['/me/follow-counts', '/me/followers', '/me/following']) {
+    assert.equal(isFollowRoute(path), true);
+    assert.equal(isPublicFollowRead('GET', path), false);
+    const guest = await handleFollow(new Request(origin + path), () => assert.fail('unauthenticated request queried the database'), null, {});
+    assert.equal(guest.status, 401);
+  }
+
+  const counts = await handleFollow(new Request(origin + '/me/follow-counts'), (strings, ...values) => {
+    const sql = strings.join('?');
+    assert.match(sql, /WHERE f.followee_id = \?::uuid AND f.status = 'accepted'/);
+    assert.match(sql, /WHERE f.follower_id = \?::uuid AND f.status = 'accepted'/);
+    assert.deepEqual(values, [owner, owner]);
+    return [{ followers: 24, following: 8 }];
+  }, owner, {});
+  assert.deepEqual(await counts.json(), { followers: 24, following: 8 });
+
+  for (const [kind, ownerColumn, personColumn, nameColumn] of [
+    ['followers', 'followee_id', 'follower_id', 'follower_name'],
+    ['following', 'follower_id', 'followee_id', 'followee_name'],
+  ]) {
+    const url = origin + '/me/' + kind + '?limit=1';
+    const at = '2026-12-19T08:00:00.123456Z';
+    const item = { id: follow, [personColumn]: person, [nameColumn]: '利用者', status: 'accepted' };
+    const list = await handleFollow(new Request(url), (strings, ...values) => {
+      const sql = strings.join('?');
+      assert.ok(sql.includes('WHERE f.' + ownerColumn + ' = ?::uuid'));
+      assert.match(sql, /f.status = 'accepted'/);
+      assert.deepEqual(values, [owner, null, null, null, 2]);
+      return [{ ...item, cursor_at: at }, { id: next, cursor_at: '2026-12-19T08:00:00.123455Z' }];
+    }, owner, {});
+    const page = await list.json();
+    assert.deepEqual(page, { [kind]: [item], nextCursor: at + '|' + follow });
+    const second = await handleFollow(new Request(url + '&cursor=' + encodeURIComponent(page.nextCursor)), (_strings, ...values) => {
+      assert.deepEqual(values, [owner, at, at, follow, 2]);
+      return [];
+    }, owner, {});
+    assert.deepEqual(await second.json(), { [kind]: [], nextCursor: null });
+  }
+  const other = await handleFollow(new Request(origin + '/users/' + person + '/followers'), () => assert.fail('another user’s list is owner-only'), owner, {});
+  assert.equal(other.status, 404);
+});
+
+test('the MyPage counts link to both real routes and list entries open the existing user profile', () => {
+  const myPage = read('features/sonolii/screens/MyPage.tsx');
+  const list = read('features/sonolii/screens/FollowList.tsx');
+  const shell = read('app/_components/RouteScreen.tsx');
+  for (const kind of ['followers', 'following']) {
+    assert.ok(shell.includes(kind + ': "/my-page/' + kind + '"'));
+    assert.ok(read('app/my-page/' + kind + '/page.tsx').includes('screen="' + kind + '"'));
+  }
+  assert.match(myPage, /getFollowCounts\(getToken, signal\)/);
+  assert.match(myPage, /onClick=\{\(\) => navigate\(kind\)\}/);
+  assert.match(list, /navigate\('userProfile', \{ id: person.userId \}\)/);
+  assert.match(list, /backTo\(navigate, 'myPage'\)/);
+});

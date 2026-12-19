@@ -1,3 +1,4 @@
+import { followLabels, getFollowCounts, type FollowCounts } from '../lib/followApi';
 import { useViewState } from '../lib/useViewState';
 import LoadError from '../components/LoadError';
 import { userMessage } from '../lib/userMessage';
@@ -52,6 +53,9 @@ export default function MyPage({ navigate }: MyPageProps) {
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [profile, setProfile] = useState<ProfileResponse['profile']>(null);
   const [profileError, setProfileError] = useState('');
+  const [followCounts, setFollowCounts] = useState<FollowCounts | null>(null);
+  const [followCountsError, setFollowCountsError] = useState(false);
+  const [followCountsRetry, setFollowCountsRetry] = useState(0);
   const [myRepertoire, setMyRepertoire] = useState<Piece[]>([]);
   const [repertoireError, setRepertoireError] = useState('');
   const [repertoireRetry, setRepertoireRetry] = useState(0);
@@ -65,6 +69,17 @@ export default function MyPage({ navigate }: MyPageProps) {
   const [recruitmentsError,setRecruitmentsError]=useState('');
   const [recruitmentsCursor,setRecruitmentsCursor]=useState<string|null>(null);
   const [recruitmentsMoreBusy,setRecruitmentsMoreBusy]=useState(false);
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setFollowCountsError(false);
+    void getFollowCounts(getToken, signal)
+      .then(counts => { if (!signal.aborted) setFollowCounts(counts); })
+      .catch(() => { if (!signal.aborted) setFollowCountsError(true); });
+    return () => controller.abort();
+  }, [isLoaded, isSignedIn, getToken, followCountsRetry]);
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn) {
@@ -246,6 +261,23 @@ export default function MyPage({ navigate }: MyPageProps) {
           </button>
         </div>
 
+        {isSignedIn && (
+          <div className="mb-3">
+            <div className="flex flex-wrap items-center gap-x-5">
+              {(['followers', 'following'] as const).map(kind => (
+                <button key={kind} type="button" onClick={() => navigate(kind)}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-md text-sm text-ink-600 hover:text-teal-700 focus-visible:outline-teal-600">
+                  <span className="font-semibold tabular-nums text-ink-900">
+                    {followCounts?.[kind].toLocaleString('ja-JP') ?? '—'}
+                  </span>
+                  {followLabels[kind]}
+                </button>
+              ))}
+            </div>
+            {followCountsError && <LoadError message="フォロー人数を読み込めませんでした。"
+              retry={() => setFollowCountsRetry(count => count + 1)} />}
+          </div>
+        )}
         <p className="text-sm text-ink-700 leading-relaxed mb-4">{profile?.bio || ''}</p>
         {profile && <TrophyPanel items={profile.trophies} mine />}
         {profileError && (

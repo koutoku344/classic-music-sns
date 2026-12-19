@@ -26,6 +26,7 @@ import Messages from "@/features/sonolii/screens/Messages";
 import Notifications from "@/features/sonolii/screens/Notifications";
 import Conversation from "@/features/sonolii/screens/Conversation";
 import UserProfile from "@/features/sonolii/screens/UserProfile";
+import FollowList from "@/features/sonolii/screens/FollowList";
 import MyPage from "@/features/sonolii/screens/MyPage";
 import Repertoire from "@/features/sonolii/screens/Repertoire";
 import Subscription from "@/features/sonolii/screens/Subscription";
@@ -49,6 +50,8 @@ const routeMap: Partial<Record<ScreenName, string>> = {
   messages: "/messages",
   notifications: "/notifications",
   myPage: "/my-page",
+  followers: "/my-page/followers",
+  following: "/my-page/following",
   repertoire: "/my-page/repertoire",
   subscription: "/my-page/subscription",
   settings: "/settings",
@@ -203,6 +206,8 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
     case "conversation": content = <Conversation conversationId={id} navigate={navigate} />; break;
     case "userProfile": content = <UserProfile userId={id} navigate={navigate} />; break;
     case "myPage": content = <MyPage navigate={navigate} />; break;
+    case "followers":
+    case "following": content = <FollowList kind={screen} navigate={navigate} />; break;
     case "repertoire": content = <Repertoire navigate={navigate} />; break;
     case "subscription": content = <Subscription navigate={navigate} />; break;
     case "settings": content = <Settings navigate={navigate} />; break;

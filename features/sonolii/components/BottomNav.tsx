@@ -19,7 +19,7 @@ export default function BottomNav({ current, navigate }: BottomNavProps) {
     if (s === 'community') return ['community', 'posts', 'postDetail', 'createPost', 'editPost', 'recruitmentDetail', 'createRecruitment'].includes(current);
     if (s === 'practice') return ['practice', 'practiceDetail', 'createPractice'].includes(current);
     if (s === 'search') return ['search'].includes(current);
-    if (s === 'myPage') return ['myPage', 'repertoire', 'performanceHistory', 'subscription', 'settings', 'addRepertoire', 'accountSettings', 'mediaManager', 'help', 'terms', 'privacy'].includes(current);
+    if (s === 'myPage') return ['myPage', 'followers', 'following', 'repertoire', 'performanceHistory', 'subscription', 'settings', 'addRepertoire', 'accountSettings', 'mediaManager', 'help', 'terms', 'privacy'].includes(current);
     return false;
   };
 

@@ -75,7 +75,7 @@ export default function Header({ current, navigate, unreadNotifications, unreadM
             <button
               onClick={() => navigate('myPage')}
               className={`w-10 h-10 flex items-center justify-center transition-colors ${
-                ['myPage', 'repertoire', 'addRepertoire', 'performanceHistory', 'subscription'].includes(current) ? 'border-b-2 border-gold-500 text-gold-700' : 'text-ink-600 hover:text-ink-900'
+                ['myPage', 'followers', 'following', 'repertoire', 'addRepertoire', 'performanceHistory', 'subscription'].includes(current) ? 'border-b-2 border-gold-500 text-gold-700' : 'text-ink-600 hover:text-ink-900'
               }`}
             >
               <User size={20} />
