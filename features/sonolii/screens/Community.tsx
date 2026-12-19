@@ -169,7 +169,7 @@ function CommunityFeed({ navigate }: CommunityProps) {
         </div>
           <div className="relative">
             <button onClick={() => setShowCreateMenu(v => !v)}
-              aria-expanded={showCreateMenu} className="toolbar-submit bg-teal-600 text-white rounded-xl hover:bg-teal-700">
+              aria-expanded={showCreateMenu} className="toolbar-submit bg-teal-600 touch-target text-white rounded-xl hover:bg-teal-700">
               作成
             </button>
             {showCreateMenu && (
@@ -226,7 +226,7 @@ function CommunityFeed({ navigate }: CommunityProps) {
               <button type="button" aria-pressed={!!post.liked_by_me}
                 aria-label={`いいね ${post.like_count ?? 0}件`} disabled={pendingLikes.has(post.id)}
                 onClick={event => { event.stopPropagation(); void toggleLike(post); }}
-                className="inline-flex min-h-10 min-w-10 items-center gap-1 aria-pressed:text-rose-600 disabled:opacity-60">
+                className="touch-target inline-flex min-h-10 min-w-10 items-center gap-1 aria-pressed:text-rose-600 disabled:opacity-60">
                 <Heart size={16} fill={post.liked_by_me ? 'currentColor' : 'none'} />
                 {post.like_count ?? 0}
               </button>

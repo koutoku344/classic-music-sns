@@ -48,7 +48,7 @@ function ItemSaveButton({ kind, id, getToken }: Props) {
       <button type="button" aria-pressed={saved ?? undefined}
         aria-label={retry ? '保存状態を再取得' : saved === null ? '保存状態を確認中' : saved ? '保存を解除' : '保存する'}
         disabled={busy || (saved === null && !retry)}
-        className="inline-flex items-center gap-1 text-xs text-ink-600 p-2 disabled:opacity-50"
+        className="touch-target inline-flex items-center gap-1 text-xs text-ink-600 p-2 disabled:opacity-50"
         onClick={event => {
           event.stopPropagation();
           if (retry) setAttempt(n => n + 1);

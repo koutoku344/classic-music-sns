@@ -231,5 +231,14 @@ select option { background: #1a2025; color: #e6e8e4; }
   border-block: 1px solid #30383e;
 }
 .community-entry .community-audio { min-width: 0; }
+@media (max-width: 767px), (pointer: coarse) {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .community-audio button, .community-audio select {
+    min-width: 44px;
+  }
+}
 .community-entry .community-audio button,
 .community-entry .community-audio select { flex-shrink: 0; }

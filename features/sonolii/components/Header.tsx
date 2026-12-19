@@ -34,7 +34,7 @@ export default function Header({ current, navigate, unreadNotifications, unreadM
     <>
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-ink-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <button onClick={() => navigate('community')} className="flex items-center gap-2 group">
+          <button onClick={() => navigate('community')} aria-label="Sonolii コミュニティ" className="flex items-center gap-2 group">
             <div className="w-9 h-9 rounded-lg bg-ink-50 border border-gold-300/50 flex items-center justify-center">
               <Music2 size={20} className="text-gold-600" />
             </div>
@@ -63,7 +63,8 @@ export default function Header({ current, navigate, unreadNotifications, unreadM
           <div className="flex items-center gap-1">
             <button
               onClick={() => navigate('notifications')}
-              className={`relative w-10 h-10 flex items-center justify-center transition-colors ${
+              aria-label="通知"
+              className={`touch-target relative w-10 h-10 flex items-center justify-center transition-colors ${
                 current === 'notifications' ? 'border-b-2 border-gold-500 text-gold-700' : 'text-ink-600 hover:text-ink-900'
               }`}
             >
@@ -74,7 +75,8 @@ export default function Header({ current, navigate, unreadNotifications, unreadM
             </button>
             <button
               onClick={() => navigate('myPage')}
-              className={`w-10 h-10 flex items-center justify-center transition-colors ${
+              aria-label="マイページ"
+              className={`touch-target w-10 h-10 flex items-center justify-center transition-colors ${
                 ['myPage', 'followers', 'following', 'repertoire', 'addRepertoire', 'performanceHistory', 'subscription'].includes(current) ? 'border-b-2 border-gold-500 text-gold-700' : 'text-ink-600 hover:text-ink-900'
               }`}
             >
@@ -82,7 +84,8 @@ export default function Header({ current, navigate, unreadNotifications, unreadM
             </button>
             <button
               onClick={() => navigate('settings')}
-              className={`w-10 h-10 flex items-center justify-center transition-colors ${
+              aria-label="設定"
+              className={`touch-target w-10 h-10 flex items-center justify-center transition-colors ${
                 ['settings', 'accountSettings', 'mediaManager', 'help', 'terms', 'privacy'].includes(current) ? 'border-b-2 border-gold-500 text-gold-700' : 'text-ink-600 hover:text-ink-900'
               }`}
             >
@@ -90,7 +93,8 @@ export default function Header({ current, navigate, unreadNotifications, unreadM
             </button>
             <button
               onClick={() => setMenuOpen(true)}
-              className="md:hidden w-10 h-10 rounded-lg flex items-center justify-center text-ink-600 hover:bg-ink-50"
+              aria-label="メニューを開く" aria-expanded={menuOpen}
+              className="touch-target md:hidden w-10 h-10 rounded-lg flex items-center justify-center text-ink-600 hover:bg-ink-50"
             >
               <div className="flex flex-col gap-1">
                 <span className="w-5 h-0.5 bg-ink-600" />
@@ -107,8 +111,8 @@ export default function Header({ current, navigate, unreadNotifications, unreadM
       {menuOpen && (
         <div className="fixed inset-0 z-50 md:hidden" onClick={() => setMenuOpen(false)}>
           <div className="absolute inset-0 bg-ink-900/30 backdrop-blur-sm animate-fade-in" />
-          <div className="absolute right-0 top-0 bottom-0 w-64 bg-white shadow-xl p-4 animate-slide-down" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setMenuOpen(false)} className="w-10 h-10 flex items-center justify-center text-ink-500 hover:bg-ink-50 rounded-lg mb-4">
+          <div className="absolute right-0 top-0 bottom-0 w-64 max-w-full overflow-y-auto bg-white shadow-xl p-4 animate-slide-down" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setMenuOpen(false)} aria-label="メニューを閉じる" className="touch-target w-10 h-10 flex items-center justify-center text-ink-500 hover:bg-ink-50 rounded-lg mb-4">
               <X size={20} />
             </button>
             {navItems.map(({ screen, label, icon: Icon }) => (

@@ -42,7 +42,7 @@ export default function BottomNav({ current, navigate }: BottomNavProps) {
               key={screen}
               onClick={() => navigate(screen)}
               aria-current={isActive(screen) ? 'page' : undefined}
-              className={`flex flex-col items-center gap-0.5 px-2 py-1 border-b-2 transition-colors ${
+              className={`touch-target flex flex-col items-center justify-center gap-0.5 px-2 py-1 border-b-2 transition-colors ${
                 isActive(screen) ? 'border-gold-500 text-gold-700' : 'border-transparent text-ink-400'
               }`}
             >

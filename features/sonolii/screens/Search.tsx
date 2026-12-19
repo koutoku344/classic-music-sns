@@ -220,7 +220,7 @@ export default function Search({ navigate }: SearchProps) {
           </div>
           <button type="button" aria-expanded={!!draft} aria-controls="search-filters"
             onClick={() => setDraft(draft ? null : current)}
-            className={`flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium ${draft || tags.length ? 'bg-teal-50 border-teal-200 text-teal-800' : 'bg-white border-ink-200 text-ink-700'}`}>
+            className={`touch-target flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium ${draft || tags.length ? 'bg-teal-50 border-teal-200 text-teal-800' : 'bg-white border-ink-200 text-ink-700'}`}>
             <SlidersHorizontal size={16} /> 絞り込み
             <ChevronDown size={14} className={draft ? 'rotate-180' : ''} />
           </button>
@@ -263,9 +263,9 @@ export default function Search({ navigate }: SearchProps) {
               )}
               <div className="flex items-center justify-end gap-3">
                 <button type="button" onClick={() => { setDraft(emptyFilters); setPickerVersion(v => v + 1); }}
-                  className="px-3 py-2 text-sm text-ink-600">リセット</button>
+                  className="touch-target px-3 py-2 text-sm text-ink-600">リセット</button>
                 <button type="button" onClick={() => applyFilters(draft)}
-                  className="h-9 rounded-lg bg-teal-600 px-5 text-sm font-medium text-white hover:bg-teal-700">適用</button>
+                  className="touch-target h-9 rounded-lg bg-teal-600 px-5 text-sm font-medium text-white hover:bg-teal-700">適用</button>
               </div>
             </div>
           )}

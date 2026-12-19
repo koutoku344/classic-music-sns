@@ -53,7 +53,7 @@ export default function FollowList({ kind, navigate }: Props) {
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
       <button type="button" onClick={() => backTo(navigate, 'myPage')}
-        className="mb-4 inline-flex items-center gap-2 text-sm text-ink-600">
+        className="touch-target mb-4 inline-flex items-center gap-2 text-sm text-ink-600">
         <ArrowLeft size={18} aria-hidden="true" /> 戻る
       </button>
       <h1 className="mb-4 font-serif text-xl font-bold text-ink-900">{title}</h1>

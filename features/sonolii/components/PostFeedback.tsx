@@ -222,7 +222,7 @@ export default function PostFeedback({
               </span>
             )}
             {item.audio_timestamp_seconds !== null && (
-              <button type="button" className="inline-flex items-center gap-1 text-xs text-teal-700 mr-2"
+              <button type="button" className="touch-target inline-flex items-center gap-1 text-xs text-teal-700 mr-2"
                 disabled={!hasAudio}
                 onClick={() => onSeek(item.audio_timestamp_seconds!)}>
                 <Clock3 size={13} /> {formatTime(item.audio_timestamp_seconds)}
@@ -234,13 +234,13 @@ export default function PostFeedback({
         {!deleted && (
           <div className="flex flex-wrap items-center gap-4 mt-2 text-xs text-ink-500">
             <button type="button" disabled={busy} onClick={() => void toggleCommentLike(item)}
-              className={item.liked_by_me ? 'text-rose-600 flex items-center gap-1' : 'flex items-center gap-1'}>
+              className={item.liked_by_me ? 'touch-target text-rose-600 flex items-center gap-1' : 'touch-target flex items-center gap-1'}>
               <Heart size={14} fill={item.liked_by_me ? 'currentColor' : 'none'}/>
               {item.like_count}
             </button>
             {commentsEnabled && (
               <button type="button" disabled={busy} onClick={() => beginReply(item)}
-                className="inline-flex items-center gap-1"><Reply size={14}/> 返信</button>
+                className="touch-target inline-flex items-center gap-1"><Reply size={14}/> 返信</button>
             )}
             {canDelete && (
               <button type="button" disabled={busy} onClick={() => void removeComment(item)}
@@ -318,11 +318,11 @@ export default function PostFeedback({
       <ContentActions kind="post" id={postId} getToken={getToken}>
         <button type="button" disabled={busy || loading} onClick={() => void togglePostLike()}
           aria-pressed={postLikes.likedByMe} aria-label={`いいね ${postLikes.likeCount}件`}
-          className={postLikes.likedByMe ? 'inline-flex items-center gap-1 text-rose-600' : 'inline-flex items-center gap-1'}>
+          className={postLikes.likedByMe ? 'touch-target inline-flex items-center gap-1 text-rose-600' : 'touch-target inline-flex items-center gap-1'}>
           <Heart size={16} fill={postLikes.likedByMe ? 'currentColor' : 'none'} />
           {postLikes.likeCount}
         </button>
-        <button type="button" className="inline-flex items-center gap-1"
+        <button type="button" className="touch-target inline-flex items-center gap-1"
           aria-label={`コメント ${commentCount}件`}
           onClick={() => {
             const target = commentsRef.current;

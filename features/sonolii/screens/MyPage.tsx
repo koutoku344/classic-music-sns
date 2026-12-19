@@ -266,7 +266,7 @@ export default function MyPage({ navigate }: MyPageProps) {
             <div className="flex flex-wrap items-center gap-x-5">
               {(['followers', 'following'] as const).map(kind => (
                 <button key={kind} type="button" onClick={() => navigate(kind)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-md text-sm text-ink-600 hover:text-teal-700 focus-visible:outline-teal-600">
+                  className="touch-target inline-flex min-h-10 items-center gap-1.5 rounded-md text-sm text-ink-600 hover:text-teal-700 focus-visible:outline-teal-600">
                   <span className="font-semibold tabular-nums text-ink-900">
                     {followCounts?.[kind].toLocaleString('ja-JP') ?? '—'}
                   </span>
