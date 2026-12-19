@@ -586,3 +586,33 @@ test('STEP15-O likes start with viewer state and toggle without navigating away'
   assert.match(feed, /await setPostLiked\(id, liked, getToken\)[^]*await getPostLikes\(id, getToken\)/);
   assert.match(feed, /liked_by_me: status.likedByMe, like_count: status.likeCount/);
 });
+
+test('STEP15-Q recent chart covers four consecutive weeks with one total per day', async () => {
+  const { practiceWeeks, shortTime } = await import('../../features/sonolii/lib/practiceWeeks.ts');
+  const rows = [
+    { id: 'old', practice_date: '2025-12-31', duration_minutes: 90 },
+    { id: 'first', practice_date: '2026-01-01', duration_minutes: 20 },
+    { id: 'a', practice_date: '2026-01-28', duration_minutes: 25 },
+    { id: 'b', practice_date: '2026-01-28', duration_minutes: 45 },
+    { id: 'future', practice_date: '2026-01-29', duration_minutes: 30 },
+  ];
+  const weeks = practiceWeeks(rows, '2026-01-28');
+  assert.deepEqual(weeks.map(w => w.length), [7,7,7,7]);
+  assert.deepEqual(weeks.map(w => w[0].date), ['2026-01-01','2026-01-08','2026-01-15','2026-01-22']);
+  assert.equal(weeks[0][1].minutes, 0);
+  assert.equal(weeks[3][6].minutes, 70);
+  assert.deepEqual(weeks.flat().flatMap(d => d.rows.map(r => r.id)), ['first','a','b']);
+  assert.deepEqual([0,45,60,70].map(shortTime), ['0m','45m','1h','1h10m']);
+  assert.equal(practiceWeeks([], '2024-03-01')[3][5].date, '2024-02-29');
+  assert.equal(practiceWeeks([], '2026-01-01')[0][0].date, '2025-12-05');
+});
+
+test('STEP15-Q daily bars open a single record or expose all sessions and preserve history', () => {
+  const page = read('features/sonolii/screens/Practice.tsx');
+  const chart = read('features/sonolii/components/PracticeWeeks.tsx');
+  assert.match(page, /view === 'date' && !history && \(\s*<PracticeWeeks[^]*?navigate\('practiceDetail', \{ id \}\)/);
+  assert.match(page, /view === 'date' && history && [^]*dayGroups.map/);
+  assert.match(chart, /disabled=\{!rows.length\}/);
+  assert.match(chart, /if \(rows.length === 1\) openRecord\(rows\[0\].id\)/);
+  assert.match(chart, /active.rows.map[^]*openRecord\(row.id\)/);
+});

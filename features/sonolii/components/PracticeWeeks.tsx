@@ -1,0 +1,84 @@
+import { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import type { PracticeRow } from '../lib/practiceApi';
+import { practiceWeeks, shortTime } from '../lib/practiceWeeks';
+
+type Props = {
+  records: PracticeRow[];
+  today: string;
+  openRecord: (id: string) => void;
+};
+
+function shortDate(date: string) {
+  return Number(date.slice(5, 7)) + '/' + Number(date.slice(8));
+}
+
+export default function PracticeWeeks({ records, today, openRecord }: Props) {
+  const weeks = useMemo(() => practiceWeeks(records, today), [records, today]);
+  const [index, setIndex] = useState(weeks.length - 1);
+  const [selected, setSelected] = useState('');
+  const days = weeks[index];
+  const active = days.find(day => day.date === selected);
+  const total = days.reduce((sum, day) => sum + day.minutes, 0);
+  const peak = Math.max(1, ...weeks.flat().map(day => day.minutes));
+
+  function changeWeek(next: number) {
+    setSelected('');
+    setIndex(next);
+  }
+
+  return (
+    <section className="community-entry" aria-label="直近4週間の日別練習時間">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <h2 className="text-sm font-semibold">直近4週間</h2>
+        <div className="flex items-center text-sm">
+          <button type="button" aria-label="前の週" disabled={index === 0}
+            className="p-3 disabled:opacity-30" onClick={() => changeWeek(index - 1)}>
+            <ChevronLeft size={18} />
+          </button>
+          <span className="text-gold-700">第{index + 1}週</span>
+          <button type="button" aria-label="次の週" disabled={index === weeks.length - 1}
+            className="p-3 disabled:opacity-30" onClick={() => changeWeek(index + 1)}>
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      </div>
+      <p className="text-xs text-ink-500 mb-4" aria-live="polite">
+        第{index + 1}週　{shortDate(days[0].date)} 〜 {shortDate(days[days.length - 1].date)}　合計 {total}分
+      </p>
+      <div className="grid grid-cols-7 tabular-nums text-[10px] sm:text-xs">
+        {days.map(({ date, minutes, rows }) => (
+          <button key={date} type="button" disabled={!rows.length}
+            aria-label={`${date}、${minutes}分、${rows.length}件`}
+            aria-expanded={rows.length > 1 ? selected === date : undefined}
+            onClick={() => {
+              if (rows.length === 1) openRecord(rows[0].id);
+              else setSelected(selected === date ? '' : date);
+            }}
+            className="group min-w-0 disabled:cursor-default">
+            <span className="flex h-40 flex-col justify-end items-center border-b border-ink-300">
+              <span className={minutes ? 'text-ink-800 mb-1' : 'text-ink-400 mb-1'}>{shortTime(minutes)}</span>
+              <span className={`w-1/2 max-w-9 group-hover:bg-gold-500 ${selected === date ? 'bg-gold-500' : 'bg-teal-400'}`}
+                style={{ height: minutes ? Math.max(3, 128 * minutes / peak) : 0 }} />
+            </span>
+            <span className={`block pt-2 ${date === today ? 'text-gold-700' : 'text-ink-500'}`}>{shortDate(date)}</span>
+          </button>
+        ))}
+      </div>
+      {active && (
+        <div className="mt-5 text-sm">
+          <h3 className="text-gold-700">{shortDate(active.date)} の練習記録</h3>
+          {active.rows.map(row => (
+            <button key={row.id} type="button" onClick={() => openRecord(row.id)}
+              className="flex w-full items-center justify-between gap-3 border-b border-ink-100 py-3 text-left hover:bg-teal-50">
+              <span className="min-w-0">{row.composer_name} / {row.piece_title}
+                {row.comment && <span className="block text-xs text-ink-500">{row.comment}</span>}
+              </span>
+              <span className="shrink-0 text-teal-700">{row.duration_minutes}分</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
