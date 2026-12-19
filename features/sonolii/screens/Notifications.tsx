@@ -7,21 +7,21 @@ import { useAuth } from '@clerk/react';
 import { Bell, Heart, MessageCircle, UserPlus, Check, RefreshCw, ChevronRight } from 'lucide-react';
 import {
   listNotifications, getUnreadNotificationCount, markNotificationRead,
-  markAllNotificationsRead, decideFollowRequest, type NotificationRow,
+  markAllNotificationsRead, decideFollowRequest, type NotificationRow, type NotificationType,
 } from '../lib/notificationApi';
 
-const labels: Record<string, string> = {
-  post_like: 'あなたの投稿にいいねがありました',
-  post_comment: 'あなたの投稿にコメントがありました',
-  comment_reply: 'あなたのコメントに返信がありました',
-  comment_like: 'あなたのコメントにいいねがありました',
-  follow: 'フォローされました',
-  follow_request: 'フォロー申請が届きました',
-  follow_accepted: 'フォロー申請が承認されました',
-  recruitment_application: 'あなたの募集に応募がありました',
-  recruitment_accepted: 'あなたの募集応募を承認しました',
-  recruitment_rejected: 'あなたの募集応募を却下しました',
-  direct_message: 'メッセージが届きました',
+const labels: Record<NotificationType, string> = {
+  post_like: 'があなたの投稿にいいねしました',
+  post_comment: 'があなたの投稿にコメントしました',
+  comment_reply: 'があなたのコメントに返信しました',
+  comment_like: 'があなたのコメントにいいねしました',
+  follow: 'があなたをフォローしました',
+  follow_request: 'からフォロー申請が届きました',
+  follow_accepted: 'があなたのフォロー申請を承認しました',
+  recruitment_application: 'があなたの募集に応募しました',
+  recruitment_accepted: 'があなたの応募を承認しました',
+  recruitment_rejected: 'があなたの応募を却下しました',
+  direct_message: 'からメッセージが届きました',
 };
 
 function NoticeIcon({ type }: { type: string }) {
@@ -141,32 +141,15 @@ export default function Notifications({ navigate }: {
     }
   };
 
-  const openNotification = (item: NotificationRow) => {
-    if (item.type === 'direct_message') {
-      if(item.conversationId)navigate('conversation',{id:item.conversationId});
-      return;
-    }
-    if (item.type.startsWith('recruitment_')) {
-      if (item.recruitmentId) navigate('recruitmentDetail', { id: item.recruitmentId, from: 'notifications' });
-      return;
-    }
-    if (['follow', 'follow_request', 'follow_accepted'].includes(item.type)) {
-      if (item.actorId) navigate('userProfile', { id: item.actorId, from: 'notifications' });
-      return;
-    }
-    if (['post_like', 'post_comment', 'comment_reply', 'comment_like'].includes(item.type)) {
-      navigate('postDetail', item.targetPostId
-        ? { id: item.targetPostId, from: 'notifications' }
-        : { id: item.id, from: 'notifications', unavailable: '1' });
-    }
-  };
+  function openProfile(item: NotificationRow) {
+    if (item.actorId) navigate('userProfile', { id: item.actorId, from: 'notifications' });
+  }
 
-  const canOpen = (item: NotificationRow) =>
-    (item.type === 'direct_message' && !!item.conversationId) ||
-    (item.type.startsWith('recruitment_') && !!item.recruitmentId) ||
-    ['follow', 'follow_request', 'follow_accepted'].includes(item.type)
-      ? !!item.actorId
-      : ['post_like', 'post_comment', 'comment_reply', 'comment_like'].includes(item.type);
+  function openPost(item: NotificationRow) {
+    navigate('postDetail', item.targetPostId
+      ? { id: item.targetPostId, from: 'notifications' }
+      : { id: item.id, from: 'notifications', unavailable: '1' });
+  }
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
@@ -183,8 +166,8 @@ export default function Notifications({ navigate }: {
             </button>
             <button type="button" onClick={() => void markAllRead()}
               disabled={loading || allBusy || !!busyId || unread === 0}
-              className="px-3 py-2 rounded-lg bg-teal-600 text-white text-sm disabled:opacity-50">
-              すべて既読
+              className="toolbar-submit rounded-xl bg-teal-600 text-white hover:bg-teal-700 disabled:opacity-50">
+              全て既読
             </button>
           </div>
         )}
@@ -198,57 +181,39 @@ export default function Notifications({ navigate }: {
         <>
           <div className="community-entry divide-y divide-ink-100">
             {items.map(item => {
-              const actionable = canOpen(item);
+              const postNotice = ['post_like', 'post_comment', 'comment_like', 'comment_reply'].includes(item.type);
+              const name = (item.actorName || 'ユーザー') + 'さん';
+              const message = labels[item.type];
+              const { recruitmentId, conversationId } = item;
               return (
-                <div key={item.id}
-                  role={actionable ? 'link' : undefined}
-                  tabIndex={actionable ? 0 : undefined}
-                  onClick={actionable ? () => openNotification(item) : undefined}
-                  onKeyDown={actionable ? event => {
-                    if (event.target === event.currentTarget
-                      && (event.key === 'Enter' || event.key === ' ')) {
-                      event.preventDefault();
-                      openNotification(item);
-                    }
-                  } : undefined}
-                  aria-label={actionable
-                    ? `${item.actorName ?? 'ユーザー'}: ${labels[item.type] ?? '通知'}を開く`
-                    : undefined}
-                  className={`flex items-start gap-3 p-4 ${!item.readAt ? 'bg-teal-50/40' : ''} ${actionable
-                    ? 'cursor-pointer hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600'
-                    : 'text-ink-400'}`}>
-                  <div className="flex-shrink-0 pt-1"><NoticeIcon type={item.type} /></div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-ink-800">
-                      {item.actorId && <span className="mr-2"><ProfileImage userId={item.actorId} size={24} /></span>}
-                      {item.actorName ? <span className="font-semibold">{item.actorName}さんが </span> : null}
-                      {labels[item.type] ?? '新しいお知らせがあります'}
-                    </p>
-                    <time className="text-xs text-ink-400" dateTime={item.createdAt}>
+                <div key={item.id} className={`flex items-start gap-2 py-4 px-1 sm:px-3 ${!item.readAt ? 'bg-teal-50/40' : ''}`}>
+                  <div className="shrink-0 pt-1"><NoticeIcon type={item.type} /></div>
+                  <div className="flex-1 min-w-0 text-sm text-ink-800">
+                    {item.actorId ? (
+                      <button type="button" onClick={() => openProfile(item)}
+                        className="max-w-full align-middle font-semibold text-teal-700 hover:underline">
+                        <span className="mr-2"><ProfileImage userId={item.actorId} size={24} /></span>{name}
+                      </button>
+                    ) : name}
+                    {item.type === 'direct_message' && conversationId ? (
+                      <button type="button" className="text-left hover:underline"
+                        onClick={() => navigate('conversation', { id: conversationId })}>{message}</button>
+                    ) : item.type.startsWith('recruitment_') && recruitmentId ? (
+                      <button type="button" className="text-left hover:underline"
+                        onClick={() => navigate('recruitmentDetail', { id: recruitmentId, from: 'notifications' })}>{message}</button>
+                    ) : message}
+                    <time className="block mt-1 text-xs text-ink-400" dateTime={item.createdAt}>
                       {new Date(item.createdAt).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' })}
                     </time>
+                    {item.type === 'follow_request' && item.pendingFollowId && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        <button type="button" disabled={!!decisionBusyId} onClick={() => void decide(item, 'reject')}
+                          className="px-3 py-1.5 text-xs rounded-lg border border-ink-200 disabled:opacity-50">却下</button>
+                        <button type="button" disabled={!!decisionBusyId} onClick={() => void decide(item, 'accept')}
+                          className="px-3 py-1.5 text-xs rounded-lg bg-teal-700 text-white disabled:opacity-50">承認</button>
+                      </div>
+                    )}
                   </div>
-                  {item.type === 'follow_request' && (
-                    <div className="flex flex-col gap-2 items-end" onClick={event => event.stopPropagation()}>
-                      {item.actorId && (
-                        <button type="button"
-                          className="text-xs text-teal-700 hover:underline"
-                          onClick={() => navigate('userProfile', { id: item.actorId!, from: 'notifications' })}>
-                          プロフィールを見る
-                        </button>
-                      )}
-                      {item.pendingFollowId ? (
-                        <div className="flex gap-2">
-                          <button type="button" disabled={!!decisionBusyId}
-                            onClick={() => void decide(item, 'reject')}
-                            className="px-3 py-1.5 text-xs rounded-lg border border-ink-200 disabled:opacity-50">却下</button>
-                          <button type="button" disabled={!!decisionBusyId}
-                            onClick={() => void decide(item, 'accept')}
-                            className="px-3 py-1.5 text-xs rounded-lg bg-teal-700 text-white disabled:opacity-50">承認</button>
-                        </div>
-                      ) : <span className="text-xs text-ink-400">対応済み・申請取消</span>}
-                    </div>
-                  )}
                   {!item.readAt && (
                     <button type="button"
                       onClick={event => { event.stopPropagation(); void markRead(item); }}
@@ -259,7 +224,12 @@ export default function Notifications({ navigate }: {
                       <Check size={15} /> 既読
                     </button>
                   )}
-                  {actionable && <ChevronRight size={18} aria-hidden="true" className="text-ink-400 flex-shrink-0 mt-1" />}
+                  {postNotice && (
+                    <button type="button" onClick={() => openPost(item)} aria-label={name + 'の通知の対象投稿を開く'}
+                      className="shrink-0 p-2 text-ink-400 hover:text-teal-700">
+                      <ChevronRight size={18} aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -276,9 +246,6 @@ export default function Notifications({ navigate }: {
               {moreBusy ? '読み込み中…' : 'もっと見る'}
             </button>
           )}
-          <p className="mt-4 text-xs text-ink-400">
-            通知を押すと対象の投稿、プロフィール、募集に移動します。閲覧権限がない投稿は、詳細画面で閲覧できない旨を表示します。
-          </p>
         </>
       )}
     </div>

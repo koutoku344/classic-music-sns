@@ -482,13 +482,14 @@ test('STEP15-K post and practice share a single open section and protect active 
     const source = read('features/sonolii/screens/' + name + '.tsx');
     assert.match(source, /expanded=\{picker === 'audio'\}/);
     assert.match(source, /expanded=\{picker === 'piece'\}/);
-    assert.match(source, /<PiecePicker inline disabled=\{audioBusy\}/);
+    assert.match(source, /<PiecePicker inline disabled=\{audioBusy(?: \|\| saving)?\}/);
   }
   const audio = read('features/sonolii/components/PracticeAudioPicker.tsx');
   assert.match(audio, /今すぐ録音[\s\S]*ファイルから選択[\s\S]*保存済み音声から選択/);
   assert.match(audio, /preparing \|\| recording \|\| uploading/);
   assert.match(audio, /onChange\(id\);[\s\S]*?onExpandedChange\(false\)/);
-  assert.match(audio, /音声は非公開で保存されます/);
+  assert.doesNotMatch(audio, /音声は非公開で保存されます/);
+  assert.match(audio, /contextLabel === '投稿' [^}]+: '音声'/);
 });
 
 test('STEP15-L standalone marks are removed while required fields retain validation', () => {
@@ -542,7 +543,7 @@ test('STEP15-P straight menu accents and separate double rules on community entr
   assert.match(css, /\.community-entry\s*\{[^}]*border-inline-start: 4px solid/);
   assert.match(css, /\.community-entry::before\s*\{[^}]*inset-block: 14px 0;[^}]*width: 1px/);
   assert.doesNotMatch(css, /\.community-entry::after/);
-  assert.match(css, /\.community-filters::before, \.community-create::after[^}]*width: 4px/);
+  assert.match(css, /\.community-filters::before[^}]*width: 4px/);
   assert.match(css, /\.community-filters::before\s*\{[^}]*box-shadow: 7px 0/);
 });
 
@@ -630,8 +631,10 @@ test('Calendar weeks cover 4 to 6 rows including months beginning on Sunday', as
 test('STEP15-Q daily bars open a single record or expose all sessions and preserve history', () => {
   const page = read('features/sonolii/screens/Practice.tsx');
   const chart = read('features/sonolii/components/PracticeWeeks.tsx');
-  assert.match(page, /view === 'date' && !history && \(\s*<PracticeWeeks[^]*?navigate\('practiceDetail', \{ id \}\)/);
-  assert.match(page, /view === 'date' && history && [^]*dayGroups.map/);
+  assert.match(page, /isSignedIn && \(\s*<PracticeWeeks[^]*?view=\{view\}[^]*?navigate\('practiceDetail', \{ id \}\)/);
+  assert.match(page, /history \? \([^]*?shiftMonth\(-1\)[^]*?\) : \([^]*?練習時間の実績/);
+  assert.match(page, /getAllPractices\(getToken, from, to\)/);
+  assert.match(chart, /曲名の凡例/);
   assert.match(chart, /disabled=\{!rows.length\}/);
   assert.match(chart, /if \(rows.length === 1\) openRecord\(rows\[0\].id\)/);
   assert.match(chart, /active.rows.map[^]*openRecord\(row.id\)/);
@@ -666,7 +669,7 @@ test('STEP15-S compact actions and form labels match the practice and community 
   assert.match(practice, /aria-pressed=\{!history\} className="community-filter">\s*練習管理/);
   assert.match(practice, /aria-pressed=\{history\} className="community-filter">\s*過去の練習/);
   assert.match(practice, /toolbar-submit bg-teal-600[^"]*">\s*練習記録/);
-  assert.match(practice, /\{p.total\}分<\/p>/);
+  assert.match(read('features/sonolii/components/PracticeWeeks.tsx'), /\{minutes\}分<\/span>/);
   assert.doesNotMatch(practice, /p\.count|過去の練習を見る/);
   assert.match(screen('CreatePractice'), /editId \? '変更を保存' : '記録'/);
   assert.doesNotMatch(screen('CreatePractice'), /練習を記録/);
@@ -682,4 +685,42 @@ test('STEP15-S profile save returns to MyPage only after a successful response',
   assert.doesNotMatch(save.slice(save.indexOf('catch')), /navigate\(/);
   assert.match(settings, /saving \? '保存中...' : '保存'/);
   assert.doesNotMatch(settings, /「保存する」/);
+});
+
+test('STEP15-T weekly piece bars use the selected month, keep distinct IDs and link every session', async () => {
+  const { practiceWeeks, groupPracticePieces } = await import('../../features/sonolii/lib/practiceWeeks.ts');
+  const records = ['02-28','03-01','03-02','03-08','03-08','03-09'].map((date, i) => ({
+    id: String(i), practice_date: '2026-' + date, composer_name: 'Bach', piece_title: 'Suite',
+    piece_id: i === 4 ? null : 'x', user_piece_id: i === 4 ? 'x' : null, duration_minutes: 15,
+  }));
+  const weeks = practiceWeeks(records, '2026-03-01');
+  const pieces = groupPracticePieces(weeks[1].flatMap(day => day.rows));
+  assert.deepEqual(pieces.map(p => p.minutes), [30,15]);
+  assert.deepEqual(pieces[0].rows.map(row => row.id), ['2','3']);
+  assert.equal(pieces[0].label, 'Bach / Suite');
+  assert.equal(groupPracticePieces(weeks[5].flatMap(day => day.rows)).length, 0);
+});
+
+test('STEP15-T post images use a direct multiple file picker and new audio waits for confirmation', () => {
+  const post = read('features/sonolii/screens/CreatePost.tsx');
+  const images = read('features/sonolii/components/PostImagePicker.tsx');
+  const audio = read('features/sonolii/components/PracticeAudioPicker.tsx');
+  assert.doesNotMatch(post, /'image' &&|setPanel\('image'\)|メッセージ・音声・画像のいずれか/);
+  assert.doesNotMatch(images, /listPastImages|保存済み画像/);
+  assert.match(images, /type="file"[^>]*multiple/);
+  assert.match(images, /input.current\?\.click\(\)/);
+  assert.match(post, /onStageFile=\{setDraftAudio\}/);
+  assert.match(post, /保存して入力画面に戻る/);
+  assert.doesNotMatch(post.slice(post.indexOf('function closeAudio'), post.indexOf('async function commitAudio')), /uploadAudio|setAudioId|setPiece\(/);
+  assert.match(post, /draftAudio instanceof File \? await uploadAudio\(draftAudio, getToken\) : draftAudio/);
+  assert.match(audio, /if \(onStageFile\) \{[^]*stageFile\(file\);[^]*return;[^]*await uploadAudio/);
+});
+
+test('STEP15-T compact actions and accessible headings', () => {
+  const screen = name => read('features/sonolii/screens/' + name + '.tsx');
+  assert.match(read('app/globals.css'), /\.toolbar-submit \{[^}]*height: 36px;[^}]*font-weight: 600/);
+  assert.match(screen('Search'), /h-9 [^"]+">適用<\/button>/);
+  assert.match(screen('Notifications'), /toolbar-submit[^>]*>\s*全て既読/);
+  for (const page of ['Messages', 'AccountSettings', 'Repertoire']) assert.match(screen(page), /<h1 className="sr-only">/);
+  assert.doesNotMatch(screen('Recording'), /WebMでは標準プレイヤー/);
 });

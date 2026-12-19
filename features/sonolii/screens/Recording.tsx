@@ -233,9 +233,6 @@ export default function Recording({ navigate }: RecordingProps) {
               </p>
             </div>
             {previewUrl && <AudioPreview key={previewUrl} src={previewUrl} />}
-            <p className="text-xs text-ink-400">
-              WebMでは標準プレイヤーの時間が0:00になることがあります。上の録音時間が実測値です。
-            </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button type="button" disabled={saving} onClick={() => void startRecording()}
                 className="flex items-center gap-1.5 px-4 py-2.5 bg-white border border-ink-200 text-ink-700 rounded-xl text-sm font-medium hover:bg-ink-50 disabled:opacity-40">

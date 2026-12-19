@@ -1,4 +1,4 @@
-import { practiceWeeks } from '../lib/practiceWeeks';
+import { groupPracticePieces, practiceWeeks } from '../lib/practiceWeeks';
 import PracticeWeeks from '../components/PracticeWeeks';
 import { userMessage } from '../lib/userMessage';
 import { useEffect, useMemo, useState } from 'react';
@@ -7,7 +7,7 @@ import type { ScreenName } from '../types';
 import { getAllPractices, todayLocal } from '../lib/practiceApi';
 import type { PracticeRow } from '../lib/practiceApi';
 import PracticeDonut, { type DonutItem } from '../components/PracticeDonut';
-import { Calendar, ChevronLeft, ChevronRight, Clock, Music2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 type Props = { navigate: (s: ScreenName, params?: Record<string, string>) => void };
 type View = 'date' | 'piece';
@@ -31,7 +31,9 @@ export default function Practice({ navigate }: Props) {
   const [month, setMonth] = useState(() => ({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 }));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const fromTo = history ? monthBounds(month.year, month.month) : undefined;
+  const now = todayLocal();
+  const currentMonth = history ? month : { year: Number(now.slice(0, 4)), month: Number(now.slice(5, 7)) };
+  const [from, to] = monthBounds(currentMonth.year, currentMonth.month);
 
   useEffect(() => {
     if (!isLoaded) {
@@ -47,7 +49,7 @@ export default function Practice({ navigate }: Props) {
     setError('');
     (async () => {
       try {
-        const rows = await getAllPractices(getToken, fromTo?.[0], fromTo?.[1]);
+        const rows = await getAllPractices(getToken, from, to);
         if (active) {
           setRecords(rows);
         }
@@ -62,53 +64,17 @@ export default function Practice({ navigate }: Props) {
       }
     })();
     return () => { active = false; };
-  }, [isLoaded, isSignedIn, getToken, history, month.year, month.month]);
+  }, [isLoaded, isSignedIn, getToken, from, to]);
 
-  const now = todayLocal();
-  const today = new Date(Number(now.slice(0, 4)), Number(now.slice(5, 7)) - 1, Number(now.slice(8, 10)));
-  const weeks = useMemo(() => practiceWeeks(records, now), [records, now]);
-  const currentWeek = weeks.findIndex(days => days.some(day => day.date === now));
-  const periodDays = period === 'month' ? weeks.flat() : weeks[currentWeek];
+  const weeks = useMemo(() => practiceWeeks(records, from), [records, from]);
+  const currentWeek = Math.max(0, weeks.findIndex(days => days.some(day => day.date === now)));
+  const days = weeks.flat();
+  const periodDays = period === 'month' ? days : weeks[currentWeek];
   const actualMinutes = periodDays.reduce((total, day) =>
     period === 'today' && day.date !== now ? total : total + day.minutes, 0);
-  const currentMonth = history ? month : { year: today.getFullYear(), month: today.getMonth() + 1 };
-  const monthRange = monthBounds(currentMonth.year, currentMonth.month);
-  const monthRecords = records.filter(r => r.practice_date >= monthRange[0] && r.practice_date <= monthRange[1]);
-  const dailyMinutes = new Map<string, number>();
-  const pieceMinutes = new Map<string, DonutItem>();
-  for (const record of monthRecords) {
-    dailyMinutes.set(record.practice_date, (dailyMinutes.get(record.practice_date) ?? 0) + record.duration_minutes);
-    const pieceKey = record.user_piece_id ?? record.piece_id ?? record.piece_title;
-    const old = pieceMinutes.get(pieceKey);
-    pieceMinutes.set(pieceKey, {
-      label: `${record.composer_name} / ${record.piece_title}`,
-      minutes: (old?.minutes ?? 0) + record.duration_minutes,
-    });
-  }
   const chartItems: DonutItem[] = view === 'date'
-    ? [...dailyMinutes].sort(([a], [b]) => a.localeCompare(b)).map(([label, minutes]) => ({ label, minutes }))
-    : [...pieceMinutes.values()].sort((a, b) => b.minutes - a.minutes);
-  const dayGroups = useMemo(() => {
-    if (!history || view !== 'date') return [];
-    const map = new Map<string, PracticeRow[]>();
-    records.forEach((record) => {
-      const existing = map.get(record.practice_date) ?? [];
-      map.set(record.practice_date, [...existing, record]);
-    });
-    return [...map];
-  }, [records, history, view]);
-  const byPiece = useMemo(() => {
-    if (view !== 'piece') return [];
-    const map = new Map<string, { composer: string; title: string; total: number; records: PracticeRow[] }>();
-    records.forEach(r => {
-      const key = r.user_piece_id ? `user:${r.user_piece_id}` : `master:${r.piece_id}`;
-      const item = map.get(key) ?? { composer: r.composer_name, title: r.piece_title, total: 0, records: [] };
-      item.total += r.duration_minutes;
-      item.records.push(r);
-      map.set(key, item);
-    });
-    return [...map.values()].sort((a, b) => b.total - a.total);
-  }, [records, view]);
+    ? days.map(day => ({ label: day.date, minutes: day.minutes }))
+    : groupPracticePieces(days.flatMap(day => day.rows));
 
   function shiftMonth(delta: number) {
     const d = new Date(month.year, month.month - 1 + delta, 1);
@@ -165,55 +131,9 @@ export default function Practice({ navigate }: Props) {
         title={history ? `${month.year}年${month.month}月の練習時間の内訳` : '今月の練習時間の内訳'} />}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {!isSignedIn && isLoaded && <p>練習記録を見るにはログインしてください。</p>}
-      {!loading && !error && isSignedIn && records.length === 0 && !history && view === 'piece' && <p className="text-sm text-ink-500">練習記録はまだありません。</p>}
-      {!loading && !error && isSignedIn && view === 'date' && !history && (
-        <PracticeWeeks key={now} weeks={weeks} currentWeek={currentWeek} today={now}
+      {!loading && !error && isSignedIn && (
+        <PracticeWeeks key={from} weeks={weeks} currentWeek={currentWeek} today={now} view={view}
           openRecord={id => navigate('practiceDetail', { id })} />
-      )}
-      {!loading && !error && isSignedIn && view === 'date' && history && (
-        <div className="space-y-5">
-          {dayGroups.map(([date, rows]) => (
-            <section key={date} className="community-entry space-y-2">
-              <div className="flex justify-between items-center text-sm text-ink-700">
-                <h2 className="font-semibold flex gap-2 items-center"><Calendar size={16} /> {date}</h2>
-                <span><Clock size={14}
-                  className="inline" /> 合計 {rows.reduce((sum, r) => sum + r.duration_minutes, 0)} 分</span>
-              </div>
-              {rows.map(r => (
-                <button key={r.id} onClick={() => navigate('practiceDetail', { id: r.id })}
-                  className="w-full border-b border-ink-100 py-3 text-left hover:bg-teal-50">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-2 text-sm text-ink-900">
-                      <Music2 size={16} className="text-teal-600" />
-                      <span><span
-                        className="italic text-ink-500">{r.composer_name}</span> / {r.piece_title}</span>
-                    </span>
-                    <span className="text-teal-700 text-sm font-semibold whitespace-nowrap">{r.duration_minutes}分</span>
-                  </div>
-                  {r.comment && <p className="text-xs text-ink-500 mt-2 pl-6">{r.comment}</p>}
-                </button>
-              ))}
-            </section>
-          ))}
-        </div>
-      )}
-      {!loading && !error && isSignedIn && view === 'piece' && (
-        <div className="space-y-4">
-          {byPiece.map((p, i) => (
-            <div key={i} className="community-entry">
-              <h2 className="text-sm font-semibold text-ink-900">{p.composer} / {p.title}</h2>
-              <p className="text-sm text-teal-700 mt-1">{p.total}分</p>
-              <div className="mt-3 space-y-1">
-                {p.records.map(r => (
-                  <button key={r.id} onClick={() => navigate('practiceDetail', { id: r.id })}
-                    className="w-full flex justify-between text-sm py-3 border-b border-ink-100 hover:bg-teal-50">
-                    <span>{r.practice_date}</span><span>{r.duration_minutes}分</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
       )}
     </div>
   );

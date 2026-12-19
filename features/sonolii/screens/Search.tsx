@@ -207,7 +207,7 @@ export default function Search({ navigate }: SearchProps) {
       </div>
 
       <div className="mb-4 space-y-3">
-        <div className="flex items-stretch gap-2">
+        <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
             <SearchIcon size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
             <input type="search" aria-label={tab === 'users' ? 'ユーザー名で検索' : '本文・作曲者・曲名で検索'}
@@ -219,7 +219,7 @@ export default function Search({ navigate }: SearchProps) {
           </div>
           <button type="button" aria-expanded={!!draft} aria-controls="search-filters"
             onClick={() => setDraft(draft ? null : current)}
-            className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium ${draft || tags.length ? 'bg-teal-50 border-teal-200 text-teal-800' : 'bg-white border-ink-200 text-ink-700'}`}>
+            className={`flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium ${draft || tags.length ? 'bg-teal-50 border-teal-200 text-teal-800' : 'bg-white border-ink-200 text-ink-700'}`}>
             <SlidersHorizontal size={16} /> 絞り込み
             <ChevronDown size={14} className={draft ? 'rotate-180' : ''} />
           </button>
@@ -264,7 +264,7 @@ export default function Search({ navigate }: SearchProps) {
                 <button type="button" onClick={() => { setDraft(emptyFilters); setPickerVersion(v => v + 1); }}
                   className="px-3 py-2 text-sm text-ink-600">リセット</button>
                 <button type="button" onClick={() => applyFilters(draft)}
-                  className="rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-700">適用する</button>
+                  className="h-9 rounded-lg bg-teal-600 px-5 text-sm font-medium text-white hover:bg-teal-700">適用</button>
               </div>
             </div>
           )}

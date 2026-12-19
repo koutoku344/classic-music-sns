@@ -10,6 +10,7 @@ type Props = {
   value: string | null;
   expanded: boolean;
   onExpandedChange: (open: boolean) => void;
+  onStageFile?: (file: File | null) => void;
   onChange: (id: string | null) => void;
   disabled?: boolean;
   onBusyChange?: (busy: boolean) => void;
@@ -18,7 +19,7 @@ type Props = {
 
 const MAX_SECONDS = 30 * 60;
 
-export default function PracticeAudioPicker({ getToken, value, expanded, onExpandedChange, onChange, disabled = false, onBusyChange, contextLabel = '練習記録' }: Props) {
+export default function PracticeAudioPicker({ getToken, value, expanded, onExpandedChange, onChange, onStageFile, disabled = false, onBusyChange, contextLabel = '練習記録' }: Props) {
   const panelId = useId();
   const [mode, setMode] = useState<'record' | 'file' | 'past' | null>(null);
   const [preparing, setPreparing] = useState(false);
@@ -108,7 +109,14 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
     return () => { active = false; };
   }, [value]);
 
+  function stageFile(file: File) {
+    setRecorded(file);
+    onStageFile?.(file);
+    setError('');
+  }
+
   function clearRecording() {
+    onStageFile?.(null);
     setRecorded(null);
     setRecordedSeconds(0);
     setSeconds(0);
@@ -117,8 +125,6 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
 
   async function startRecording() {
     setError('');
-    setRecorded(null);
-    setRecordedSeconds(0);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setError('このブラウザでは録音できません。Chrome等の対応ブラウザでお試しください。');
       return;
@@ -155,8 +161,8 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
         const elapsedMs = Math.max(1, Date.now() - recordStartedRef.current);
         setPreparing(true);
         void withWebmDuration(original, elapsedMs)
-          .then(file => setRecorded(file))
-          .catch(() => setRecorded(original))
+          .then(stageFile)
+          .catch(() => stageFile(original))
           .finally(() => setPreparing(false));
       };
       recorder.onerror = () => {
@@ -165,6 +171,7 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
         setRecording(false);
       };
       recorder.start(1000);
+      if (recorded) clearRecording();
       recordStartedRef.current = Date.now();
       setSeconds(0);
       setRecording(true);
@@ -182,6 +189,7 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
   }
 
   function selectAudio(id: string) {
+    setRecorded(null);
     onChange(id);
     setError('');
     setMode(null);
@@ -190,6 +198,17 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
 
   async function saveFile(file: File) {
     if (uploading || disabled) return;
+    if (onStageFile) {
+      if (!file.size || file.size > 200_000_000) {
+        setError('音声ファイルは200MB以下にしてください。');
+        return;
+      }
+      stageFile(file);
+      setRecordedSeconds(0);
+      setMode(null);
+      onExpandedChange(false);
+      return;
+    }
     setUploading(true);
     setError('');
     try {
@@ -242,25 +261,25 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-ink-800">音声（任意・最大1件）</h2>
+        <h2 className="text-sm font-semibold text-ink-800">{contextLabel === '投稿' ? '音声（任意・最大1件）' : '音声'}</h2>
         {value && (
           <button type="button" disabled={disabled || busy}
             onClick={() => { onChange(null); setError(''); }}
             className="text-xs text-red-600 disabled:opacity-50">紐づけを解除</button>
         )}
       </div>
-      <p className="text-xs text-ink-500">音声は非公開で保存されます。{contextLabel}から外しても音声自体は残ります。</p>
+      {onStageFile && <p className="text-xs text-ink-500">新しい音声は「保存して入力画面に戻る」で保存されます。</p>}
       <button type="button" aria-expanded={expanded} aria-controls={expanded ? panelId : undefined}
         disabled={disabled || busy} onClick={() => onExpandedChange(!expanded)}
         className="flex w-full items-center gap-2 line-field p-3 text-sm text-ink-700 hover:border-teal-400">
         <Mic size={17} className="text-teal-600" />
-        <span className="flex-1 text-left">{value ? '音声を変更' : '音声を選択'}</span>
+        <span className="flex-1 text-left">{value || (onStageFile && recorded) ? '音声を変更' : '音声を選択'}</span>
         <ChevronDown size={16} className={expanded ? 'rotate-180' : ''} />
       </button>
       {expanded && (
         <div id={panelId} className="divide-y divide-ink-100">
           <div>
-            {sourceButton('record', Mic, '今すぐ録音', recorded ? '未保存の録音を確認する' : 'マイクを使って録音する')}
+            {sourceButton('record', Mic, '今すぐ録音', recorded && recordedSeconds ? '未保存の録音を確認する' : 'マイクを使って録音する')}
             {mode === 'record' && (
               <div className="p-3 space-y-2">
                 <p className="text-xs text-ink-500">録音は30分で自動停止します。</p>
@@ -269,11 +288,11 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
                     <span className="text-sm font-mono text-red-700">● {minutes}</span>
                     <button type="button" onClick={stop} className="text-sm text-red-700 flex items-center gap-1"><StopCircle size={16}/>停止</button>
                   </div>
-                ) : !recorded && (
+                ) : (!recorded || !recordedSeconds) && (
                   <button type="button" onClick={() => void startRecording()} disabled={disabled || busy}
                     className="px-3 py-2 rounded-lg bg-teal-600 text-white text-sm disabled:opacity-50">録音を開始</button>
                 )}
-                {recorded && !recording && (
+                {recorded && recordedSeconds > 0 && !recording && (
                   <div className="space-y-3">
                     <p className="text-sm font-medium text-ink-700">録音完了・プレビュー</p>
                     <p className="text-xs text-ink-500">
@@ -281,7 +300,6 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
                       {' ・ '}{(recorded.size / 1_000_000).toFixed(1)}MB
                     </p>
                     {recordPreview && <AudioPreview key={recordPreview} src={recordPreview} />}
-                    <p className="text-xs text-ink-500">WebM形式では、Chromeの標準プレイヤーが再生時間を0:00と表示する場合があります。上記の録音時間が実測値です。</p>
                     <div className="flex flex-wrap gap-2">
                       <button type="button" disabled={uploading || disabled}
                         onClick={() => void startRecording()}
@@ -292,10 +310,10 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
                         className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-ink-200 text-sm disabled:opacity-50">
                         <X size={16} /> クリア
                       </button>
-                      <button type="button" disabled={uploading || disabled} onClick={() => void saveFile(recorded)}
+                      {!onStageFile && <button type="button" disabled={uploading || disabled} onClick={() => void saveFile(recorded)}
                         className="px-3 py-2 text-sm rounded-lg bg-teal-600 text-white disabled:opacity-50">
                         {uploading ? '保存中...' : 'この音声を保存して選択'}
-                      </button>
+                      </button>}
                     </div>
                   </div>
                 )}
@@ -334,6 +352,15 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
       {preparing && <p role="status" className="text-sm text-ink-600">録音を準備しています…</p>}
       {uploading && <p role="status" className="text-sm text-ink-600">R2にアップロードしています。画面を閉じずにお待ちください。</p>}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {onStageFile && recorded && (!expanded || mode !== 'record' || !recordedSeconds) && (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="min-w-0 flex-1 truncate">{recorded.name}（未保存）</span>
+            <button type="button" disabled={busy || disabled} onClick={clearRecording} className="text-red-600">解除</button>
+          </div>
+          {recordPreview && <AudioPreview key={recordPreview} src={recordPreview} />}
+        </div>
+      )}
       {value && <div className="space-y-2">
         <p className="text-xs text-teal-700">音声を選択中（{contextLabel}の保存で紐づけ確定）</p>
         {preview && <AudioPreview key={preview} src={preview} />}

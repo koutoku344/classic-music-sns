@@ -120,7 +120,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
       <button onClick={() => navigate('settings')} className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
         <ArrowLeft size={18} /> 設定
       </button>
-      <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">アカウント設定</h1>
+      <h1 className="sr-only">アカウント設定</h1>
       {loading ? <p role="status" className="text-sm text-ink-500">プロフィールを読み込み中…</p>
         : loadError ? <LoadError message={loadError} retry={() => setRetry(value => value + 1)} />
         : <div className="space-y-5">

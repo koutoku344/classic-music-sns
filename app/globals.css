@@ -100,27 +100,25 @@ select option { background: #1a2025; color: #e6e8e4; }
   background: #7daaa4;
   pointer-events: none;
 }
-.community-filters::before, .community-create::after {
+.community-filters::before {
   content: "";
   flex: none;
   width: 4px;
   height: 23px;
   background: #7daaa4;
-}
-.community-filters::before {
   box-shadow: 7px 0 #7daaa4;
   margin-right: 9px;
 }
 .toolbar-submit {
   flex: none;
   min-width: clamp(64px, 10vw, 76px);
-  height: 44px;
+  height: 36px;
   padding-inline: 16px;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
-.community-filter, .community-create {
+.community-filter {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -132,19 +130,17 @@ select option { background: #1a2025; color: #e6e8e4; }
   font-weight: 500;
   color: #c2c9ca;
 }
-.community-create::after { margin-left: 6px; }
-.community-filter::after, .community-create::before {
+.community-filter::after {
   content: "";
   position: absolute;
   inset: auto 4px 2px;
   border-bottom: 1px dashed #a1abae;
 }
-.community-filter[aria-pressed="true"], .community-create { color: #ebd2a9; }
-.community-filter[aria-pressed="true"]::after, .community-create::before {
+.community-filter[aria-pressed="true"] { color: #ebd2a9; }
+.community-filter[aria-pressed="true"]::after {
   border-bottom: 2px solid currentColor;
 }
-.community-create::before { inset-inline: 0 16px; }
-.community-filter:hover, .community-create:hover { color: #fff; }
+.community-filter:hover { color: #fff; }
 
 .community-audio {
   display: flex;

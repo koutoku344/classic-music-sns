@@ -83,7 +83,7 @@ export default function Messages({navigate}:{navigate:(s:ScreenName,params?:Reco
     }
   }}>
   {pulling && <span role="status" className="fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-full border border-ink-200 bg-white px-4 py-2 text-sm text-gold-600 shadow-lg pointer-events-none">離して更新</span>}
-  <h1 className="font-serif text-2xl font-bold text-ink-900">メッセージ</h1>
+  <h1 className="sr-only">メッセージ</h1>
   <input aria-label="会話を検索" placeholder="名前で会話を検索" value={search} onChange={e=>setSearch(e.target.value)}
    className="w-full py-3 line-field text-sm"/>
   {loading&&<p className="text-sm text-ink-500">読み込み中…</p>}

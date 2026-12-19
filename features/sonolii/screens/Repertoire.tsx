@@ -12,8 +12,6 @@ import { getOwnedPieces, resolvePiece } from '../lib/practiceApi';
 import type { SelectablePiece } from '../lib/practiceApi';
 import {
   ArrowLeft,
-  BookOpen,
-  Plus,
   Music2,
   MoreVertical,
   X,
@@ -385,26 +383,21 @@ export default function Repertoire({ navigate }: RepertoireProps) {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
-      <button
-        onClick={() => navigate('myPage')}
-        className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium"
-      >
-        <ArrowLeft size={18} /> マイページ
-      </button>
-
+      <h1 className="sr-only">レパートリー</h1>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="font-serif text-2xl font-bold text-ink-900 flex items-center gap-2">
-          <BookOpen size={22} className="text-teal-600" /> レパートリー
-        </h1>
+        <button onClick={() => navigate('myPage')}
+          className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 text-sm font-medium">
+          <ArrowLeft size={18} /> マイページ
+        </button>
         <button
           onClick={() => {
             setError('');
             setShowAdd(true);
           }}
           disabled={saving || loading || !isSignedIn}
-          className="community-create disabled:opacity-40 disabled:cursor-not-allowed"
+          className="toolbar-submit bg-teal-600 text-white rounded-xl hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          <Plus size={16} /> 追加
+          追加
         </button>
       </div>
 

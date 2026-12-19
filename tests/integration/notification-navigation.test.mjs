@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const load = (path) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
 
-test("notification rows use a single action target per type", () => {
+test("notification actor and post actions are independent", () => {
   const source = load("features/sonolii/screens/Notifications.tsx");
   assert.ok(source.includes("navigate('userProfile', { id: item.actorId, from: 'notifications' })"));
   assert.ok(source.includes("{ id: item.targetPostId, from: 'notifications' }"));
@@ -32,7 +32,10 @@ test("deleted comment does not suppress accessible post navigation", () => {
 test("unavailable notifications have no repetitive detail warning", () => {
   const ui = load("features/sonolii/screens/Notifications.tsx");
   assert.ok(!ui.includes("現在、この通知の詳細は閲覧できません"));
-  assert.ok(ui.includes("actionable && <ChevronRight"));
+  assert.match(ui, /const postNotice = \['post_like', 'post_comment', 'comment_like', 'comment_reply'\]\.includes\(item.type\)/);
+  assert.match(ui, /postNotice && \([\s\S]*openPost\(item\)[\s\S]*<ChevronRight/);
+  assert.match(ui, /onClick=\{\(\) => openProfile\(item\)\}/);
+  assert.doesNotMatch(ui, /プロフィールを見る|対応済み|通知を押すと/);
 });
 
 test("unavailable post links show a safe generic placeholder", () => {

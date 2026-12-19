@@ -29,3 +29,16 @@ export function shortTime(minutes: number) {
   const rest = minutes % 60;
   return Math.floor(minutes / 60) + 'h' + (rest ? rest + 'm' : '');
 }
+
+export function groupPracticePieces(records: PracticeRow[]) {
+  const groups = new Map<string, { key: string; label: string; minutes: number; rows: PracticeRow[] }>();
+  for (const row of records) {
+    const label = [row.composer_name, row.piece_title].filter(Boolean).join(' / ') || '曲名未設定';
+    const key = row.user_piece_id ? 'user:' + row.user_piece_id : row.piece_id ? 'master:' + row.piece_id : label;
+    const group = groups.get(key) ?? { key, label, minutes: 0, rows: [] as PracticeRow[] };
+    group.minutes += row.duration_minutes;
+    group.rows.push(row);
+    groups.set(key, group);
+  }
+  return [...groups.values()].sort((a, b) => b.minutes - a.minutes || a.label.localeCompare(b.label, 'ja'));
+}

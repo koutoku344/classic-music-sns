@@ -317,12 +317,6 @@ export async function uploadImage(file: File, getToken: TokenGetter): Promise<st
   return mediaId;
 }
 
-export async function listPastImages(getToken: TokenGetter): Promise<MediaRow[]> {
-  const res = await authenticated('/media?type=image&limit=100', getToken);
-  const data = await res.json() as { media: MediaRow[] };
-  return data.media;
-}
-
 export async function imageReadUrl(id: string, getToken: TokenGetter): Promise<string> {
   const res = await authenticated(`/media/${encodeURIComponent(id)}/read-url`, getToken, {
     method: 'POST',
