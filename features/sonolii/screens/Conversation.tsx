@@ -1,11 +1,12 @@
 import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import { ArrowLeft, Send } from 'lucide-react';
 import type { ScreenName } from '../types';
-import { getConversation, listMessages, markConversationRead, sendMessage, type ConversationRow, type MessageRow } from '../lib/messageApi';
+import { getConversation, listMessages, listNewMessages, markConversationRead, sendMessage, type ConversationRow, type MessageRow } from '../lib/messageApi';
+import { mergeMessages } from '../lib/messageHistory';
 import { API_BASE } from '../lib/repertoireApi';
 
 export default function Conversation({conversationId,navigate}:{conversationId:string;navigate:(s:ScreenName,params?:Record<string,string>)=>void}){
@@ -18,32 +19,92 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [loading,setLoading]=useState(true);
- const refresh=useCallback(async()=>{
-  const [conv,page]=await Promise.all([getConversation(conversationId,getToken),listMessages(conversationId,getToken)]);
-  setConversation(conv);
-  setMessages(page.messages.slice().reverse());
-  setCursor(page.nextCursor);
-  await markConversationRead(conversationId,getToken);
- },[conversationId,getToken]);
- useEffect(()=>{
-  let active=true;
+ const [retry, setRetry] = useState(0);
+
+ useEffect(() => {
+  let active = true;
+  let polling = false;
+  let initialized = false;
+  let newestId: string | undefined;
+  let readId: string | undefined;
+
+  async function refresh() {
+   if (polling) return;
+   polling = true;
+   try {
+    if (!initialized) {
+     const [details, page, profile] = await Promise.all([
+      getConversation(conversationId, getToken),
+      listMessages(conversationId, getToken),
+      getToken().then(async token => {
+       if (!token) throw Error('ログインしてください。');
+       const response = await fetch(API_BASE + '/me/profile', {
+        headers: { Authorization: 'Bearer ' + token }, cache: 'no-store',
+       });
+       if (!response.ok) throw Error('プロフィールを取得できませんでした。');
+       return response.json() as Promise<{ profile: { user_id: string } }>;
+      }),
+     ]);
+     if (!active) return;
+     setConversation(details);
+     setMyId(profile.profile.user_id);
+     setMessages(page.messages.slice().reverse());
+     setCursor(page.nextCursor);
+     newestId = page.messages[0]?.id;
+     initialized = true;
+     setError('');
+    } else {
+     // Forward paging fetches consecutive messages without changing the older-history cursor.
+     let more: string | null;
+     do {
+      const page = newestId
+       ? await listNewMessages(conversationId, getToken, newestId)
+       : await listMessages(conversationId, getToken);
+      if (!active) return;
+      if (newestId) {
+       newestId = page.messages.at(-1)?.id ?? newestId;
+       more = page.nextCursor;
+      } else {
+       newestId = page.messages[0]?.id;
+       setCursor(page.nextCursor);
+       more = null;
+      }
+      setMessages(previous => mergeMessages(previous, page.messages));
+     } while (more);
+    }
+    if (newestId && readId !== newestId && document.visibilityState !== 'hidden') {
+     await markConversationRead(conversationId, getToken, newestId);
+     readId = newestId;
+    }
+   } catch (cause) {
+    if (active && !initialized) setError(userMessage(cause, '会話を取得できませんでした。'));
+   } finally {
+    polling = false;
+    if (active) setLoading(false);
+   }
+  }
+
   setLoading(true);
-  void Promise.all([refresh(),getToken().then(async token=>{
-    const response=await fetch(API_BASE+'/me/profile',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
-    if(!response.ok)throw Error('プロフィールを取得できませんでした。');
-    const info=await response.json() as {profile:{user_id:string}};
-    if(active)setMyId(info.profile.user_id);
-  })]).catch(e=>{if(active)setError(userMessage(e, '取得に失敗しました。'));}).finally(()=>{if(active)setLoading(false);});
-  const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void refresh().catch(()=>{});},10000);
-  return()=>{active=false;window.clearInterval(timer);};
- },[refresh,getToken]);
+  setError('');
+  void refresh();
+  const refreshVisible = () => {
+   if (document.visibilityState === 'visible') void refresh();
+  };
+  const timer = window.setInterval(refreshVisible, 10_000);
+  document.addEventListener('visibilitychange', refreshVisible);
+  return () => {
+   active = false;
+   window.clearInterval(timer);
+   document.removeEventListener('visibilitychange', refreshVisible);
+  };
+ }, [conversationId, getToken, retry]);
  async function send(e:React.FormEvent){
   e.preventDefault();
   if(busy||!draft.trim())return;
   setBusy(true);setError('');
   try{
    const message=await sendMessage(conversationId,draft,getToken);
-   setMessages(old=>[...old,message]);
+   setMessages(previous => mergeMessages(previous, [message]));
    setDraft('');
   }catch(e){setError(userMessage(e, '送信できませんでした。'));}
   finally{setBusy(false);}
@@ -54,7 +115,7 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
   setBusy(true);
   try{
    const page=await listMessages(conversationId,getToken,cursor);
-   setMessages(old=>[...page.messages.slice().reverse(),...old]);
+   setMessages(previous => mergeMessages(previous, page.messages));
    setCursor(page.nextCursor);
   }catch(e){setError(userMessage(e, '過去のメッセージを読み込めませんでした。'));}finally{setBusy(false);}
  }
@@ -66,6 +127,9 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
 </div>
   </div>
   {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
+  {!loading && error && !conversation && (
+   <button type="button" onClick={() => setRetry(value => value + 1)} className="text-sm text-teal-700">再試行</button>
+  )}
   {loading?<p className="text-sm text-ink-500">会話を読み込み中…</p>:
   <div className="flex-1 space-y-3 py-3">
    {cursor&&<button disabled={busy} className="block mx-auto text-sm text-teal-700" onClick={()=>void loadOlder()}>以前のメッセージを表示</button>}
@@ -80,7 +144,7 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
   <form onSubmit={e=>void send(e)} className="flex gap-2 border-b border-ink-300 focus-within:border-teal-600 pt-3">
    <input aria-label="メッセージ本文" maxLength={2000} value={draft} onChange={e=>setDraft(e.target.value)}
     placeholder="メッセージを入力..." className="flex-1 min-w-0 bg-transparent py-3 text-sm"/>
-   <button type="submit" disabled={loading||busy||!draft.trim()} aria-label="送信" className="p-3 text-teal-700 disabled:opacity-50"><Send size={18}/></button>
+   <button type="submit" disabled={loading||busy||!conversation||!draft.trim()} aria-label="送信" className="p-3 text-teal-700 disabled:opacity-50"><Send size={18}/></button>
   </form>
  </div>;
 }

@@ -19,7 +19,6 @@ import { getOrCreateConversation } from '../lib/messageApi';
 type PublicProfile = {
   user_id: string;
   display_name: string;
-  visibility: 'public' | 'followers' | 'private';
   restricted: boolean;
   trophies?: Pick<import('../types').Trophy, 'type' | 'rank'>[];
   bio?: string;
@@ -213,7 +212,9 @@ export default function UserProfile({
             <ProfileImage userId={profile.restricted ? null : profile.user_id} size={80} />
             <div className="min-w-0">
               <h1 className="font-serif text-xl font-bold text-ink-900">{profile.display_name || 'プロフィール未設定'}</h1>
-              <p className="text-sm text-ink-500 mt-1">{[...(profile.instruments??[]),...(profile.region?[profile.region]:[])].join(' · ')}</p>
+              {!profile.restricted && (
+                <p className="text-sm text-ink-500 mt-1">{[...(profile.instruments ?? []), ...(profile.region ? [profile.region] : [])].join(' · ')}</p>
+              )}
             </div>
           </div>
           {followStatus !== 'self' && (
@@ -230,9 +231,11 @@ export default function UserProfile({
               {followError && <p role="alert" className="mt-2 text-sm text-red-600">{followError}</p>}
             </div>
           )}
-          <p className="mt-4 text-sm leading-relaxed text-ink-700 whitespace-pre-wrap">{profile.restricted ? '' : (profile.bio || '')}</p>
+          {!profile.restricted && profile.bio && (
+            <p className="mt-4 text-sm leading-relaxed text-ink-700 whitespace-pre-wrap">{profile.bio}</p>
+          )}
           {!profile.restricted && <TrophyPanel items={profile.trophies} />}
-          {profile.restricted && <p className="mt-4 text-sm text-ink-500">投稿は公開範囲が制限されています。</p>}
+          {profile.restricted && <p className="mt-4 text-sm text-ink-500">このプロフィールは公開範囲が制限されています。</p>}
 
         </div>
       )}

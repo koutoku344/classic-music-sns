@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName } from '../types';
 import ProfileImageEditor from '../components/ProfileImageEditor';
-import { ArrowLeft, Mail, Lock, Save, HardDrive, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Save, HardDrive, ChevronRight } from 'lucide-react';
 
 type Profile = {
   user_id: string;
@@ -194,8 +194,8 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
             <div className="space-y-2">
               {([
                 ['public','公開','誰でもプロフィールを閲覧できます'],
-                ['followers','フォロワーのみ公開','承認済みフォロワーに公開'],
-                ['private','非公開','他のユーザーには表示名のみ公開'],
+                ['followers','フォロワーのみ公開','承認済みフォロワーに公開。それ以外の閲覧者にはユーザー名（表示名）のみ表示'],
+                ['private','非公開','本人以外にはユーザー名（表示名）のみ表示'],
               ] as const).map(([value,label,description]) => (
                 <label key={value} className="flex items-start gap-3 py-3 border-b border-ink-200 cursor-pointer">
                   <input type="radio" name="visibility" checked={visibility===value}
@@ -205,59 +205,6 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
                 </label>
               ))}
             </div>
-          </div>
-        </div>
-        <div className="community-entry">
-          <h2 className="text-sm font-semibold text-ink-900 mb-4">メール・パスワード</h2>
-          <p className="text-xs text-ink-400 mb-3">この機能は準備中です。「保存」ボタンでは変更されません。</p>
-          <div className="space-y-3">
-            <div>
-              <label className="block text-xs font-medium text-ink-500 mb-1">メールアドレス</label>
-              <div className="relative">
-                <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
-                <input
-                  type="email"
-                  placeholder="メールアドレス変更は準備中"
-                  disabled
-                  readOnly
-                  className="w-full pl-9 pr-3 py-2.5 line-field text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-ink-500 mb-1">新しいパスワード</label>
-              <div className="relative">
-                <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
-                <input
-                  type="password"
-                  placeholder="パスワード変更は準備中"
-                  disabled
-                  className="w-full pl-9 pr-3 py-2.5 line-field text-sm"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="community-entry">
-          <h2 className="text-sm font-semibold text-ink-900 mb-4">通知設定</h2>
-          <p className="text-xs text-ink-400 mb-3">この機能は準備中です。「保存」ボタンでは変更されません。</p>
-          <div className="space-y-3">
-            {[
-              { label: '投稿へのいいね・コメント', desc: 'フィードバックの通知' },
-              { label: 'フォロー通知', desc: '新しいフォロワーの通知' },
-              { label: '募集への応募', desc: '応募があった際の通知' },
-              { label: 'メッセージ', desc: '個人チャットの通知' },
-            ].map((item, i) => (
-              <div key={i} className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-ink-800">{item.label}</p>
-                  <p className="text-xs text-ink-400 mt-0.5">{item.desc}</p>
-                </div>
-                <button type="button" disabled aria-label={`${item.label}（準備中）`} className={`relative w-12 h-6 rounded-full cursor-not-allowed opacity-50 ${i < 3 ? 'bg-teal-600' : 'bg-ink-300'}`}>
-                  <span className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${i < 3 ? 'translate-x-6' : 'translate-x-0.5'}`} />
-                </button>
-              </div>
-            ))}
           </div>
         </div>
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}

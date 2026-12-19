@@ -18,7 +18,7 @@ export default function Privacy({ navigate }: PrivacyProps) {
       <div className="community-entry space-y-5 text-sm leading-relaxed text-ink-700">
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">1. 収集する情報</h2>
-          <p>本サービスは、利用登録時に表示名、メールアドレス、楽器、地域等の情報を収集します。また、投稿された演奏音声、画像、コメント等のコンテンツ情報を保存します。</p>
+          <p>ログインに使用するメールアドレスやパスワードは認証サービスのClerkが管理します。SonoliiはClerkのユーザー識別子、表示名、楽器、地域などを保存します。また、投稿された演奏音声、画像、コメント等のコンテンツ情報を保存します。</p>
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">2. 情報の利用目的</h2>
@@ -31,7 +31,7 @@ export default function Privacy({ navigate }: PrivacyProps) {
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">3. 情報の公開範囲</h2>
-          <p>ユーザーが公開設定にした投稿・演奏・プロフィール情報は、他のユーザーに公開されます。非公開設定の演奏音声・画像は、本人のみ閲覧可能です。</p>
+          <p>ユーザーが公開設定にした投稿・演奏・プロフィール情報は、他のユーザーに公開されます。閲覧を許可されていないプロフィールでは、ユーザー名（表示名）のみ表示します。非公開で保存した音声・画像は本人のみ閲覧でき、投稿に添付した音声・画像は投稿の公開範囲に従います。</p>
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">4. 情報の管理</h2>
@@ -43,12 +43,12 @@ export default function Privacy({ navigate }: PrivacyProps) {
           <ul className="list-disc list-inside space-y-1 mt-2">
             <li>ユーザーの同意がある場合</li>
             <li>法令に基づく場合</li>
-            <li>サービス運営に必要な外部サービス（決済、ストレージ等）への提供</li>
+            <li>サービス運営に必要な外部サービス（認証、ストレージ等）への提供</li>
           </ul>
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">6. アカウント削除</h2>
-          <p>ユーザーはいつでもアカウントを削除できます。アカウント削除後、一定期間を経て投稿データおよび個人情報は削除されます。</p>
+          <p>アカウントや登録データの削除に関する窓口の状況は、<a href="/help" className="text-teal-700 underline">ヘルプ・お問い合わせ</a>をご確認ください。</p>
         </section>
         <p className="text-xs text-ink-400 pt-4 border-t border-ink-100">2026年9月30日 制定</p>
       </div>

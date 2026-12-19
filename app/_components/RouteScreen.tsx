@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { getUnreadNotificationCount } from "@/features/sonolii/lib/notificationApi";
 import type { ScreenName } from "@/features/sonolii/types";
-import { conversations } from "@/features/sonolii/data";
+import { getUnreadMessages, messagesReadEvent } from "@/features/sonolii/lib/messageApi";
 import Header from "@/features/sonolii/components/Header";
 import BottomNav from "@/features/sonolii/components/BottomNav";
 import Landing from "@/features/sonolii/screens/Landing";
@@ -66,7 +66,7 @@ type RouteScreenProps = {
 
 export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
   const router = useRouter();
-  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const { isLoaded, isSignedIn, userId, getToken } = useAuth();
   const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   useEffect(() => {
@@ -96,6 +96,36 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
     return () => { active = false; };
   }, [isLoaded, isSignedIn, getToken, screen]);
 
+  const [unread, setUnread] = useState<{ userId: string; count: number }>();
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !userId) {
+      setUnread(undefined);
+      return;
+    }
+    let active = true;
+    let request = 0;
+    const refresh = () => {
+      if (document.visibilityState === 'hidden') return;
+      const current = ++request;
+      const update = (count: number) => {
+        if (active && current === request) setUnread({ userId, count });
+      };
+      void getUnreadMessages(getToken).then(update, () => update(0));
+    };
+    refresh();
+    window.addEventListener(messagesReadEvent, refresh);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    const interval = window.setInterval(refresh, 30_000);
+    return () => {
+      active = false;
+      window.removeEventListener(messagesReadEvent, refresh);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+      window.clearInterval(interval);
+    };
+  }, [isLoaded, isSignedIn, userId, getToken, screen]);
+
   useLayoutEffect(() => {
     enterScreen();
     window.addEventListener("popstate", cancelPending);
@@ -105,6 +135,15 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
   useEffect(() => {
     if (isLoaded && !isSignedIn) clearViews();
   }, [isLoaded, isSignedIn]);
+
+  useEffect(() => {
+    if (!isSignedIn) return;
+    const verifyRestoredPage = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", verifyRestoredPage);
+    return () => window.removeEventListener("pageshow", verifyRestoredPage);
+  }, [isSignedIn]);
 
   const navigate = (next: ScreenName, params?: Record<string, string>) => {
     const targetId = params?.id ?? "";
@@ -128,6 +167,9 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
     if (next === "createPractice" && params?.audioMediaId && !targetId) {
       href = `/practice/new?audioMediaId=${encodeURIComponent(params.audioMediaId)}`;
     }
+    if (next === "createPost" && params?.audioMediaId) {
+      href = `/posts/new?audioMediaId=${encodeURIComponent(params.audioMediaId)}`;
+    }
     if (next === "recruitmentDetail") href = `/recruitments/${targetId}`;
     if (next === "conversation") href = `/messages/${targetId}`;
     if (next === "userProfile") {
@@ -140,7 +182,7 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
   if (screen === "landing") return <Landing navigate={navigate} />;
   if (screen === "auth") return <Auth navigate={navigate} />;
 
-  const unreadMessages = conversations.filter((c) => c.unread).length;
+  const unreadMessages = isSignedIn && unread && unread.userId === userId ? unread.count : 0;
 
   let content: React.ReactNode;
   switch (screen) {
@@ -174,7 +216,7 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
   return (
     <div className="min-h-screen bg-ink-50 pb-20 md:pb-0">
       <Header current={screen} navigate={navigate} unreadNotifications={unreadNotifications} unreadMessages={unreadMessages} />
-      <main key={screen + ":" + id}>{content}</main>
+      <main key={screen + ":" + id + ":" + (userId ?? (isLoaded ? "guest" : "loading"))}>{content}</main>
       <BottomNav current={screen} navigate={navigate} />
     </div>
   );

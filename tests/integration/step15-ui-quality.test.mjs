@@ -887,3 +887,75 @@ test('STEP15-U2 restores views by browser entry key after router state loss and 
   nav.transition(router, '/settings', 'back');
   assert.equal(window.location.pathname, '/settings');
 });
+
+test('STEP15-V restricted profile responses only include the public display name and route metadata', () => {
+  const api = read('backend/src/index.ts');
+  const profile = api.slice(api.indexOf('if (publicGet) {'));
+  const restricted = profile.match(/if \(!canSee\) \{\s*return reply\(\s*\{\s*profile: \{([^}]+)\}/);
+  assert.ok(restricted);
+  assert.deepEqual([...restricted[1].matchAll(/(\w+):/g)].map(match => match[1]),
+    ['user_id', 'display_name', 'restricted']);
+  assert.match(read('features/sonolii/screens/UserProfile.tsx'), /!profile.restricted && \(\s*<p[^>]+>\{\[\.\.\.\(profile.instruments/);
+});
+
+test('STEP15-V sign-out ends the session and the recording route passes the selected audio', () => {
+  const settings = read('features/sonolii/screens/Settings.tsx');
+  assert.match(settings, /await signOut\(\);\s*clearViews\(\);\s*window.location.replace\('\/'\)/);
+  assert.match(settings, /catch \{[^}]*setSignOutError[^}]*setSigningOut\(false\)/);
+  assert.doesNotMatch(read('features/sonolii/screens/AccountSettings.tsx'), /メール・パスワード|type="password"|通知設定/);
+  assert.match(read('app/_components/RouteScreen.tsx'), /next === "createPost" && params\?\.audioMediaId[^]*?\/posts\/new\?audioMediaId=\$\{encodeURIComponent\(params.audioMediaId\)\}/);
+});
+
+test('STEP15-V message refresh preserves older pages and removes duplicates', async () => {
+  const { mergeMessages } = await import('../../features/sonolii/lib/messageHistory.ts');
+  const rows = Array.from({ length: 35 }, (_, i) => ({
+    id: String(i).padStart(2, '0'), sender_id: 'sender', body: 'Test',
+    created_at: new Date(Date.UTC(2026, 11, 19, 0, i)).toISOString(),
+  }));
+  const newest = rows.slice(33);
+  const history = rows.slice(0, 34);
+  assert.deepEqual(mergeMessages(history, newest), rows);
+  assert.deepEqual(mergeMessages(rows, rows.slice(0, 30).reverse()), rows);
+  const screen = read('features/sonolii/screens/Conversation.tsx');
+  assert.match(screen, /listNewMessages\(conversationId, getToken, newestId\)/);
+  assert.match(screen, /setMessages\(previous => mergeMessages\(previous, page.messages\)\)/);
+});
+
+test('STEP15-V unread status is scoped to the signed-in user and independent of the list limit', async () => {
+  const { handleMessages, isMessageRoute } = await import('../../backend/src/messages.ts');
+  const id = '00000000-0000-4000-8000-000000000001';
+  const request = new Request('https://example.org/conversations/unread');
+  assert.equal(isMessageRoute('/conversations/unread'), true);
+  const guest = await handleMessages(request, () => assert.fail('guest must never query the database'), null, {});
+  assert.equal(guest.status, 401);
+  for (const unread of [true, false]) {
+    const result = await handleMessages(request, (strings, ...params) => {
+      assert.match(strings.join('?'), /SELECT EXISTS/);
+      assert.doesNotMatch(strings.join('?'), /LIMIT|OFFSET/);
+      assert.ok(params.length && params.every(value => value === id));
+      return [{ unread }];
+    }, id, {});
+    assert.deepEqual(await result.json(), { unread });
+  }
+});
+
+test('STEP15-V DM catch-up pages forward without moving the older-history cursor', async () => {
+  const { handleMessages } = await import('../../backend/src/messages.ts');
+  const owner = '00000000-0000-4000-8000-000000000001';
+  const conversation = '00000000-0000-4000-8000-000000000002';
+  const anchor = '00000000-0000-4000-8000-000000000003';
+  const rows = Array.from({ length: 31 }, (_, i) => ({ id: 'message-' + i }));
+  const api = 'https://example.org/conversations/' + conversation;
+  let queries = 0;
+  const res = await handleMessages(new Request(api + '/messages?after=' + anchor), (strings, ...params) => {
+    queries++;
+    assert.ok(params.includes(owner) && params.includes(conversation));
+    if (queries === 1) return [{ member: 1 }];
+    assert.ok(params.includes(anchor));
+    assert.match(strings.join('?'), /\(dm.created_at, dm.id\) >/);
+    assert.match(strings.join('?'), /THEN dm.created_at END ASC/);
+    return rows;
+  }, owner, {});
+  assert.deepEqual(await res.json(), { messages: rows.slice(0, 30), nextCursor: rows[29].id });
+  assert.equal(queries, 2);
+});

@@ -40,7 +40,7 @@ export default function Terms({ navigate }: TermsProps) {
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">第5条（料金・プラン）</h2>
-          <p>本サービスはFreeプランおよびPremiumプランを提供します。Premiumプランは月額制であり、料金および提供機能は別途定めるとおりとします。</p>
+          <p>本サービスは現在、無料で利用できます。</p>
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">第6条（サービスの変更・停止）</h2>

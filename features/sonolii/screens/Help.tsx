@@ -6,7 +6,22 @@ interface HelpProps {
   navigate: (s: ScreenName) => void;
 }
 
+function getSupportLink() {
+  const value = process.env.NEXT_PUBLIC_SONOLII_SUPPORT_URL?.trim();
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' || (url.protocol === 'mailto:' && url.pathname.includes('@'))) {
+      return url.href;
+    }
+  } catch {
+    // Keep the help page available if the support address has not been configured.
+  }
+  return null;
+}
+
 export default function Help({ navigate }: HelpProps) {
+  const supportLink = getSupportLink();
   const faqs = [
     { q: '音声ファイルのアップロード上限は？', a: '1ファイルあたり最大200MBです。保存容量の使用状況は「設定 ＞ メディア管理」で確認できます。' },
     { q: '録音した音声はすぐ公開されますか？', a: 'いいえ。録音は非公開で保存されます。共有するには投稿作成画面から音声を添付して投稿してください。' },
@@ -16,8 +31,8 @@ export default function Help({ navigate }: HelpProps) {
     { q: '保存した演奏や募集はどこで見られますか？', a: 'マイページの「保存済み」を開いてください。一覧または詳細で「保存済み」を押すと解除できます。' },
     { q: 'トロフィーは何を集計していますか？', a: '発信は音声付きの演奏投稿、探求は練習時間、交流は他の人の投稿に自分が付けたいいねが対象です。毎月1日（日本時間）にリセットされます。次のランクまでの進み具合は本人だけが確認できます。' },
     { q: 'プロフィール画像を変えるには？', a: '「アカウント設定」の「画像を変更」から画像を選び、プレビューを確認して「画像を保存」を押してください。' },
-    { q: 'サブスクリプションは利用できますか？', a: '有料プランは準備中です。料金や提供内容が確定するまで、お支払いの登録は必要ありません。' },
-    { q: '困ったときはどうすればいいですか？', a: '画面を再読み込みしても改善しない場合は、操作内容と発生時刻を控えてください。お問い合わせ窓口は準備中です。' },
+    { q: '利用料金はかかりますか？', a: '現在は無料で利用できます。' },
+    { q: '困ったときはどうすればいいですか？', a: '画面を再読み込みしても改善しない場合は、操作内容と発生時刻を控えてください。' },
   ];
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
@@ -44,8 +59,14 @@ export default function Help({ navigate }: HelpProps) {
 
       <div className="community-entry">
         <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">お問い合わせ</h2>
-        <p className="text-sm text-ink-600 mb-4">お問い合わせ窓口は現在準備中です。</p>
-        <p className="text-sm text-ink-500">お問い合わせ先は公開準備が整い次第ご案内します。</p>
+        {supportLink ? (
+          <>
+            <p className="mb-3 text-sm text-ink-600">不具合のご相談や、退会・登録データ削除のご依頼を受け付けます。パスワードは送らないでください。</p>
+            <a href={supportLink} className="text-sm font-medium text-teal-700 underline">窓口に連絡する</a>
+          </>
+        ) : (
+          <p className="text-sm text-ink-600">お問い合わせ窓口は準備中です。</p>
+        )}
       </div>
     </div>
   );

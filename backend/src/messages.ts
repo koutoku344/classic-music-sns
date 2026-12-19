@@ -2,7 +2,7 @@ import type { NeonQueryFunction } from "@neondatabase/serverless";
 type Sql=NeonQueryFunction<false,false>;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const reply=(body:unknown,status:number,h:Record<string,string>)=>Response.json(body,{status,headers:{"Cache-Control":"no-store",...h}});
-export const isMessageRoute=(p:string)=>p==="/conversations"||/^\/conversations\/[^/]+(?:\/(?:messages|read))?$/.test(p)||/^\/users\/[^/]+\/conversation$/.test(p);
+export const isMessageRoute=(p:string)=>(p==="/conversations"||p==="/conversations/unread")||/^\/conversations\/[^/]+(?:\/(?:messages|read))?$/.test(p)||/^\/users\/[^/]+\/conversation$/.test(p);
 export async function handleMessages(request:Request,sql:Sql,userId:string|null,headers:Record<string,string>):Promise<Response>{
  if(!userId)return reply({error:"unauthorized"},401,headers);
  const {pathname:p,searchParams:q}=new URL(request.url),m=request.method;
@@ -19,6 +19,19 @@ export async function handleMessages(request:Request,sql:Sql,userId:string|null,
    RETURNING id
   `;
   return rows.length?reply({conversationId:rows[0].id},200,headers):reply({error:"profile_not_found"},404,headers);
+ }
+ if (m === "GET" && p === "/conversations/unread") {
+  const [row] = await sql`
+   SELECT EXISTS (
+     SELECT 1 FROM public.conversations c
+     JOIN public.direct_messages dm ON dm.conversation_id = c.id
+     WHERE (c.user_a_id = ${userId}::uuid OR c.user_b_id = ${userId}::uuid)
+       AND dm.sender_id <> ${userId}::uuid
+       AND dm.created_at > CASE WHEN c.user_a_id = ${userId}::uuid
+         THEN c.user_a_read_at ELSE c.user_b_read_at END
+   ) AS unread
+  `;
+  return reply({ unread: row?.unread === true }, 200, headers);
  }
  if(m==="GET"&&p==="/conversations"){
   const rows=await sql`
@@ -47,7 +60,11 @@ export async function handleMessages(request:Request,sql:Sql,userId:string|null,
   return rows.length?reply({conversation:rows[0]},200,headers):reply({error:"not_found"},404,headers);
  }
  if(m==="GET"&&part==="messages"){
-  const cursor=q.get("cursor");if(cursor&&!UUID.test(cursor))return reply({error:"invalid_cursor"},400,headers);
+  const cursor = q.get("cursor");
+  const after = q.get("after");
+  if ((cursor !== null && !UUID.test(cursor)) || (after !== null && !UUID.test(after)) || (cursor && after)) {
+   return reply({ error: "invalid_cursor" }, 400, headers);
+  }
   // An empty message set is indistinguishable from an inaccessible conversation
   // unless membership is checked independently. Never report 200 to outsiders.
   const membership=await sql`
@@ -61,7 +78,13 @@ export async function handleMessages(request:Request,sql:Sql,userId:string|null,
    JOIN public.conversations c ON c.id=dm.conversation_id
    WHERE dm.conversation_id=${id}::uuid AND (c.user_a_id=${userId}::uuid OR c.user_b_id=${userId}::uuid)
      AND (${cursor}::uuid IS NULL OR (dm.created_at,dm.id)<(SELECT d.created_at,d.id FROM public.direct_messages d WHERE d.id=${cursor}::uuid AND d.conversation_id=${id}::uuid))
-   ORDER BY dm.created_at DESC,dm.id DESC LIMIT 31
+     AND (${after}::uuid IS NULL OR (dm.created_at, dm.id) >
+       (SELECT d.created_at, d.id FROM public.direct_messages d WHERE d.id = ${after}::uuid AND d.conversation_id = ${id}::uuid))
+   ORDER BY
+     CASE WHEN ${after}::uuid IS NOT NULL THEN dm.created_at END ASC,
+     CASE WHEN ${after}::uuid IS NOT NULL THEN dm.id END ASC,
+     dm.created_at DESC, dm.id DESC
+   LIMIT 31
   `;
   return reply({messages:rows.slice(0,30),nextCursor:rows.length>30?rows[29].id:null},200,headers);
  }
@@ -79,11 +102,19 @@ export async function handleMessages(request:Request,sql:Sql,userId:string|null,
   return rows.length?reply({message:rows[0]},201,headers):reply({error:"not_found"},404,headers);
  }
  if(m==="POST"&&part==="read"){
+  const through = q.get("through");
+  if (through !== null && !UUID.test(through)) return reply({ error: "invalid_cursor" }, 400, headers);
   const rows=await sql`
+   WITH boundary AS (
+     SELECT CASE WHEN ${through}::uuid IS NULL THEN clock_timestamp() ELSE (
+       SELECT created_at FROM public.direct_messages WHERE id = ${through}::uuid AND conversation_id = ${id}::uuid
+     ) END AS read_at
+   )
    UPDATE public.conversations SET
-    user_a_read_at=CASE WHEN user_a_id=${userId}::uuid THEN clock_timestamp() ELSE user_a_read_at END,
-    user_b_read_at=CASE WHEN user_b_id=${userId}::uuid THEN clock_timestamp() ELSE user_b_read_at END
-   WHERE id=${id}::uuid AND (user_a_id=${userId}::uuid OR user_b_id=${userId}::uuid)
+    user_a_read_at=CASE WHEN user_a_id=${userId}::uuid THEN GREATEST(user_a_read_at, boundary.read_at) ELSE user_a_read_at END,
+    user_b_read_at=CASE WHEN user_b_id=${userId}::uuid THEN GREATEST(user_b_read_at, boundary.read_at) ELSE user_b_read_at END
+   FROM boundary
+   WHERE boundary.read_at IS NOT NULL AND id=${id}::uuid AND (user_a_id=${userId}::uuid OR user_b_id=${userId}::uuid)
    RETURNING id
   `;
   return rows.length?new Response(null,{status:204,headers}):reply({error:"not_found"},404,headers);
