@@ -1,6 +1,7 @@
 import CommentComposer from '../components/CommentComposer';
 import { commentTime } from '../lib/commentTime';
-import { createFeedbackComment } from '../lib/feedbackApi';
+import { userMessage } from '../lib/userMessage';
+import { createFeedbackComment, getPostLikes, setPostLiked } from '../lib/feedbackApi';
 import LoadError from '../components/LoadError';
 import ProfileImage from '../components/ProfileImage';
 import { useEffect, useRef, useState } from 'react';
@@ -23,7 +24,12 @@ function formattedDate(iso: string): string {
   return new Date(iso).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-export default function Community({ navigate }: CommunityProps) {
+export default function Community(props: CommunityProps) {
+  const { userId } = useAuth();
+  return <CommunityFeed key={userId ?? 'guest'} {...props} />;
+}
+
+function CommunityFeed({ navigate }: CommunityProps) {
   const { isLoaded, getToken } = useAuth();
   const [filter, setFilter] = useState<Filter>('all');
   const [postRetry, setPostRetry] = useState(0);
@@ -32,6 +38,8 @@ export default function Community({ navigate }: CommunityProps) {
   const [recruitLoading, setRecruitLoading] = useState(true);
   const [showCreateMenu, setShowCreateMenu] = useState(false);
   const [posts, setPosts] = useState<PostRow[]>([]);
+  const [pendingLikes, setPendingLikes] = useState<Set<string>>(() => new Set());
+  const [likeErrors, setLikeErrors] = useState<Record<string, string>>({});
   const [recruitments, setRecruitments] = useState<RecruitmentRow[]>([]);
   const [recruitCursor, setRecruitCursor] = useState<string | null>(null);
   const [recruitMoreBusy, setRecruitMoreBusy] = useState(false);
@@ -40,6 +48,34 @@ export default function Community({ navigate }: CommunityProps) {
   const [loading, setLoading] = useState(true);
   const [moreBusy, setMoreBusy] = useState(false);
   const [error, setError] = useState('');
+
+  async function toggleLike(post: PostRow) {
+    const id = post.id;
+    if (pendingLikes.has(id)) return;
+    setPendingLikes(current => new Set(current).add(id));
+    setLikeErrors(current => ({ ...current, [id]: '' }));
+    try {
+      const liked = !post.liked_by_me;
+      await setPostLiked(id, liked, getToken);
+      // The write succeeded even if refreshing the aggregate fails.
+      const status = await getPostLikes(id, getToken).catch(() => ({
+        likedByMe: liked,
+        likeCount: Math.max(0, (post.like_count ?? 0) + (liked ? 1 : -1)),
+      }));
+      setPosts(rows => rows.map(row => row.id === id
+        ? { ...row, liked_by_me: status.likedByMe, like_count: status.likeCount }
+        : row));
+    } catch (cause) {
+      const message = userMessage(cause, 'いいねを更新できませんでした。');
+      setLikeErrors(current => ({ ...current, [id]: message }));
+    } finally {
+      setPendingLikes(current => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
+    }
+  }
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -186,9 +222,16 @@ export default function Community({ navigate }: CommunityProps) {
               row.id === post.id ? { ...row, comment_count: (row.comment_count ?? 0) + 1 } : row
             ))} />
             <ContentActions kind="post" id={post.id} getToken={getToken}>
-              <span className="inline-flex items-center gap-1"><Heart size={16}/>{post.like_count??0}</span>
+              <button type="button" aria-pressed={!!post.liked_by_me}
+                aria-label={`いいね ${post.like_count ?? 0}件`} disabled={pendingLikes.has(post.id)}
+                onClick={event => { event.stopPropagation(); void toggleLike(post); }}
+                className="inline-flex min-h-10 min-w-10 items-center gap-1 aria-pressed:text-rose-600 disabled:opacity-60">
+                <Heart size={16} fill={post.liked_by_me ? 'currentColor' : 'none'} />
+                {post.like_count ?? 0}
+              </button>
               <span className="inline-flex items-center gap-1"><MessageCircle size={16}/>{post.comment_count??0}</span>
             </ContentActions>
+            {likeErrors[post.id] && <p role="alert" className="text-xs text-red-600">{likeErrors[post.id]}</p>}
             {post.feedback_prefs?.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {post.feedback_prefs.map(p => (
@@ -250,7 +293,7 @@ function FeedMedia({ post, onComment }: { post: PostRow; onComment: () => void }
     <div className="space-y-3 cursor-auto" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
       <PostMediaView postId={post.id} media={post.media ?? []} getToken={getToken} compact community audioRef={audioRef} />
       {post.comments_enabled && isSignedIn && (
-        <CommentComposer send={async body => {
+        <CommentComposer community send={async body => {
           const seconds = commentTime(audioRef.current, audio?.duration_seconds);
           await createFeedbackComment(post.id, getToken, body, seconds, null);
           onComment();

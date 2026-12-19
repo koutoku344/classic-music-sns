@@ -527,7 +527,7 @@ test('STEP15-M pulling down at the top reloads the messages page', async () => {
   assert.match(messages, /document.visibilityState === 'visible'/);
 });
 
-test('STEP15-N feed markers and line filters are scoped to community', () => {
+test('STEP15-O wave accents stay on the menu and posts have no side markers', () => {
   const feed = read('features/sonolii/screens/Community.tsx');
   const card = read('features/sonolii/components/RecruitmentCard.tsx');
   const css = read('app/globals.css');
@@ -539,7 +539,8 @@ test('STEP15-N feed markers and line filters are scoped to community', () => {
   assert.match(card, /community \? "community-entry" : "bg-white/);
   assert.match(css, /\.community-filter::after[^}]*dashed/);
   assert.match(css, /\.community-filter\[aria-pressed="true"\]::after[^}]*solid/);
-  assert.match(css, /\.community-entry::after[^}]*border-radius: 50%/);
+  assert.doesNotMatch(css, /\.community-entry::|\.community-entry\s*\{[^}]*border/);
+  assert.match(css, /\.community-filters::before, \.community-create::after[^}]*image\/svg\+xml/);
 });
 
 test('STEP15-N overlay controls share the feed comment clock and leave other players native', () => {
@@ -552,4 +553,22 @@ test('STEP15-N overlay controls share the feed comment clock and leave other pla
   assert.match(player, /<audio ref=\{audioRef\}/);
   assert.match(player, /audioRef.current.currentTime = e.target.valueAsNumber/);
   assert.doesNotMatch(player, /\bcontrols\b/);
+});
+
+test('STEP15-O community comments use a single underline and retain the send action', () => {
+  const feed = read('features/sonolii/screens/Community.tsx');
+  const composer = read('features/sonolii/components/CommentComposer.tsx');
+  assert.match(feed, /<CommentComposer community send=/);
+  assert.match(composer, /className=\{community\s*\? 'flex items-end gap-1 border-b [^']*'/);
+  assert.match(composer, /<textarea[^]*<button type="submit"[^]*<Send /);
+});
+
+test('STEP15-O likes start with viewer state and toggle without navigating away', () => {
+  const posts = read('backend/src/posts.ts');
+  const feed = read('features/sonolii/screens/Community.tsx');
+  assert.match(posts, /FROM public\.post_likes mine\s+WHERE mine\.post_id = p\.id AND mine\.user_id = \$\{userId\}::uuid\) AS liked_by_me/);
+  assert.match(feed, /aria-pressed=\{!!post.liked_by_me\}[^]*disabled=\{pendingLikes.has\(post.id\)\}/);
+  assert.match(feed, /event.stopPropagation\(\); void toggleLike\(post\)/);
+  assert.match(feed, /await setPostLiked\(id, liked, getToken\)[^]*await getPostLikes\(id, getToken\)/);
+  assert.match(feed, /liked_by_me: status.likedByMe, like_count: status.likeCount/);
 });
