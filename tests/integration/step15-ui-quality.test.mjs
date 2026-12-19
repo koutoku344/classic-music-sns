@@ -827,3 +827,63 @@ test('STEP15-U screen back controls use the shared history handler', () => {
     assert.match(read('features/sonolii/screens/' + name + '.tsx'), /onClick=\{\(\)\s*=>[^]*?backTo\(navigate,/, name);
   }
 });
+
+test('STEP15-U2 restores views by browser entry key after router state loss and document reload', async t => {
+  const storage = new Map();
+  const entries = [{ key: 'external-or-unmanaged', url: '/other' }];
+  let position = 0;
+  globalThis.window = {
+    history: { state: null, replaceState(value) { this.state = value; } },
+    navigation: {
+      get currentEntry() { return { key: entries[position].key, index: position }; },
+      entries: () => entries.map(({ key }) => ({ key })),
+    },
+    sessionStorage: {
+      getItem: key => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: key => storage.delete(key),
+    },
+    get location() { return new URL(entries[position].url, 'https://example.org'); },
+  };
+  t.after(() => { delete globalThis.window; });
+  let documentId = 0;
+  const mount = async () => {
+    window.history.state = { router: true };
+    const nav = await import('../../features/sonolii/lib/navigation.ts?document=' + ++documentId);
+    nav.enterScreen();
+    window.history.state = { router: 'rewritten' };
+    return nav;
+  };
+  const router = {
+    push(url) { entries.splice(++position, Infinity, { key: crypto.randomUUID(), url }); },
+    replace(url) { entries[position].url = url; },
+    back() { assert.ok(position > 1); position--; },
+  };
+  router.push('/practice');
+  let nav = await mount();
+  nav.rememberView('history', true);
+  nav.rememberView('month', { year: 2026, month: 10 });
+  nav.rememberView('index:2026-10-01', 2);
+  nav.transition(router, '/practice/123');
+  nav = await mount();
+  nav.transition(router, '/practice', 'back');
+  assert.equal(position, 1, 'back should pop rather than replace the detail');
+  nav = await mount();
+  assert.equal(nav.readView('history'), true);
+  assert.deepEqual(nav.readView('month'), { year: 2026, month: 10 });
+  assert.equal(nav.readView('index:2026-10-01'), 2);
+  for (const source of ['/my-page', '/settings']) {
+    nav.transition(router, source);
+    nav = await mount();
+    nav.transition(router, '/settings/account');
+    nav = await mount();
+    nav.transition(router, '/settings', 'back');
+    assert.equal(window.location.pathname, source);
+    nav = await mount();
+  }
+  router.push('/unmanaged');
+  router.push('/settings/account');
+  nav = await mount();
+  nav.transition(router, '/settings', 'back');
+  assert.equal(window.location.pathname, '/settings');
+});
