@@ -208,8 +208,8 @@ export default function CreatePost({ navigate, editId }: Props) {
                 <label className="block text-sm font-medium text-ink-700 mb-2">フィードバック希望</label>
                 <div className="flex flex-wrap gap-2">
                   {ALL_PREFS.map(pref => (
-                    <button type="button" key={pref} onClick={() => togglePref(pref)}
-                      className={`px-3 py-2 rounded-full text-sm border ${prefs.includes(pref) ? 'bg-gold-100 border-gold-300' : 'border-ink-200'}`}>
+                    <button type="button" key={pref} aria-pressed={prefs.includes(pref)} onClick={() => togglePref(pref)}
+                      className={`px-3 py-2 border rounded-xl text-sm ${prefs.includes(pref) ? 'bg-gold-100 border-gold-300' : 'border-ink-200'}`}>
                       {pref}
                     </button>
                   ))}
@@ -224,7 +224,7 @@ export default function CreatePost({ navigate, editId }: Props) {
               {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
               <button type="button" disabled={busy} onClick={() => void save()}
                 className="w-full py-3.5 bg-teal-600 text-white rounded-xl font-medium disabled:opacity-50">
-                {saving ? '保存中...' : editId ? '変更を保存' : '投稿する'}
+                {saving ? '保存中...' : editId ? '変更を保存' : '投稿'}
               </button>
             </>
           )}

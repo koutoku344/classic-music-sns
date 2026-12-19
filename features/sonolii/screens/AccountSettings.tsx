@@ -62,7 +62,6 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const API = 'https://sonolii-api.g57cydy6ks.workers.dev';
   useEffect(() => {
     if (!isLoaded) return;
@@ -98,7 +97,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
       setError('表示名を入力してください。');
       return;
     }
-    setSaving(true); setError(''); setNotice('');
+    setSaving(true); setError('');
     try {
       const token = await getToken();
       if (!token) throw new Error('ログインしてください');
@@ -108,10 +107,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
         body: JSON.stringify({ displayName, bio, instruments: selectedInstruments, region: selectedRegion, visibility }),
       });
       if (!res.ok) throw new Error(`保存失敗 HTTP ${res.status}`);
-      const data = await res.json() as ProfileResponse;
-      setProfileId(data.profile?.user_id ?? null);
-      setSavedVisibility(data.profile?.visibility ?? null);
-      setNotice('プロフィールを保存しました');
+      navigate('myPage');
     } catch(e) { setError(userMessage(e, 'プロフィールを保存できませんでした。入力内容を確認してください。')); }
     finally { setSaving(false); }
   }
@@ -212,7 +208,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
         </div>
         <div className="community-entry">
           <h2 className="text-sm font-semibold text-ink-900 mb-4">メール・パスワード</h2>
-          <p className="text-xs text-ink-400 mb-3">この機能は準備中です。「保存する」ボタンでは変更されません。</p>
+          <p className="text-xs text-ink-400 mb-3">この機能は準備中です。「保存」ボタンでは変更されません。</p>
           <div className="space-y-3">
             <div>
               <label className="block text-xs font-medium text-ink-500 mb-1">メールアドレス</label>
@@ -243,7 +239,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
         </div>
         <div className="community-entry">
           <h2 className="text-sm font-semibold text-ink-900 mb-4">通知設定</h2>
-          <p className="text-xs text-ink-400 mb-3">この機能は準備中です。「保存する」ボタンでは変更されません。</p>
+          <p className="text-xs text-ink-400 mb-3">この機能は準備中です。「保存」ボタンでは変更されません。</p>
           <div className="space-y-3">
             {[
               { label: '投稿へのいいね・コメント', desc: 'フィードバックの通知' },
@@ -264,10 +260,9 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
           </div>
         </div>
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-        {notice && <p role="status" className="text-sm text-teal-700">{notice}</p>}
         <button onClick={saveProfile} disabled={!isSignedIn || loading || saving || !displayName.trim()}
           className="w-full py-3.5 bg-teal-600 text-white rounded-xl font-medium hover:bg-teal-700 transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-50">
-          <Save size={18} /> {saving ? '保存中...' : '保存する'}
+          <Save size={18} /> {saving ? '保存中...' : '保存'}
         </button>
       </div>}
       <div className="mt-5">

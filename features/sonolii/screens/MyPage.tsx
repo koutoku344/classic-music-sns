@@ -262,7 +262,7 @@ export default function MyPage({ navigate }: MyPageProps) {
             onClick={() => navigate('repertoire')}
             className="flex items-center gap-0.5 text-xs text-teal-700 font-medium hover:text-teal-800"
           >
-            管理する <ChevronRight size={14} />
+            管理 <ChevronRight size={14} />
           </button>
         </div>
         {repertoireLoading && (

@@ -7,7 +7,7 @@ import type { ScreenName } from '../types';
 import { getAllPractices, todayLocal } from '../lib/practiceApi';
 import type { PracticeRow } from '../lib/practiceApi';
 import PracticeDonut, { type DonutItem } from '../components/PracticeDonut';
-import { Calendar, ChevronLeft, ChevronRight, Clock, Music2, Plus } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Clock, Music2 } from 'lucide-react';
 
 type Props = { navigate: (s: ScreenName, params?: Record<string, string>) => void };
 type View = 'date' | 'piece';
@@ -99,12 +99,11 @@ export default function Practice({ navigate }: Props) {
   }, [records, history, view]);
   const byPiece = useMemo(() => {
     if (view !== 'piece') return [];
-    const map = new Map<string, { composer: string; title: string; total: number; count: number; records: PracticeRow[] }>();
+    const map = new Map<string, { composer: string; title: string; total: number; records: PracticeRow[] }>();
     records.forEach(r => {
       const key = r.user_piece_id ? `user:${r.user_piece_id}` : `master:${r.piece_id}`;
-      const item = map.get(key) ?? { composer: r.composer_name, title: r.piece_title, total: 0, count: 0, records: [] };
+      const item = map.get(key) ?? { composer: r.composer_name, title: r.piece_title, total: 0, records: [] };
       item.total += r.duration_minutes;
-      item.count++;
       item.records.push(r);
       map.set(key, item);
     });
@@ -120,13 +119,17 @@ export default function Practice({ navigate }: Props) {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 pb-8">
       <h1 className="sr-only">{history ? '過去の練習' : '練習管理'}</h1>
       <div className="sticky top-16 z-30 bg-ink-50/95 backdrop-blur-md py-3 flex items-center justify-between gap-2 mb-5">
-        <div className="community-filters flex items-center gap-2">
-          <button onClick={() => setHistory(!history)} className="community-filter px-2">
-            {history ? '練習管理へ戻る' : '過去の練習を見る'}
+        <div role="group" aria-label="練習の表示" className="community-filters flex items-center gap-2">
+          <button type="button" onClick={() => setHistory(false)} aria-pressed={!history} className="community-filter">
+            練習管理
+          </button>
+          <button type="button" onClick={() => setHistory(true)} aria-pressed={history} className="community-filter">
+            過去の練習
           </button>
         </div>
-        <button onClick={() => navigate('createPractice')} className="community-create">
-          <Plus size={16} /> 練習を記録
+        <button type="button" onClick={() => navigate('createPractice')}
+          className="toolbar-submit bg-teal-600 text-white rounded-xl hover:bg-teal-700">
+          練習記録
         </button>
       </div>
       {history ? (
@@ -199,7 +202,7 @@ export default function Practice({ navigate }: Props) {
           {byPiece.map((p, i) => (
             <div key={i} className="community-entry">
               <h2 className="text-sm font-semibold text-ink-900">{p.composer} / {p.title}</h2>
-              <p className="text-sm text-teal-700 mt-1">{p.total}分・{p.count}回</p>
+              <p className="text-sm text-teal-700 mt-1">{p.total}分</p>
               <div className="mt-3 space-y-1">
                 {p.records.map(r => (
                   <button key={r.id} onClick={() => navigate('practiceDetail', { id: r.id })}

@@ -156,7 +156,9 @@ export default function CreatePractice({ navigate, editId }: Props) {
         className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
         <ArrowLeft size={18} /> 戻る
       </button>
-      <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">{editId ? '練習記録を編集' : '練習を記録'}</h1>
+      <h1 className={editId ? 'font-serif text-2xl font-bold text-ink-900 mb-6' : 'sr-only'}>
+        {editId ? '練習記録を編集' : '練習記録'}
+      </h1>
       <div className="community-entry space-y-5">
         {loading && <p className="text-ink-500 text-sm">読み込み中…</p>}
         <div>
@@ -203,7 +205,7 @@ export default function CreatePractice({ navigate, editId }: Props) {
         {error && <p role="alert" className="text-red-600 text-sm">{error}</p>}
         <button onClick={() => void save()} disabled={loading || saving || audioBusy || !isSignedIn}
           className="w-full py-3.5 bg-teal-600 text-white rounded-xl font-medium disabled:opacity-40">
-          {saving ? '保存中...' : editId ? '変更を保存' : '記録する'}
+          {saving ? '保存中...' : editId ? '変更を保存' : '記録'}
         </button>
       </div>
     </div>

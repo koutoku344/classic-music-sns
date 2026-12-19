@@ -111,6 +111,15 @@ select option { background: #1a2025; color: #e6e8e4; }
   box-shadow: 7px 0 #7daaa4;
   margin-right: 9px;
 }
+.toolbar-submit {
+  flex: none;
+  min-width: clamp(64px, 10vw, 76px);
+  height: 44px;
+  padding-inline: 16px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
 .community-filter, .community-create {
   display: inline-flex;
   align-items: center;

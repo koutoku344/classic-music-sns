@@ -12,7 +12,7 @@ import { listPosts, type PostRow } from '../lib/postApi';
 import PostMediaView from '../components/PostMediaView';
 import ContentActions from '../components/ContentActions';
 import RecruitmentCard from '../components/RecruitmentCard';
-import { Plus, Users, Music2, MessageCircle, Heart } from 'lucide-react';
+import { Users, Music2, MessageCircle, Heart } from 'lucide-react';
 
 interface CommunityProps {
   navigate: (screen: ScreenName, params?: Record<string, string>) => void;
@@ -168,8 +168,8 @@ function CommunityFeed({ navigate }: CommunityProps) {
         </div>
           <div className="relative">
             <button onClick={() => setShowCreateMenu(v => !v)}
-              aria-expanded={showCreateMenu} className="community-create">
-              <Plus size={16}/> 作成
+              aria-expanded={showCreateMenu} className="toolbar-submit bg-teal-600 text-white rounded-xl hover:bg-teal-700">
+              作成
             </button>
             {showCreateMenu && (
               <>

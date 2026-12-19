@@ -532,7 +532,7 @@ test('STEP15-P straight menu accents and separate double rules on community entr
   const card = read('features/sonolii/components/RecruitmentCard.tsx');
   const css = read('app/globals.css');
   assert.match(feed, /aria-pressed=\{filter === item\} className="community-filter"/);
-  assert.match(feed, /aria-expanded=\{showCreateMenu\} className="community-create"/);
+  assert.match(feed, /aria-expanded=\{showCreateMenu\} className="toolbar-submit [^"]+"/);
   assert.match(feed, /<article[^]*?className="community-entry /);
   assert.match(feed, /<RecruitmentCard\s+[^>]*\bcommunity\s/);
   assert.match(card, /community = false/);
@@ -657,4 +657,29 @@ test('STEP15-R switching views exposes selection and audio previews share contro
     assert.match(source, /<AudioPreview key=/);
     assert.doesNotMatch(source, /<audio controls/);
   }
+});
+
+test('STEP15-S compact actions and form labels match the practice and community menus', () => {
+  const screen = name => read('features/sonolii/screens/' + name + '.tsx');
+  assert.match(screen('Community'), /toolbar-submit bg-teal-600[^"]*">\s*作成\s*<\/button>/);
+  const practice = screen('Practice');
+  assert.match(practice, /aria-pressed=\{!history\} className="community-filter">\s*練習管理/);
+  assert.match(practice, /aria-pressed=\{history\} className="community-filter">\s*過去の練習/);
+  assert.match(practice, /toolbar-submit bg-teal-600[^"]*">\s*練習記録/);
+  assert.match(practice, /\{p.total\}分<\/p>/);
+  assert.doesNotMatch(practice, /p\.count|過去の練習を見る/);
+  assert.match(screen('CreatePractice'), /editId \? '変更を保存' : '記録'/);
+  assert.doesNotMatch(screen('CreatePractice'), /練習を記録/);
+  assert.match(screen('CreatePost'), /aria-pressed=\{prefs.includes\(pref\)\}[^]*?border rounded-xl text-sm/);
+  for (const name of ['CreatePost', 'CreateRecruitment']) assert.match(screen(name), /:\s*'投稿'\}/);
+  assert.match(screen('MyPage'), /管理 <ChevronRight/);
+});
+
+test('STEP15-S profile save returns to MyPage only after a successful response', () => {
+  const settings = read('features/sonolii/screens/AccountSettings.tsx');
+  const save = settings.slice(settings.indexOf('async function saveProfile'), settings.indexOf('const toggleInstrument'));
+  assert.match(save, /method: 'PATCH'[^]*if \(!res.ok\) throw [^;]+;\s*navigate\('myPage'\);\s*\} catch/);
+  assert.doesNotMatch(save.slice(save.indexOf('catch')), /navigate\(/);
+  assert.match(settings, /saving \? '保存中...' : '保存'/);
+  assert.doesNotMatch(settings, /「保存する」/);
 });

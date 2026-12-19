@@ -47,7 +47,7 @@ export default function CreateRecruitment({navigate}:{navigate:(s:ScreenName,par
       <div className="grid grid-cols-2 gap-3"><label className="text-sm">レベル<select value={level} onChange={e=>setLevel(e.target.value)} className={selectCls}>{['初級','中級','上級','問わない'].map(x=><option key={x}>{x}</option>)}</select></label><label className="text-sm">目的<select value={purpose} onChange={e=>setPurpose(e.target.value)} className={selectCls}>{['アンサンブル','発表会','趣味で合わせ','その他'].map(x=><option key={x}>{x}</option>)}</select></label></div>
       <label className="block text-sm">募集内容<textarea required value={description} onChange={e=>setDescription(e.target.value)} maxLength={2000} rows={5} className={selectCls} placeholder="演奏条件・練習頻度・日程など" /></label>
       {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
-      <button type="button" onClick={()=>void submit()} disabled={busy} className="w-full py-3 bg-teal-600 text-white rounded-xl disabled:opacity-60">{busy?'投稿中...':'募集を投稿する'}</button>
+      <button type="button" onClick={()=>void submit()} disabled={busy} className="w-full py-3 bg-teal-600 text-white rounded-xl disabled:opacity-60">{busy?'投稿中...':'投稿'}</button>
     </div>
   </div>;
 }
