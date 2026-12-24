@@ -6,10 +6,9 @@ type Props = {
   post: PostRow;
   getToken: TokenGetter;
   onOpen: () => void;
-  onOpenTimestamp?: (seconds: number) => void;
 };
 
-export default function PostSummary({ post, getToken, onOpen, onOpenTimestamp }: Props) {
+export default function PostSummary({ post, getToken, onOpen }: Props) {
   return (
     <article
       role="link" tabIndex={0}
@@ -21,7 +20,7 @@ export default function PostSummary({ post, getToken, onOpen, onOpenTimestamp }:
           onOpen();
         }
       }}
-      className="bg-white rounded-xl border border-ink-100 p-4 space-y-3 cursor-pointer hover:border-teal-300 hover:shadow-sm focus-visible:outline-teal-600"
+      className="community-entry space-y-3 cursor-pointer hover:border-gold-500 focus-visible:outline-teal-600"
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-ink-800">{post.display_name || 'ユーザー'}</p>
@@ -36,8 +35,7 @@ export default function PostSummary({ post, getToken, onOpen, onOpenTimestamp }:
       )}
       {post.body && <p className="text-sm text-ink-700 whitespace-pre-line">{post.body}</p>}
       <div onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-        <PostMediaView postId={post.id} media={post.media ?? []} getToken={getToken} compact
-          onTimestampComment={post.comments_enabled ? onOpenTimestamp : undefined} />
+        <PostMediaView postId={post.id} media={post.media ?? []} getToken={getToken} compact />
       </div>
     </article>
   );

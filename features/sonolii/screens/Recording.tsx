@@ -1,3 +1,7 @@
+import { useViewState } from '../lib/useViewState';
+import { backTo } from '../lib/navigation';
+import { AudioPreview } from '../components/CommunityAudio';
+import { userMessage } from '../lib/userMessage';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName } from '../types';
@@ -23,7 +27,7 @@ export default function Recording({ navigate }: RecordingProps) {
   const [recordSec, setRecordSec] = useState(0);
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
-  const [savedId, setSavedId] = useState<string | null>(null);
+  const [savedId, setSavedId] = useViewState<string | null>('savedId', null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -175,7 +179,7 @@ export default function Recording({ navigate }: RecordingProps) {
       }
     } catch (cause) {
       if (mountedRef.current) {
-        setError(cause instanceof Error ? cause.message : '音声の保存に失敗しました。');
+        setError(userMessage(cause, '音声の保存に失敗しました。'));
       }
     } finally {
       if (mountedRef.current) setSaving(false);
@@ -185,20 +189,20 @@ export default function Recording({ navigate }: RecordingProps) {
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
       <button type="button" disabled={phase === 'recording' || saving}
-        onClick={() => navigate('community')}
+        onClick={() => backTo(navigate, 'community')}
         className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium disabled:opacity-40">
         <ArrowLeft size={18} /> 戻る
       </button>
 
-      <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">録音</h1>
+      <h1 className="sr-only">録音</h1>
 
-      <div className="bg-white rounded-2xl border border-ink-100 p-6 sm:p-8 animate-slide-up">
+      {!savedId && <div className="community-entry animate-slide-up">
         {error && <p role="alert" className="text-sm text-red-600 mb-5">{error}</p>}
         {phase === 'idle' && (
           <div className="text-center py-8">
             <button type="button" onClick={() => void startRecording()}
               disabled={!isLoaded || !isSignedIn || saving}
-              className="border-2 border-dashed border-burgundy-300 bg-burgundy-50/30 rounded-2xl p-10 text-center hover:border-burgundy-400 hover:bg-burgundy-50/50 transition-colors w-full max-w-sm disabled:opacity-40">
+              className="border-y border-burgundy-300 py-10 text-center hover:border-burgundy-400 hover:bg-burgundy-50/50 transition-colors w-full max-w-sm disabled:opacity-40">
               <Mic size={40} className="mx-auto text-burgundy-500 mb-3" />
               <p className="text-base text-ink-800 font-medium">今から録音する</p>
               <p className="text-xs text-ink-400 mt-1">マイクに向かって演奏（最大30分）</p>
@@ -217,7 +221,7 @@ export default function Recording({ navigate }: RecordingProps) {
             </p>
             <button type="button" onClick={stopRecording}
               className="inline-flex items-center gap-2 px-6 py-3 bg-burgundy-500 text-white rounded-xl text-sm font-medium hover:bg-burgundy-600 transition-colors shadow-sm">
-              <span className="w-3.5 h-3.5 bg-white rounded-sm" /> 停止
+              <span className="w-3.5 h-3.5 bg-ink-900 rounded-sm" /> 停止
             </button>
           </div>
         )}
@@ -230,10 +234,7 @@ export default function Recording({ navigate }: RecordingProps) {
                 {audioFile && ` ・ ${(audioFile.size / 1_000_000).toFixed(1)}MB`}
               </p>
             </div>
-            {previewUrl && <audio controls preload="metadata" src={previewUrl} className="w-full" />}
-            <p className="text-xs text-ink-400">
-              WebMでは標準プレイヤーの時間が0:00になることがあります。上の録音時間が実測値です。
-            </p>
+            {previewUrl && <AudioPreview key={previewUrl} src={previewUrl} />}
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button type="button" disabled={saving} onClick={() => void startRecording()}
                 className="flex items-center gap-1.5 px-4 py-2.5 bg-white border border-ink-200 text-ink-700 rounded-xl text-sm font-medium hover:bg-ink-50 disabled:opacity-40">
@@ -246,31 +247,33 @@ export default function Recording({ navigate }: RecordingProps) {
               <button type="button" disabled={saving || !audioFile}
                 onClick={() => void confirmRecording()}
                 className="flex items-center gap-1.5 px-4 py-2.5 bg-teal-600 text-white rounded-xl text-sm font-medium hover:bg-teal-700 disabled:opacity-40">
-                <Check size={16} /> {saving ? 'R2に保存中...' : '確定して保存'}
+                <Check size={16} /> {saving ? '音声を保存中…' : '確定して保存'}
               </button>
             </div>
           </div>
         )}
-      </div>
+      </div>}
 
       {savedId && (
-        <div role="status" className="mt-5 bg-white rounded-2xl border border-ink-100 p-6 space-y-4">
+        <div role="status" className="mt-5 community-entry space-y-4">
           <h2 className="font-serif font-bold text-ink-900 text-lg">録音を保存しました</h2>
           <p className="text-sm text-ink-500">
-            音声は非公開でR2に保存されています。練習記録を作る場合はこの音声が自動選択されます。
+            録音は非公開で保存しました。「練習として記録する」または「演奏として投稿する」を選ぶと、この音声が自動で添付されます。
           </p>
           <button type="button"
             onClick={() => navigate('createPractice', { audioMediaId: savedId })}
             className="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-teal-600 text-white text-sm font-medium">
             <Calendar size={18} /> 練習として記録する
           </button>
+          <button type="button"
+            onClick={() => navigate('createPost', { audioMediaId: savedId })}
+            className="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-teal-600 text-white text-sm font-medium">
+            <Mic size={18} /> 演奏として投稿する
+          </button>
           <button type="button" onClick={() => navigate('practice')}
             className="w-full py-3 rounded-xl border border-ink-200 text-sm text-ink-700">
-            録音だけ保存して終了
+            保存して終了
           </button>
-          <p className="text-xs text-ink-400">
-            投稿への音声添付は投稿機能の実装時に対応します。
-          </p>
         </div>
       )}
     </div>

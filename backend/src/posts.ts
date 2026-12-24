@@ -1,3 +1,4 @@
+import { loadTrophies, bestTrophy } from "./trophies";
 import type { NeonQueryFunction } from "@neondatabase/serverless";
 import { signUrl, type MediaEnv } from "./media";
 
@@ -211,6 +212,8 @@ export async function handlePosts(
         p.created_at, p.updated_at,
         to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at,
         pr.display_name,
+        (SELECT COUNT(*)::int FROM public.post_likes pl WHERE pl.post_id=p.id) AS like_count,
+        (SELECT COUNT(*)::int FROM public.post_comments pc2 WHERE pc2.post_id=p.id AND pc2.deleted_at IS NULL) AS comment_count,
         COALESCE(c.name, up.composer) AS composer_name,
         COALESCE(pc.title, up.title) AS piece_title,
         COALESCE((
@@ -242,7 +245,9 @@ export async function handlePosts(
           ))
       LIMIT 1
     `;
-    return rows.length ? reply({ post: rows[0] }, 200, headers)
+    const author = String(rows[0]?.user_id);
+    const badges = await loadTrophies(sql, rows.length ? [author] : []);
+    return rows.length ? reply({ post: { ...rows[0], badge: bestTrophy(badges.get(author)) } }, 200, headers)
       : reply({ error: "not_found" }, 404, headers);
   }
 
@@ -270,6 +275,10 @@ export async function handlePosts(
         p.created_at, p.updated_at,
         to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at,
         pr.display_name,
+        (SELECT COUNT(*)::int FROM public.post_likes pl WHERE pl.post_id=p.id) AS like_count,
+        EXISTS(SELECT 1 FROM public.post_likes mine
+               WHERE mine.post_id = p.id AND mine.user_id = ${userId}::uuid) AS liked_by_me,
+        (SELECT COUNT(*)::int FROM public.post_comments pc2 WHERE pc2.post_id=p.id AND pc2.deleted_at IS NULL) AS comment_count,
         COALESCE(c.name, up.composer) AS composer_name,
         COALESCE(pc.title, up.title) AS piece_title,
         COALESCE((

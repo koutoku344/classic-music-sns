@@ -1,3 +1,5 @@
+import { backTo } from '../lib/navigation';
+import { userMessage } from '../lib/userMessage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { Piece, ScreenName } from '../types';
@@ -11,8 +13,6 @@ import { getOwnedPieces, resolvePiece } from '../lib/practiceApi';
 import type { SelectablePiece } from '../lib/practiceApi';
 import {
   ArrowLeft,
-  BookOpen,
-  Plus,
   Music2,
   MoreVertical,
   X,
@@ -113,7 +113,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
         );
       } catch (cause) {
         if (!controller.signal.aborted) {
-          setCatalogError(cause instanceof Error ? cause.message : '曲マスタを取得できませんでした。');
+          setCatalogError(userMessage(cause, '曲の一覧を読み込めませんでした。'));
         }
       } finally {
         if (!controller.signal.aborted) setCatalogLoading(false);
@@ -163,7 +163,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
         }
       } catch (cause) {
         if (!controller.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : 'レパートリーを取得できませんでした。');
+          setError(userMessage(cause, 'レパートリーを取得できませんでした。'));
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -215,7 +215,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
       setNewStatus('practicing');
       setShowAdd(false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '曲を追加できませんでした。');
+      setError(userMessage(cause, '曲を追加できませんでした。'));
     } finally {
       setSaving(false);
     }
@@ -237,7 +237,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
       const updated = toPiece(data.repertoire);
       setRepertoire((previous) => previous.map((piece) => (piece.id === id ? updated : piece)));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'ステータスを変更できませんでした。');
+      setError(userMessage(cause, 'ステータスを変更できませんでした。'));
     } finally {
       setSaving(false);
     }
@@ -253,7 +253,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
       setRepertoire((previous) => previous.filter((piece) => piece.id !== id));
       setMenuOpenId(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '曲を削除できませんでした。');
+      setError(userMessage(cause, '曲を削除できませんでした。'));
     } finally {
       setSaving(false);
     }
@@ -270,7 +270,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
   const renderItem = (piece: Piece) => (
     <div
       key={piece.id}
-      className="bg-white rounded-xl border border-ink-100 p-4 flex items-center gap-3 group hover:shadow-sm transition-shadow relative"
+      className="community-entry flex items-center gap-3 group py-2 transition-colors"
     >
       <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${statusIconColors[piece.status]}`}>
         <Music2 size={18} />
@@ -334,12 +334,12 @@ export default function Repertoire({ navigate }: RepertoireProps) {
 
         <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">レパートリーを追加</h1>
 
-        <div className="bg-white rounded-2xl border border-ink-100 p-5 sm:p-6 space-y-5 animate-slide-up">
-          {catalogLoading && <p className="text-sm text-ink-500">曲マスタを読み込み中...</p>}
+        <div className="community-entry space-y-5 animate-slide-up">
+          {catalogLoading && <p className="text-sm text-ink-500">曲マスタを読み込み中…</p>}
           {catalogError && <p role="alert" className="text-sm text-red-600">{catalogError}</p>}
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
-          <PiecePicker
+          <PiecePicker inline
             pieces={catalog}
             selectedPiece={selectedPiece}
             onSelect={p => setSelectedPiece(p as SelectablePiece | null)}
@@ -349,7 +349,7 @@ export default function Repertoire({ navigate }: RepertoireProps) {
 
           <div>
             <label className="block text-sm font-medium text-ink-700 mb-2">ステータス</label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {(['practicing', 'repertoire'] as const).map((status) => (
                 <button
                   key={status}
@@ -384,30 +384,25 @@ export default function Repertoire({ navigate }: RepertoireProps) {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
-      <button
-        onClick={() => navigate('myPage')}
-        className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium"
-      >
-        <ArrowLeft size={18} /> マイページ
-      </button>
-
+      <h1 className="sr-only">レパートリー</h1>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="font-serif text-2xl font-bold text-ink-900 flex items-center gap-2">
-          <BookOpen size={22} className="text-teal-600" /> レパートリー
-        </h1>
+        <button onClick={() => backTo(navigate, 'myPage')}
+          className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 text-sm font-medium">
+          <ArrowLeft size={18} /> 戻る
+        </button>
         <button
           onClick={() => {
             setError('');
             setShowAdd(true);
           }}
           disabled={saving || loading || !isSignedIn}
-          className="flex items-center gap-1.5 px-4 py-2 bg-teal-600 text-white rounded-xl text-sm font-medium hover:bg-teal-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+          className="toolbar-submit bg-teal-600 text-white rounded-xl hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          <Plus size={16} /> 追加
+          追加
         </button>
       </div>
 
-      {loading && <p className="mb-4 text-sm text-ink-500">レパートリーを読み込み中...</p>}
+      {loading && <p className="mb-4 text-sm text-ink-500">レパートリーを読み込み中…</p>}
       {!isSignedIn && isLoaded && <p className="mb-4 text-sm text-ink-500">ログインするとレパートリーを管理できます。</p>}
       {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
       {saving && <p className="mb-4 text-sm text-ink-500">保存中...</p>}

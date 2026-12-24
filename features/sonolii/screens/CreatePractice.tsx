@@ -1,3 +1,5 @@
+import { backTo } from '../lib/navigation';
+import { userMessage } from '../lib/userMessage';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName } from '../types';
@@ -8,7 +10,7 @@ import {
 } from '../lib/practiceApi';
 import PiecePicker from '../components/PiecePicker';
 import PracticeAudioPicker from '../components/PracticeAudioPicker';
-import { ArrowLeft, Clock, Mic, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Clock } from 'lucide-react';
 
 type Props = {
   navigate: (s: ScreenName, params?: Record<string, string>) => void;
@@ -27,8 +29,8 @@ export default function CreatePractice({ navigate, editId }: Props) {
   const [past, setPast] = useState<SelectablePiece[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [picker, setPicker] = useState<'audio' | 'piece' | null>(null);
   const [audioBusy, setAudioBusy] = useState(false);
-  const [audioPanel, setAudioPanel] = useState(false);
   const [error, setError] = useState('');
   
   // A recording saved from /record is passed as a media ID, not a temporary Blob.
@@ -94,7 +96,7 @@ export default function CreatePractice({ navigate, editId }: Props) {
         }
       } catch (e) {
         if (active) {
-          setError(e instanceof Error ? e.message : 'データの取得に失敗しました。');
+          setError(userMessage(e, 'データの取得に失敗しました。'));
         }
       } finally {
         if (active) {
@@ -141,9 +143,9 @@ export default function CreatePractice({ navigate, editId }: Props) {
           }),
         });
       const data = await res.json() as { practice: PracticeRow };
-      navigate('practiceDetail', { id: data.practice.id });
+      navigate('practiceDetail', { id: data.practice.id, intent: 'complete' });
     } catch (e) {
-      setError(e instanceof Error ? e.message : '保存できませんでした。');
+      setError(userMessage(e, '保存できませんでした。'));
     } finally {
       setSaving(false);
     }
@@ -151,20 +153,23 @@ export default function CreatePractice({ navigate, editId }: Props) {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
-      <button onClick={() => editId ? navigate('practiceDetail', { id: editId }) : navigate('practice')}
+      <button onClick={() => editId ? backTo(navigate, 'practiceDetail', { id: editId }) : backTo(navigate, 'practice')}
         className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
         <ArrowLeft size={18} /> 戻る
       </button>
-      <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">{editId ? '練習記録を編集' : '練習を記録'}</h1>
-      <div className="bg-white rounded-2xl border border-ink-100 p-5 sm:p-6 space-y-5">
-        {loading && <p className="text-ink-500 text-sm">読み込み中...</p>}
+      <h1 className={editId ? 'font-serif text-2xl font-bold text-ink-900 mb-6' : 'sr-only'}>
+        {editId ? '練習記録を編集' : '練習記録'}
+      </h1>
+      <div className="community-entry space-y-5">
+        {loading && <p className="text-ink-500 text-sm">読み込み中…</p>}
         <div>
           <label htmlFor="practice-date"
             className="block text-sm font-medium text-ink-700 mb-2">練習日</label>
-          <input id="practice-date" type="date" value={date} onChange={e => setDate(e.target.value)}
-            className="w-full px-4 py-3 bg-ink-50 border border-ink-200 rounded-xl text-sm" />
+          <input id="practice-date" required type="date" value={date} onChange={e => setDate(e.target.value)}
+            className="w-full px-4 py-3 line-field text-sm" />
         </div>
-        <PiecePicker
+        <PiecePicker inline disabled={audioBusy}
+          expanded={picker === 'piece'} onExpandedChange={open => setPicker(open ? 'piece' : null)}
           pieces={catalog}
           ownedPieces={owned}
           selectedPiece={piece}
@@ -177,9 +182,9 @@ export default function CreatePractice({ navigate, editId }: Props) {
             className="block text-sm font-medium text-ink-700 mb-2">練習時間（分）</label>
           <div className="flex items-center gap-2">
             <Clock size={18} className="text-ink-400" />
-            <input id="practice-minutes" type="number" min={1} max={1440} step={1}
+            <input id="practice-minutes" required type="number" min={1} max={1440} step={1}
               value={minutes} onChange={e => setMinutes(Number(e.target.value))}
-              className="w-full px-4 py-3 bg-ink-50 border border-ink-200 rounded-xl text-sm" />
+              className="w-full px-4 py-3 line-field text-sm" />
           </div>
         </div>
         <div>
@@ -187,41 +192,21 @@ export default function CreatePractice({ navigate, editId }: Props) {
             className="block text-sm font-medium text-ink-700 mb-2">メモ</label>
           <textarea id="practice-comment" maxLength={2000} rows={4} value={comment}
             onChange={e => setComment(e.target.value)} placeholder="練習内容や気づきを記録"
-            className="w-full px-4 py-3 bg-ink-50 border border-ink-200 rounded-xl text-sm" />
+            className="w-full px-4 py-3 line-field text-sm" />
         </div>
         {isSignedIn && (
-          <section className="border-t border-ink-100 pt-4">
-            <button type="button" onClick={() => { if (!audioBusy) setAudioPanel(p => !p); }}
-              disabled={saving || loading || audioBusy} aria-expanded={audioPanel}
-              className="w-full flex items-center justify-between rounded-xl border border-ink-200 p-3 text-sm text-teal-700 disabled:opacity-50">
-              <span className="flex items-center gap-2">
-                <Mic size={19}/> 音声を添付（任意）{audioMediaId ? ' ✓ 選択済み' : ''}
-              </span>
-              <ChevronRight size={18} className={audioPanel ? 'rotate-90' : ''}/>
-            </button>
-            {audioPanel && (
-              <div className="mt-3 space-y-3">
-                <PracticeAudioPicker
-                  getToken={getToken}
-                  value={audioMediaId}
-                  onChange={setAudioMediaId}
-                  onBusyChange={setAudioBusy}
-                  disabled={saving || loading}
-                  contextLabel="練習記録"
-                />
-                <button type="button" disabled={audioBusy}
-                  onClick={() => setAudioPanel(false)}
-                  className="w-full rounded-xl border border-ink-200 p-3 text-sm disabled:opacity-50">
-                  入力画面へ戻る
-                </button>
-              </div>
-            )}
+          <section>
+            <PracticeAudioPicker
+              getToken={getToken} value={audioMediaId} onChange={setAudioMediaId}
+              expanded={picker === 'audio'} onExpandedChange={open => setPicker(open ? 'audio' : null)}
+              onBusyChange={setAudioBusy} disabled={saving || loading} contextLabel="練習記録"
+            />
           </section>
         )}
         {error && <p role="alert" className="text-red-600 text-sm">{error}</p>}
         <button onClick={() => void save()} disabled={loading || saving || audioBusy || !isSignedIn}
           className="w-full py-3.5 bg-teal-600 text-white rounded-xl font-medium disabled:opacity-40">
-          {saving ? '保存中...' : editId ? '変更を保存' : '記録する'}
+          {saving ? '保存中...' : editId ? '変更を保存' : '記録'}
         </button>
       </div>
     </div>

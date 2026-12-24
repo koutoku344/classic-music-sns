@@ -73,7 +73,9 @@ export function isFollowRoute(path: string): boolean {
     || path === "/me/follow-requests"
     || /^\/me\/follow-requests\/[^/]+\/(accept|reject)$/.test(path)
     || /^\/me\/followers\/[^/]+$/.test(path)
-    || path === "/me/following";
+    || path === "/me/following"
+    || path === "/me/followers"
+    || path === "/me/follow-counts";
 }
 
 export function isPublicFollowRead(method: string, path: string): boolean {
@@ -196,15 +198,31 @@ export async function handleFollow(
 
   const isRequests = pathname === "/me/follow-requests";
   const isFollowing = pathname === "/me/following";
-  if (!isRequests && !isFollowing && !incomingMatch) {
+  const isFollowers = pathname === "/me/followers";
+  const isCounts = pathname === "/me/follow-counts";
+  if (!isRequests && !isFollowing && !isFollowers && !isCounts && !incomingMatch) {
     return reply({ error: "not_found" }, 404, headers);
   }
   if (method !== "GET") return reply({ error: "method_not_allowed" }, 405, headers);
 
   if (incomingMatch) {
-    // Another user's follower list must not disclose private relationships.
-    // STEP11-3-3 will specify the appropriate public follower-list policy.
+    // Follow lists are available to the account owner through the /me routes.
     return reply({ error: "not_found" }, 404, headers);
+  }
+
+  if (isCounts) {
+    const [counts] = await sql`
+      SELECT
+        (SELECT count(*)::int
+         FROM public.follows f
+         JOIN public.profiles p ON p.user_id = f.follower_id
+         WHERE f.followee_id = ${userId}::uuid AND f.status = 'accepted') AS followers,
+        (SELECT count(*)::int
+         FROM public.follows f
+         JOIN public.profiles p ON p.user_id = f.followee_id
+         WHERE f.follower_id = ${userId}::uuid AND f.status = 'accepted') AS following
+    `;
+    return reply({ followers: counts.followers, following: counts.following }, 200, headers);
   }
 
   const limitParam = searchParams.get("limit") ?? "20";
@@ -219,32 +237,50 @@ export async function handleFollow(
     return reply({ error: "invalid_cursor" }, 400, headers);
   }
 
+  const cursorAt = cursor?.at ?? null;
+  const cursorId = cursor?.id ?? null;
   const rows = isRequests
     ? await sql`
       SELECT
         f.id, f.follower_id, f.status, f.requested_at,
-        p.display_name AS follower_name
+        p.display_name AS follower_name,
+        to_char(f.requested_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at
       FROM public.follows f
       JOIN public.profiles p ON p.user_id = f.follower_id
       WHERE f.followee_id = ${userId}::uuid
         AND f.status = 'pending'
-        AND (${cursor?.at ?? null}::timestamptz IS NULL OR
+        AND (${cursorAt}::timestamptz IS NULL OR
           (f.requested_at, f.id) <
-          (${cursor?.at ?? null}::timestamptz, ${cursor?.id ?? null}::uuid))
+          (${cursorAt}::timestamptz, ${cursorId}::uuid))
+      ORDER BY f.requested_at DESC, f.id DESC
+      LIMIT ${limit + 1}
+    `
+    : isFollowers ? await sql`
+      SELECT
+        f.id, f.follower_id, f.status, f.requested_at,
+        p.display_name AS follower_name,
+        to_char(f.requested_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at
+      FROM public.follows f
+      JOIN public.profiles p ON p.user_id = f.follower_id
+      WHERE f.followee_id = ${userId}::uuid
+        AND f.status = 'accepted'
+        AND (${cursorAt}::timestamptz IS NULL OR
+          (f.requested_at, f.id) < (${cursorAt}::timestamptz, ${cursorId}::uuid))
       ORDER BY f.requested_at DESC, f.id DESC
       LIMIT ${limit + 1}
     `
     : await sql`
       SELECT
         f.id, f.followee_id, f.status, f.requested_at,
-        p.display_name AS followee_name, p.visibility
+        p.display_name AS followee_name, p.visibility,
+        to_char(f.requested_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at
       FROM public.follows f
       JOIN public.profiles p ON p.user_id = f.followee_id
       WHERE f.follower_id = ${userId}::uuid
         AND f.status = 'accepted'
-        AND (${cursor?.at ?? null}::timestamptz IS NULL OR
+        AND (${cursorAt}::timestamptz IS NULL OR
           (f.requested_at, f.id) <
-          (${cursor?.at ?? null}::timestamptz, ${cursor?.id ?? null}::uuid))
+          (${cursorAt}::timestamptz, ${cursorId}::uuid))
       ORDER BY f.requested_at DESC, f.id DESC
       LIMIT ${limit + 1}
     `;
@@ -252,9 +288,10 @@ export async function handleFollow(
   const items = rows.slice(0, limit);
   const last = items[items.length - 1];
   return reply({
-    [isRequests ? "requests" : "following"]: items,
+    [isRequests ? "requests" : isFollowers ? "followers" : "following"]:
+      items.map(({ cursor_at, ...item }) => item),
     nextCursor: rows.length > limit && last
-      ? `${new Date(last.requested_at as string).toISOString()}|${last.id}`
+      ? `${last.cursor_at}|${last.id}`
       : null,
   }, 200, headers);
 }

@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { backTo } from '../lib/navigation';
+import { userMessage } from '../lib/userMessage';
+import ProfileImage from '../components/ProfileImage';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import { ArrowLeft, Music2, MoreHorizontal, Trash2 } from 'lucide-react';
 import type { ScreenName } from '../types';
@@ -21,10 +24,9 @@ export default function PostDetail({ postId, navigate }: Props) {
   const [profileReady, setProfileReady] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [audioSeconds, setAudioSeconds] = useState<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
   const [seekSeconds, setSeekSeconds] = useState<number | null>(null);
   const [seekVersion, setSeekVersion] = useState(0);
-  const [timestampRequest, setTimestampRequest] = useState<{ seconds: number; id: number } | null>(null);
   // SSR and the first browser render must agree. Read the URL after hydration.
   const [fromMyPage, setFromMyPage] = useState(false);
   const [fromNotifications, setFromNotifications] = useState(false);
@@ -35,16 +37,6 @@ export default function PostDetail({ postId, navigate }: Props) {
     setFromMyPage(params.get('from') === 'my-page');
     setFromNotifications(params.get('from') === 'notifications');
     setUnavailable(params.get('from') === 'notifications' && params.get('unavailable') === '1');
-    const commentAt = params.get('commentAt');
-    if (commentAt !== null && /^\d+$/.test(commentAt)) {
-      const seconds = Number(commentAt);
-      if (Number.isSafeInteger(seconds) && seconds >= 0 && seconds <= 86400) {
-        setTimestampRequest(previous => ({
-          seconds,
-          id: (previous?.id ?? 0) + 1,
-        }));
-      }
-    }
   }, [postId]);
 
   useEffect(() => {
@@ -63,7 +55,7 @@ export default function PostDetail({ postId, navigate }: Props) {
     void getPost(postId, getToken)
       .then(data => { if (active) setPost(data); })
       .catch(e => {
-        if (active) setError(e instanceof Error ? e.message : '投稿を取得できませんでした。');
+        if (active) setError(userMessage(e, '投稿を取得できませんでした。'));
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -110,31 +102,33 @@ export default function PostDetail({ postId, navigate }: Props) {
     setError('');
     try {
       await deletePost(post.id, getToken);
-      navigate('myPage');
+      backTo(navigate, 'myPage');
     } catch (e) {
-      setError(e instanceof Error ? e.message : '削除できませんでした。');
+      setError(userMessage(e, '削除できませんでした。'));
       setDeleting(false);
     }
   }
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
-      <button onClick={() => navigate(fromNotifications ? 'notifications' : fromMyPage ? 'myPage' : 'community')}
-        className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
-        <ArrowLeft size={18}/> {fromNotifications ? '通知へ戻る' : fromMyPage ? 'マイページへ戻る' : 'コミュニティへ戻る'}
+      <button onClick={() => backTo(navigate, fromNotifications ? 'notifications' : fromMyPage ? 'myPage' : 'community')}
+        className="touch-target flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
+        <ArrowLeft size={18}/> 戻る
       </button>
 
-      {unavailable && <div role="status" className="bg-white rounded-xl border border-ink-100 p-6 text-sm text-ink-600">この投稿は閲覧できません。非公開・削除済み、または閲覧権限がない可能性があります。</div>}
-      {loading && <p role="status" className="text-sm text-ink-500">投稿を読み込み中...</p>}
-      {error && <div role="alert" className="bg-white rounded-xl border border-ink-100 p-5 text-sm text-red-600">{error}</div>}
+      {unavailable && <div role="status" className="community-entry text-sm text-ink-600">この投稿は閲覧できません。非公開・削除済み、または閲覧権限がない可能性があります。</div>}
+      {loading && <p role="status" className="text-sm text-ink-500">投稿を読み込み中…</p>}
+      {error && <div role="alert" className="community-entry text-sm text-red-600">{error}</div>}
 
       {post && (
-        <article className="bg-white rounded-2xl border border-ink-100 p-5 sm:p-6 space-y-5">
-          <div className="flex justify-between gap-3 items-start">
-            <button onClick={() => navigate('userProfile', { id: post.user_id })}
-              className="font-medium text-ink-900 hover:text-teal-700 text-left">
-              {post.display_name || 'ユーザー'}
-            </button>
+        <article className="community-entry space-y-5">
+          <div className="flex flex-wrap justify-between gap-3 items-start">
+            <div className="flex items-center gap-1 min-w-0">
+              <button onClick={() => navigate('userProfile', { id: post.user_id })}
+                className="min-w-0 truncate font-medium text-ink-900 hover:text-teal-700 text-left">
+                <span className="mr-2"><ProfileImage userId={post.user_id} /></span>{post.display_name || 'ユーザー'}
+              </button>
+            </div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-ink-400">
                 {new Date(post.created_at).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' })}
@@ -167,11 +161,8 @@ export default function PostDetail({ postId, navigate }: Props) {
           {post.body && <p className="text-sm text-ink-700 leading-relaxed whitespace-pre-line">{post.body}</p>}
 
           <PostMediaView postId={post.id} media={post.media ?? []} getToken={getToken}
-            onAudioTimeChange={setAudioSeconds}
-            seekToSeconds={seekSeconds} seekVersion={seekVersion}
-            onTimestampComment={post.comments_enabled
-              ? seconds => setTimestampRequest(previous => ({ seconds, id: (previous?.id ?? 0) + 1 }))
-              : undefined} />
+            key={`media-${post.id}`} audioRef={audioRef}
+            seekToSeconds={seekSeconds} seekVersion={seekVersion} />
 
           {post.feedback_prefs?.length > 0 && (
             <div className="flex gap-2 flex-wrap">
@@ -182,6 +173,8 @@ export default function PostDetail({ postId, navigate }: Props) {
           )}
 
           <PostFeedback
+            key={`feedback-${post.id}`}
+            initialCommentCount={post.comment_count ?? 0}
             postId={post.id}
             commentsEnabled={post.comments_enabled}
             myUserId={myUserId}
@@ -190,8 +183,8 @@ export default function PostDetail({ postId, navigate }: Props) {
             ownerId={post.user_id}
             getToken={getToken}
             hasAudio={(post.media ?? []).some(m => m.media_type === 'audio')}
-            currentAudioSeconds={audioSeconds}
-            timestampRequest={timestampRequest}
+            audioRef={audioRef}
+            duration={post.media?.find(item => item.media_type === 'audio')?.duration_seconds}
             onSeek={seconds => {
               setSeekSeconds(seconds);
               setSeekVersion(v => v + 1);

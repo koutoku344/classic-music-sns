@@ -1,3 +1,7 @@
+import { backTo } from '../lib/navigation';
+import { userMessage } from '../lib/userMessage';
+import ProfileImage from '../components/ProfileImage';
+import ContentActions from '../components/ContentActions';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ScreenName } from '../types';
@@ -45,15 +49,15 @@ export default function RecruitmentDetail({recruitmentId,navigate}:{recruitmentI
   const mine=info.profile?.user_id===value.user_id;
   setOwner(mine);
   if(mine){const items=await listRecruitmentApplicants(recruitmentId,getToken);if(active)setApplicants(items);}
- }).catch(e=>{if(active)setError(e instanceof Error?e.message:'募集を表示できませんでした。');}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[recruitmentId,getToken,clerkId]);
- async function perform(action:()=>Promise<void>){if(busy)return;setBusy(true);setError('');try{await action();window.dispatchEvent(new Event('sonolii:recruitment-changed'));await refresh();}catch(e){setError(e instanceof Error?e.message:'操作に失敗しました。');}finally{setBusy(false);}}
- if(loading)return <div className="max-w-2xl mx-auto p-6">募集を読み込み中...</div>;
+ }).catch(e=>{if(active)setError(userMessage(e, '募集を表示できませんでした。'));}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[recruitmentId,getToken,clerkId]);
+ async function perform(action:()=>Promise<void>){if(busy)return;setBusy(true);setError('');try{await action();window.dispatchEvent(new Event('sonolii:recruitment-changed'));await refresh();}catch(e){setError(userMessage(e, '操作に失敗しました。'));}finally{setBusy(false);}}
+ if(loading)return <div className="max-w-2xl mx-auto p-6">募集を読み込み中…</div>;
  return <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-5">
-  <button onClick={()=>navigate('community')} className="flex gap-2 items-center text-sm text-ink-600"><ArrowLeft size={18}/> コミュニティ</button>
+  <button onClick={()=>backTo(navigate, 'community')} className="flex gap-2 items-center text-sm text-ink-600"><ArrowLeft size={18}/> 戻る</button>
   {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
-  {!row?<p>この募集は見つかりません。</p>:<>
-   <div className="bg-white border border-ink-100 rounded-2xl p-5 space-y-4">
-    <div className="flex items-center justify-between gap-2"><button onClick={()=>navigate('userProfile',{id:row.user_id})} className="font-medium text-teal-700">{row.display_name}</button><span className="text-xs">{row.status==='open'?'募集中':'募集終了'}</span></div>
+  {!row ? (error ? null : <p>この募集は見つかりません。</p>) : <>
+   <div className="community-entry space-y-4">
+    <div className="flex items-center justify-between gap-2"><button onClick={()=>navigate('userProfile',{id:row.user_id})} className="font-medium text-teal-700"><span className="mr-2"><ProfileImage userId={row.user_id} /></span>{row.display_name}</button><span className="text-xs">{row.status==='open'?'募集中':'募集終了'}</span></div>
     <h1 className="text-xl font-serif">{row.composer_name&&row.piece_title?`${row.composer_name} / ${row.piece_title}`:'曲目未指定'}</h1>
     <div className="text-sm space-y-1 text-ink-600"><p>楽器：{row.instruments.length?row.instruments.join('・'):'募集楽器の指定なし'}</p><p>地域：{row.regions.join('・')}</p><p>レベル：{row.level}　目的：{row.purpose}</p></div>
     <p className="whitespace-pre-wrap text-sm text-ink-800">{row.description}</p>
@@ -63,41 +67,42 @@ export default function RecruitmentDetail({recruitmentId,navigate}:{recruitmentI
       {(row.instruments.length?row.instruments:['その他']).map(instrument=><p key={instrument}>{instrument}：{row.instrument_counts?.[instrument]??0}件</p>)}
       {row.instruments.length>0&&!row.instruments.includes('その他')&&<p>その他：{row.instrument_counts?.['その他']??0}件</p>}
     </div>
+    <ContentActions kind="recruitment" id={row.id} getToken={getToken} />
     {owner? <div className="flex flex-wrap gap-2">
       {row.status==='open' && <button disabled={busy} onClick={()=>{setEditing(v=>!v);setEditDescription(row.description);setEditLevel(row.level);setEditPurpose(row.purpose);setEditInstruments([...row.instruments]);setEditRegions([...row.regions]);}} className="px-4 py-2 border border-ink-200 rounded-lg text-sm">{editing?'編集を閉じる':'募集内容を編集'}</button>}
       <button disabled={busy} onClick={()=>void perform(()=>setRecruitmentStatus(row.id,row.status==='open'?'closed':'open',getToken))} className="px-4 py-2 bg-teal-600 text-white rounded-lg text-sm">{row.status==='open'?'募集を終了':'募集を再開'}</button>
-      <button disabled={busy} onClick={()=>{if(window.confirm('この募集と応募履歴を削除しますか？'))void perform(async()=>{await deleteRecruitment(row.id,getToken);navigate('community');});}} className="px-4 py-2 border border-red-300 text-red-700 rounded-lg text-sm">募集を削除</button>
+      <button disabled={busy} onClick={()=>{if(window.confirm('この募集と応募履歴を削除しますか？'))void perform(async()=>{await deleteRecruitment(row.id,getToken);backTo(navigate, 'community');});}} className="px-4 py-2 border border-red-300 text-red-700 rounded-lg text-sm">募集を削除</button>
      </div>:
      <div>
       {row.my_application==='pending'? <button disabled={busy} onClick={()=>void perform(()=>cancelRecruitmentApplication(row.id,getToken))} className="px-4 py-2 border rounded-lg">応募を取り消す</button>:
        row.my_application==='accepted'?<p className="text-sm text-teal-700">応募が承認されました。主催者のプロフィールからメッセージを開始できます。</p>:
        row.status==='open'?<div className="space-y-3">
         {row.instruments.length>0?<label className="block text-sm font-medium">応募する楽器（任意）
-          <select aria-label="応募する楽器" className="block w-full mt-1 p-2 rounded-lg border border-ink-200" value={applyInstrument} onChange={e=>setApplyInstrument(e.target.value)}>
+          <select aria-label="応募する楽器" className="block w-full mt-1 py-2 line-field" value={applyInstrument} onChange={e=>setApplyInstrument(e.target.value)}>
             <option value="">指定しない</option>
             {row.instruments.map(instrument=><option key={instrument} value={instrument}>{instrument}</option>)}
           </select>
         </label>:<p className="text-sm text-ink-500">募集楽器の指定なし</p>}
         <label className="block text-sm font-medium">応募コメント（主催者のみ閲覧可能・任意）
           <textarea aria-label="応募コメント" maxLength={1000} rows={3} value={applyMessage} onChange={e=>setApplyMessage(e.target.value)}
-            className="block w-full mt-1 p-2 rounded-lg border border-ink-200" placeholder="自己紹介や演奏経験、参加可能な日程など"/>
+            className="block w-full mt-1 py-2 line-field" placeholder="自己紹介や演奏経験、参加可能な日程など"/>
         </label>
         <button disabled={busy} onClick={()=>void perform(async()=>{await applyRecruitment(row.id,getToken,{message:applyMessage,instrument:row.instruments.includes(applyInstrument)?applyInstrument:null});setApplyMessage('');setApplyInstrument('');})}
           className="px-5 py-2.5 bg-teal-600 text-white rounded-lg disabled:opacity-50">応募する</button>
        </div>:<p className="text-sm text-ink-500">現在募集を受け付けていません。</p>}
      </div>}
    </div>
-   {owner&&editing&&row.status==='open'&&<section className="bg-white border border-ink-100 rounded-2xl p-5 space-y-3">
+   {owner&&editing&&row.status==='open'&&<section className="community-entry space-y-3">
       <h2 className="font-semibold">募集を編集</h2>
       <p className="text-xs text-ink-500">曲目は変更せず、募集条件と本文を更新します。</p>
-      <label className="block text-sm">楽器（カンマ区切り）<input className="block w-full border border-ink-200 rounded-lg p-2" value={editInstruments.join(',')} onChange={e=>setEditInstruments(e.target.value.split(',').map(x=>x.trim()).filter(Boolean))}/></label>
-      <label className="block text-sm">地域（カンマ区切り）<input className="block w-full border border-ink-200 rounded-lg p-2" value={editRegions.join(',')} onChange={e=>setEditRegions(e.target.value.split(',').map(x=>x.trim()).filter(Boolean))}/></label>
-      <label className="block text-sm">レベル<select className="block w-full border border-ink-200 rounded-lg p-2" value={editLevel} onChange={e=>setEditLevel(e.target.value)}>{['初級','中級','上級','問わない'].map(v=><option key={v}>{v}</option>)}</select></label>
-      <label className="block text-sm">目的<select className="block w-full border border-ink-200 rounded-lg p-2" value={editPurpose} onChange={e=>setEditPurpose(e.target.value)}>{['アンサンブル','発表会','趣味で合わせ','その他'].map(v=><option key={v}>{v}</option>)}</select></label>
-      <label className="block text-sm">募集内容<textarea className="block w-full border border-ink-200 rounded-lg p-2" rows={4} maxLength={2000} value={editDescription} onChange={e=>setEditDescription(e.target.value)}/></label>
+      <label className="block text-sm">楽器（カンマ区切り）<input className="block w-full line-field py-2" value={editInstruments.join(',')} onChange={e=>setEditInstruments(e.target.value.split(',').map(x=>x.trim()).filter(Boolean))}/></label>
+      <label className="block text-sm">地域（カンマ区切り）<input className="block w-full line-field py-2" value={editRegions.join(',')} onChange={e=>setEditRegions(e.target.value.split(',').map(x=>x.trim()).filter(Boolean))}/></label>
+      <label className="block text-sm">レベル<select className="block w-full line-field py-2" value={editLevel} onChange={e=>setEditLevel(e.target.value)}>{['初級','中級','上級','問わない'].map(v=><option key={v}>{v}</option>)}</select></label>
+      <label className="block text-sm">目的<select className="block w-full line-field py-2" value={editPurpose} onChange={e=>setEditPurpose(e.target.value)}>{['アンサンブル','発表会','趣味で合わせ','その他'].map(v=><option key={v}>{v}</option>)}</select></label>
+      <label className="block text-sm">募集内容<textarea className="block w-full line-field py-2" rows={4} maxLength={2000} value={editDescription} onChange={e=>setEditDescription(e.target.value)}/></label>
       <button disabled={busy} className="px-4 py-2 bg-teal-600 text-white rounded-lg" onClick={()=>void perform(async()=>{await updateRecruitment(row.id,{pieceId:row.piece_id,instruments:editInstruments,regions:editRegions,level:editLevel,purpose:editPurpose,description:editDescription},getToken);setEditing(false);})}>変更を保存</button>
    </section>}
-   {owner&&<section className="bg-white border border-ink-100 rounded-2xl p-5 space-y-3"><h2 className="font-semibold">応募者管理（{applicants.length}件）</h2>{applicants.length===0&&<p className="text-sm text-ink-500">応募はまだありません。</p>}
+   {owner&&<section className="community-entry space-y-3"><h2 className="font-semibold">応募者管理（{applicants.length}件）</h2>{!error&&applicants.length===0&&<p className="text-sm text-ink-500">応募はまだありません。</p>}
     {applicants.map(a=><div key={a.id} className="flex items-center gap-2 flex-wrap border-b py-2"><button onClick={()=>navigate('userProfile',{id:a.applicant_id})} className="text-sm text-teal-700">{a.display_name}</button><span className="text-xs text-ink-500">{a.status==='pending'?'審査待ち':a.status==='accepted'?'承認済み':'却下済み'}</span>
      <span className="text-xs text-ink-600">{a.instrument??'楽器指定なし'}</span>
      

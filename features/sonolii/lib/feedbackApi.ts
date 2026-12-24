@@ -16,6 +16,7 @@ export type FeedbackComment = {
   like_count: number;
   liked_by_me: boolean;
   has_replies: boolean;
+  reply_count?: number;
 };
 
 export type CommentPage = {
@@ -68,7 +69,7 @@ async function feedbackRequest(
       comment_not_found: 'コメントが存在しないか、操作できません。',
       comments_disabled: 'この投稿ではコメントを受け付けていません。',
       invalid_comment: 'コメントを1〜1000文字で入力してください。',
-      invalid_timestamp: '音声の再生位置を確認できません。時刻を解除して再度お試しください。',
+      invalid_timestamp: '音声の再生位置を確認できません。画面を更新して再度お試しください。',
       invalid_cursor: 'コメントの読み込み位置が無効です。',
     };
     throw new Error(messages[code] ?? `フィードバックAPIエラー（HTTP ${response.status}）。`);

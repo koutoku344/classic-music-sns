@@ -1,3 +1,4 @@
+import { backTo } from '../lib/navigation';
 import type { ScreenName } from '../types';
 import { ArrowLeft } from 'lucide-react';
 
@@ -8,13 +9,13 @@ interface TermsProps {
 export default function Terms({ navigate }: TermsProps) {
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
-      <button onClick={() => navigate('settings')} className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
-        <ArrowLeft size={18} /> 設定
+      <button onClick={() => backTo(navigate, 'settings')} className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
+        <ArrowLeft size={18} /> 戻る
       </button>
 
       <h1 className="font-serif text-2xl font-bold text-ink-900 mb-6">利用規約</h1>
 
-      <div className="bg-white rounded-2xl border border-ink-100 p-6 space-y-5 text-sm leading-relaxed text-ink-700">
+      <div className="community-entry space-y-5 text-sm leading-relaxed text-ink-700">
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">第1条（目的）</h2>
           <p>本利用規約（以下「本規約」）は、Sonolii（以下「本サービス」）の利用条件を定めるものです。ユーザーは、本サービスを利用することにより、本規約に同意したものとみなされます。</p>
@@ -39,7 +40,7 @@ export default function Terms({ navigate }: TermsProps) {
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">第5条（料金・プラン）</h2>
-          <p>本サービスはFreeプランおよびPremiumプランを提供します。Premiumプランは月額制であり、料金および提供機能は別途定めるとおりとします。</p>
+          <p>本サービスは現在、無料で利用できます。</p>
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">第6条（サービスの変更・停止）</h2>

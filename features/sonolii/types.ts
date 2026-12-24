@@ -3,7 +3,7 @@ export type ScreenName =
   | 'practice' | 'practiceDetail' | 'createPractice'
   | 'recruitmentDetail' | 'createRecruitment'
   | 'recording' | 'mediaManager' | 'search' | 'messages' | 'conversation'
-  | 'userProfile' | 'myPage' | 'repertoire' | 'performanceHistory' | 'subscription' | 'notifications' | 'settings'
+  | 'userProfile' | 'myPage' | 'followers' | 'following' | 'repertoire' | 'performanceHistory' | 'subscription' | 'notifications' | 'settings'
   | 'accountSettings' | 'terms' | 'privacy' | 'help' | 'addRepertoire';
 
 export interface Piece {

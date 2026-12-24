@@ -196,7 +196,9 @@ export async function handleFeedback(
         EXISTS(
           SELECT 1 FROM public.post_comments child
           WHERE child.parent_comment_id = c.id AND child.deleted_at IS NULL
-        ) AS has_replies
+        ) AS has_replies,
+        (SELECT COUNT(*)::int FROM public.post_comments child
+         WHERE child.parent_comment_id = c.id AND child.deleted_at IS NULL) AS reply_count
       FROM public.post_comments c
       LEFT JOIN public.profiles pr ON pr.user_id = c.user_id
       LEFT JOIN public.post_comments target ON target.id = c.reply_to_comment_id

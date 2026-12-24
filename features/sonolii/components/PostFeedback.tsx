@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import CommentComposer from './CommentComposer';
+import { commentTime } from '../lib/commentTime';
+import { userMessage } from '../lib/userMessage';
+import ProfileImage from './ProfileImage';
+import ContentActions from './ContentActions';
+import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, MessageCircle, Trash2, Reply, Clock3 } from 'lucide-react';
 import type { TokenGetter } from '../lib/mediaApi';
 import {
@@ -9,6 +14,7 @@ import {
 
 type Props = {
   postId: string;
+  initialCommentCount?: number;
   commentsEnabled: boolean;
   myUserId: string | null;
   profileReady: boolean;
@@ -16,9 +22,9 @@ type Props = {
   ownerId: string;
   getToken: TokenGetter;
   hasAudio: boolean;
-  currentAudioSeconds: number | null;
+  audioRef: RefObject<HTMLAudioElement | null>;
+  duration?: number | null;
   onSeek: (seconds: number) => void;
-  timestampRequest?: { seconds: number; id: number } | null;
 };
 
 function formatTime(seconds: number): string {
@@ -31,10 +37,12 @@ function formatTime(seconds: number): string {
 }
 
 export default function PostFeedback({
-  postId, commentsEnabled, myUserId, profileReady, onCreateProfile,
+  postId, initialCommentCount = 0, commentsEnabled, myUserId, profileReady, onCreateProfile,
   ownerId, getToken, hasAudio,
-  currentAudioSeconds, onSeek, timestampRequest,
+  audioRef, duration, onSeek,
 }: Props) {
+  const [commentCount, setCommentCount] = useState(initialCommentCount);
+  const commentsRef = useRef<HTMLHeadingElement>(null);
   const [roots, setRoots] = useState<FeedbackComment[]>([]);
   const [rootCursor, setRootCursor] = useState<string | null>(null);
   const [replies, setReplies] = useState<Record<string, FeedbackComment[]>>({});
@@ -43,8 +51,6 @@ export default function PostFeedback({
   const [postLikes, setPostLikes] = useState<LikeStatus>({ likeCount: 0, likedByMe: false });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [body, setBody] = useState('');
-  const [timestamp, setTimestamp] = useState<number | null>(null);
   const [replyTarget, setReplyTarget] = useState<{ id: string; name: string; root: string } | null>(null);
   const [error, setError] = useState('');
   const [showProfilePrompt, setShowProfilePrompt] = useState(false);
@@ -60,17 +66,6 @@ export default function PostFeedback({
     }
     return true;
   }
-  const commentInputRef = useRef<HTMLTextAreaElement | null>(null);
-
-  useEffect(() => {
-    if (!timestampRequest || !commentsEnabled || !myUserId || !hasAudio) return;
-    if (!profileReady) { setShowProfilePrompt(true); return; }
-    setReplyTarget(null);
-    setTimestamp(timestampRequest.seconds);
-    commentInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    commentInputRef.current?.focus({ preventScroll: true });
-  }, [timestampRequest, commentsEnabled, myUserId, hasAudio, profileReady]);
-
   const loadRoots = useCallback(async (cursor: string | null = null) => {
     const page = await listPostComments(postId, getToken, cursor);
     setRoots(current => cursor ? [...current, ...page.comments] : page.comments);
@@ -101,7 +96,7 @@ export default function PostFeedback({
         setPostLikes(likes);
       })
       .catch(cause => {
-        if (active) setError(cause instanceof Error ? cause.message : 'コメントの読み込みに失敗しました。');
+        if (active) setError(userMessage(cause, 'コメントの読み込みに失敗しました。'));
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -112,32 +107,33 @@ export default function PostFeedback({
     setExpanded(current => ({ ...current, [rootId]: next }));
     if (next && !replies[rootId]) {
       try { await loadReplies(rootId); }
-      catch (cause) { setError(cause instanceof Error ? cause.message : '返信を読み込めませんでした。'); }
+      catch (cause) { setError(userMessage(cause, '返信を読み込めませんでした。')); }
     }
   }
 
-  async function submit() {
-    if (busy || !commentsEnabled || !body.trim()) return;
-    if (!requireProfile()) return;
+  async function submit(body: string, target: typeof replyTarget = null) {
+    if (busy || !commentsEnabled || !requireProfile()) throw new Error('現在送信できません。');
+    const seconds = target ? null : commentTime(audioRef.current, duration);
     setBusy(true);
     setError('');
     try {
-      await createFeedbackComment(
-        postId, getToken, body.trim(), replyTarget ? null : timestamp,
-        replyTarget?.id ?? null,
-      );
-      const currentRoot = replyTarget?.root;
-      setBody('');
-      setTimestamp(null);
-      setReplyTarget(null);
-      if (currentRoot) {
-        setExpanded(current => ({ ...current, [currentRoot]: true }));
-        await loadReplies(currentRoot);
-      } else {
-        await loadRoots();
+      await createFeedbackComment(postId, getToken, body, seconds, target?.id ?? null);
+      setCommentCount(count => count + 1);
+      // A failed refresh must never make the composer resubmit a saved comment.
+      try {
+        if (target) {
+          setReplyTarget(null);
+          setRoots(rows => rows.map(row => row.id === target.root
+            ? { ...row, has_replies: true, reply_count: row.reply_count === undefined ? undefined : row.reply_count + 1 }
+            : row));
+          setExpanded(current => ({ ...current, [target.root]: true }));
+          await loadReplies(target.root);
+        } else {
+          await loadRoots();
+        }
+      } catch {
+        setError('送信済みです。最新のコメントを表示するには画面を更新してください。');
       }
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'コメントを送信できませんでした。');
     } finally { setBusy(false); }
   }
 
@@ -150,7 +146,7 @@ export default function PostFeedback({
       await setPostLiked(postId, !postLikes.likedByMe, getToken);
       setPostLikes(await getPostLikes(postId, getToken));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'いいねを更新できませんでした。');
+      setError(userMessage(cause, 'いいねを更新できませんでした。'));
     } finally { setBusy(false); }
   }
 
@@ -165,7 +161,7 @@ export default function PostFeedback({
       if (item.parent_comment_id) await loadReplies(item.parent_comment_id);
       else await loadRoots();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'いいねを更新できませんでした。');
+      setError(userMessage(cause, 'いいねを更新できませんでした。'));
     } finally { setBusy(false); }
   }
 
@@ -175,6 +171,7 @@ export default function PostFeedback({
     setError('');
     try {
       await deleteFeedbackComment(postId, item.id, getToken);
+      setCommentCount(count => Math.max(0, count - 1));
       if (item.parent_comment_id) {
         await loadReplies(item.parent_comment_id);
         await loadRoots();
@@ -183,7 +180,7 @@ export default function PostFeedback({
       }
       if (replyTarget?.id === item.id) setReplyTarget(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'コメントを削除できませんでした。');
+      setError(userMessage(cause, 'コメントを削除できませんでした。'));
     } finally { setBusy(false); }
   }
 
@@ -195,7 +192,6 @@ export default function PostFeedback({
       name: item.display_name || 'ユーザー',
       root: item.parent_comment_id ?? item.id,
     });
-    setTimestamp(null);
   }
 
   function renderComment(item: FeedbackComment) {
@@ -207,6 +203,7 @@ export default function PostFeedback({
       <div key={item.id} className="border-b border-ink-100 py-3 last:border-b-0">
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm font-medium text-ink-800">
+            {!deleted && <span className="mr-2"><ProfileImage userId={item.user_id} size={24} /></span>}
             {deleted ? '削除されたコメント' : item.display_name || 'ユーザー'}
           </p>
           <span className="text-xs text-ink-400 shrink-0">
@@ -225,7 +222,7 @@ export default function PostFeedback({
               </span>
             )}
             {item.audio_timestamp_seconds !== null && (
-              <button type="button" className="inline-flex items-center gap-1 text-xs text-teal-700 mr-2"
+              <button type="button" className="touch-target inline-flex items-center gap-1 text-xs text-teal-700 mr-2"
                 disabled={!hasAudio}
                 onClick={() => onSeek(item.audio_timestamp_seconds!)}>
                 <Clock3 size={13} /> {formatTime(item.audio_timestamp_seconds)}
@@ -237,13 +234,13 @@ export default function PostFeedback({
         {!deleted && (
           <div className="flex flex-wrap items-center gap-4 mt-2 text-xs text-ink-500">
             <button type="button" disabled={busy} onClick={() => void toggleCommentLike(item)}
-              className={item.liked_by_me ? 'text-rose-600 flex items-center gap-1' : 'flex items-center gap-1'}>
+              className={item.liked_by_me ? 'touch-target text-rose-600 flex items-center gap-1' : 'touch-target flex items-center gap-1'}>
               <Heart size={14} fill={item.liked_by_me ? 'currentColor' : 'none'}/>
               {item.like_count}
             </button>
             {commentsEnabled && (
               <button type="button" disabled={busy} onClick={() => beginReply(item)}
-                className="inline-flex items-center gap-1"><Reply size={14}/> 返信</button>
+                className="touch-target inline-flex items-center gap-1"><Reply size={14}/> 返信</button>
             )}
             {canDelete && (
               <button type="button" disabled={busy} onClick={() => void removeComment(item)}
@@ -251,11 +248,21 @@ export default function PostFeedback({
             )}
           </div>
         )}
+        {replyTarget?.id === item.id && (
+          <div className="mt-3 space-y-1">
+            <div className="flex justify-between text-xs text-ink-500">
+              <span>@{replyTarget.name} への返信</span>
+              <button type="button" disabled={busy} onClick={() => setReplyTarget(null)}
+                className="text-teal-700">返信をやめる</button>
+            </div>
+            <CommentComposer reply disabled={busy} send={body => submit(body, replyTarget)} />
+          </div>
+        )}
         {!item.parent_comment_id && (item.has_replies || (replies[item.id]?.length ?? 0) > 0) && (
           <div className="mt-2">
-            <button type="button" onClick={() => void toggleReplies(item.id)}
+            <button type="button" aria-expanded={!!expanded[item.id]} onClick={() => void toggleReplies(item.id)}
               className="text-xs text-teal-700">
-              {expanded[item.id] ? '返信を閉じる' : '返信を表示'}
+              {expanded[item.id] ? '返信を閉じる' : item.reply_count == null ? '返信を表示' : '返信を表示（' + item.reply_count + '件）'}
             </button>
             {expanded[item.id] && (
               <div className="ml-4 pl-3 border-l-2 border-ink-100 mt-2">
@@ -275,7 +282,7 @@ export default function PostFeedback({
   }
 
   return (
-    <section className="border-t border-ink-100 pt-4 space-y-4">
+    <section className="space-y-4">
       {showProfilePrompt && (
         <div role="dialog" aria-modal="true" aria-label="プロフィールを作成してください"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
@@ -303,20 +310,35 @@ export default function PostFeedback({
             onClick={onCreateProfile}>プロフィールを設定する</button>
         </p>
       )}
-      <button type="button" disabled={busy} onClick={() => void togglePostLike()}
-        className={postLikes.likedByMe
-          ? 'text-rose-600 flex items-center gap-2 text-sm'
-          : 'text-ink-600 flex items-center gap-2 text-sm'}>
-        <Heart size={20} fill={postLikes.likedByMe ? 'currentColor' : 'none'}/>
-        いいね {postLikes.likeCount}
-      </button>
-      <div>
-        <h3 className="font-semibold text-ink-900 flex gap-2 items-center">
+      {commentsEnabled && profileReady && myUserId && (
+        <CommentComposer disabled={busy || loading} send={body => submit(body)} />
+      )}
+      {commentsEnabled && !myUserId && <p className="text-sm text-ink-500">コメントするにはログインしてください</p>}
+      {!commentsEnabled && <p className="text-sm text-ink-500">この投稿はコメントを受け付けていません。既存のコメントは閲覧できます。</p>}
+      <ContentActions kind="post" id={postId} getToken={getToken}>
+        <button type="button" disabled={busy || loading} onClick={() => void togglePostLike()}
+          aria-pressed={postLikes.likedByMe} aria-label={`いいね ${postLikes.likeCount}件`}
+          className={postLikes.likedByMe ? 'touch-target inline-flex items-center gap-1 text-rose-600' : 'touch-target inline-flex items-center gap-1'}>
+          <Heart size={16} fill={postLikes.likedByMe ? 'currentColor' : 'none'} />
+          {postLikes.likeCount}
+        </button>
+        <button type="button" className="touch-target inline-flex items-center gap-1"
+          aria-label={`コメント ${commentCount}件`}
+          onClick={() => {
+            const target = commentsRef.current;
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({ block: 'center' });
+          }}>
+          <MessageCircle size={16} />{commentCount}
+        </button>
+      </ContentActions>
+      <div className="border-t border-ink-100 pt-4">
+        <h3 ref={commentsRef} tabIndex={-1} className="font-semibold text-ink-900 flex gap-2 items-center">
           <MessageCircle size={18}/> コメント
         </h3>
-        {loading && <p className="text-sm text-ink-500 mt-3">読み込み中...</p>}
+        {loading && <p className="text-sm text-ink-500 mt-3">読み込み中…</p>}
         {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
-        {!loading && roots.length === 0 && (
+        {!loading && !error && roots.length === 0 && (
           <p className="text-sm text-ink-500 mt-3">まだコメントはありません。</p>
         )}
         {!loading && roots.map(renderComment)}
@@ -325,48 +347,6 @@ export default function PostFeedback({
             onClick={() => void loadRoots(rootCursor)}>さらにコメントを表示</button>
         )}
       </div>
-      {commentsEnabled ? (
-        <div className="space-y-2 border-t border-ink-100 pt-4">
-          {replyTarget && (
-            <div className="flex items-center justify-between text-xs bg-ink-50 p-2 rounded-lg">
-              <span>@{replyTarget.name} への返信</span>
-              <button type="button" onClick={() => setReplyTarget(null)}
-                className="text-teal-700">返信をやめる</button>
-            </div>
-          )}
-          <textarea ref={commentInputRef} aria-label="コメント本文" value={body}
-            onChange={event => setBody(event.target.value)}
-            maxLength={1000} rows={3}
-            placeholder={myUserId ? '演奏の感想やアドバイスを入力...' : 'コメントするにはログインしてください'}
-            onFocus={() => { if (!profileReady && myUserId) setShowProfilePrompt(true); }}
-            readOnly={!profileReady}
-            disabled={!myUserId || busy}
-            className="w-full rounded-xl border border-ink-200 p-3 text-sm"/>
-          {!replyTarget && hasAudio && (
-            <button type="button" disabled={busy || !myUserId || currentAudioSeconds === null}
-              onClick={() => setTimestamp(current =>
-                current !== null ? null : Math.floor(currentAudioSeconds!))}
-              className="text-xs text-teal-700 inline-flex items-center gap-1">
-              <Clock3 size={14}/>
-              {timestamp !== null
-                ? `${formatTime(timestamp)} を解除`
-                : '現在の再生位置を添付'}
-            </button>
-          )}
-          <div className="flex justify-between items-center">
-            <span className="text-xs text-ink-400">{body.length}/1000文字</span>
-            <button type="button" disabled={!myUserId || busy || (profileReady && !body.trim())}
-              onClick={() => void submit()}
-              className="bg-teal-600 text-white px-5 py-2 rounded-lg text-sm disabled:opacity-40">
-              {busy ? '送信中...' : replyTarget ? '返信する' : 'コメントする'}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <p className="text-sm text-ink-500 border-t border-ink-100 pt-4">
-          この投稿はコメントを受け付けていません。既存のコメントは閲覧できます。
-        </p>
-      )}
     </section>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { cancelPending, enterScreen, syncViewOwner, transition } from "@/features/sonolii/lib/navigation";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { getUnreadNotificationCount } from "@/features/sonolii/lib/notificationApi";
 import type { ScreenName } from "@/features/sonolii/types";
-import { conversations } from "@/features/sonolii/data";
+import { getUnreadMessages, messagesReadEvent } from "@/features/sonolii/lib/messageApi";
 import Header from "@/features/sonolii/components/Header";
 import BottomNav from "@/features/sonolii/components/BottomNav";
 import Landing from "@/features/sonolii/screens/Landing";
@@ -25,6 +26,7 @@ import Messages from "@/features/sonolii/screens/Messages";
 import Notifications from "@/features/sonolii/screens/Notifications";
 import Conversation from "@/features/sonolii/screens/Conversation";
 import UserProfile from "@/features/sonolii/screens/UserProfile";
+import FollowList from "@/features/sonolii/screens/FollowList";
 import MyPage from "@/features/sonolii/screens/MyPage";
 import Repertoire from "@/features/sonolii/screens/Repertoire";
 import Subscription from "@/features/sonolii/screens/Subscription";
@@ -48,6 +50,8 @@ const routeMap: Partial<Record<ScreenName, string>> = {
   messages: "/messages",
   notifications: "/notifications",
   myPage: "/my-page",
+  followers: "/my-page/followers",
+  following: "/my-page/following",
   repertoire: "/my-page/repertoire",
   subscription: "/my-page/subscription",
   settings: "/settings",
@@ -65,7 +69,7 @@ type RouteScreenProps = {
 
 export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
   const router = useRouter();
-  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const { isLoaded, isSignedIn, userId, getToken } = useAuth();
   const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   useEffect(() => {
@@ -95,6 +99,55 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
     return () => { active = false; };
   }, [isLoaded, isSignedIn, getToken, screen]);
 
+  const [unread, setUnread] = useState<{ userId: string; count: number }>();
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !userId) {
+      setUnread(undefined);
+      return;
+    }
+    let active = true;
+    let request = 0;
+    const refresh = () => {
+      if (document.visibilityState === 'hidden') return;
+      const current = ++request;
+      const update = (count: number) => {
+        if (active && current === request) setUnread({ userId, count });
+      };
+      void getUnreadMessages(getToken).then(update, () => update(0));
+    };
+    refresh();
+    window.addEventListener(messagesReadEvent, refresh);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    const interval = window.setInterval(refresh, 30_000);
+    return () => {
+      active = false;
+      window.removeEventListener(messagesReadEvent, refresh);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+      window.clearInterval(interval);
+    };
+  }, [isLoaded, isSignedIn, userId, getToken, screen]);
+
+  useLayoutEffect(() => {
+    enterScreen();
+    window.addEventListener("popstate", cancelPending);
+    return () => window.removeEventListener("popstate", cancelPending);
+  }, [screen, id]);
+
+  useLayoutEffect(() => {
+    if (isLoaded) syncViewOwner(userId ?? null);
+  }, [isLoaded, userId]);
+
+  useEffect(() => {
+    if (!isSignedIn) return;
+    const verifyRestoredPage = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", verifyRestoredPage);
+    return () => window.removeEventListener("pageshow", verifyRestoredPage);
+  }, [isSignedIn]);
+
   const navigate = (next: ScreenName, params?: Record<string, string>) => {
     const targetId = params?.id ?? "";
     let href = routeMap[next] ?? "/posts";
@@ -117,20 +170,22 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
     if (next === "createPractice" && params?.audioMediaId && !targetId) {
       href = `/practice/new?audioMediaId=${encodeURIComponent(params.audioMediaId)}`;
     }
+    if (next === "createPost" && params?.audioMediaId) {
+      href = `/posts/new?audioMediaId=${encodeURIComponent(params.audioMediaId)}`;
+    }
     if (next === "recruitmentDetail") href = `/recruitments/${targetId}`;
     if (next === "conversation") href = `/messages/${targetId}`;
     if (next === "userProfile") {
       href = `/users/${targetId}`;
       if (params?.from === "notifications") href += "?from=notifications";
     }
-    router.push(href);
-    window.scrollTo(0, 0);
+    transition(router, href, screen === "auth" ? "complete" : params?.intent);
   };
 
   if (screen === "landing") return <Landing navigate={navigate} />;
   if (screen === "auth") return <Auth navigate={navigate} />;
 
-  const unreadMessages = conversations.filter((c) => c.unread).length;
+  const unreadMessages = isSignedIn && unread && unread.userId === userId ? unread.count : 0;
 
   let content: React.ReactNode;
   switch (screen) {
@@ -151,6 +206,8 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
     case "conversation": content = <Conversation conversationId={id} navigate={navigate} />; break;
     case "userProfile": content = <UserProfile userId={id} navigate={navigate} />; break;
     case "myPage": content = <MyPage navigate={navigate} />; break;
+    case "followers":
+    case "following": content = <FollowList kind={screen} navigate={navigate} />; break;
     case "repertoire": content = <Repertoire navigate={navigate} />; break;
     case "subscription": content = <Subscription navigate={navigate} />; break;
     case "settings": content = <Settings navigate={navigate} />; break;
@@ -164,7 +221,7 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
   return (
     <div className="min-h-screen bg-ink-50 pb-20 md:pb-0">
       <Header current={screen} navigate={navigate} unreadNotifications={unreadNotifications} unreadMessages={unreadMessages} />
-      <main>{content}</main>
+      <main key={screen + ":" + id + ":" + (userId ?? (isLoaded ? "guest" : "loading"))}>{content}</main>
       <BottomNav current={screen} navigate={navigate} />
     </div>
   );

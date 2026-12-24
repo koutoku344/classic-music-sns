@@ -16,10 +16,10 @@ export default function BottomNav({ current, navigate }: BottomNavProps) {
   ];
 
   const isActive = (s: ScreenName) => {
-    if (s === 'community') return ['community', 'posts', 'postDetail', 'createPost', 'recruitmentDetail', 'createRecruitment'].includes(current);
+    if (s === 'community') return ['community', 'posts', 'postDetail', 'createPost', 'editPost', 'recruitmentDetail', 'createRecruitment'].includes(current);
     if (s === 'practice') return ['practice', 'practiceDetail', 'createPractice'].includes(current);
     if (s === 'search') return ['search'].includes(current);
-    if (s === 'myPage') return ['myPage', 'repertoire', 'performanceHistory', 'subscription', 'settings'].includes(current);
+    if (s === 'myPage') return ['myPage', 'followers', 'following', 'repertoire', 'performanceHistory', 'subscription', 'settings', 'addRepertoire', 'accountSettings', 'mediaManager', 'help', 'terms', 'privacy'].includes(current);
     return false;
   };
 
@@ -31,7 +31,9 @@ export default function BottomNav({ current, navigate }: BottomNavProps) {
             <button
               key={screen}
               onClick={() => navigate(screen)}
-              className="w-12 h-12 rounded-full bg-teal-600 text-white flex items-center justify-center shadow-md hover:bg-teal-700 transition-colors -mt-4"
+              aria-label={label}
+              aria-current={current === screen ? 'page' : undefined}
+              className="w-12 h-12 flex items-center justify-center text-teal-700 border-y border-teal-400 aria-[current=page]:text-gold-700 aria-[current=page]:border-gold-400"
             >
               <Icon size={22} />
             </button>
@@ -39,8 +41,9 @@ export default function BottomNav({ current, navigate }: BottomNavProps) {
             <button
               key={screen}
               onClick={() => navigate(screen)}
-              className={`flex flex-col items-center gap-0.5 px-2 py-1 transition-colors ${
-                isActive(screen) ? 'text-teal-700' : 'text-ink-400'
+              aria-current={isActive(screen) ? 'page' : undefined}
+              className={`touch-target flex flex-col items-center justify-center gap-0.5 px-2 py-1 border-b-2 transition-colors ${
+                isActive(screen) ? 'border-gold-500 text-gold-700' : 'border-transparent text-ink-400'
               }`}
             >
               <Icon size={20} />
