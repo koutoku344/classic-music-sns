@@ -19,6 +19,7 @@ const recruitment = {
 };
 
 test('STEP15-X 募集詳細から戻って検索タブと適用済み条件を復元する', async ({ page }) => {
+  test.setTimeout(60_000);
   const detailPath = '/recruitments/' + recruitment.id;
   const headers = { 'access-control-allow-origin': '*' };
   await page.route(url => url.origin === apiOrigin, async route => {
@@ -41,16 +42,25 @@ test('STEP15-X 募集詳細から戻って検索タブと適用済み条件を�
   });
 
   await page.goto('/search');
+  // This link is rendered only after Clerk has resolved the guest session.
+  await expect(page.getByRole('link', { name: 'ログイン', exact: true })).toBeVisible({ timeout: 20_000 });
   const main = page.getByRole('main');
   const tab = main.getByRole('button', { name: '募集', exact: true });
   await tab.click();
-  await main.getByRole('button', { name: '絞り込み', exact: true }).click();
-  await main.getByRole('combobox', { name: '地域', exact: true }).selectOption({ label: '大阪' });
+  await expect(tab).toHaveAttribute('aria-pressed', 'true');
+  const filters = main.getByRole('button', { name: '絞り込み', exact: true });
+  await filters.click();
+  await expect(filters).toHaveAttribute('aria-expanded', 'true');
+  const region = main.locator('#search-filters').getByRole('combobox', { name: '地域' });
+  await expect(region).toBeVisible();
+  await region.selectOption({ label: '大阪' });
+  await expect(region).toHaveValue('大阪');
   await main.getByRole('button', { name: '適用', exact: true }).click();
   const activeFilter = main.getByRole('button', { name: '大阪の絞り込みを解除' });
   const result = main.getByRole('link').filter({ hasText: recruitment.description });
   await expect(activeFilter).toBeVisible();
   await expect(result).toBeVisible({ timeout: 15_000 });
+  await expect(result).toHaveCount(1);
   await result.press('Enter');
   await expect(page).toHaveURL(url => url.pathname === detailPath);
   await expect(main.getByText(recruitment.description, { exact: true })).toBeVisible();
@@ -59,5 +69,5 @@ test('STEP15-X 募集詳細から戻って検索タブと適用済み条件を�
   await expect(page).toHaveURL(url => url.pathname === '/search');
   await expect(tab).toHaveAttribute('aria-pressed', 'true');
   await expect(activeFilter).toBeVisible();
-  await expect(result).toBeVisible();
+  await expect(result).toBeVisible({ timeout: 15_000 });
 });
