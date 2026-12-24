@@ -247,7 +247,7 @@ export default function Recording({ navigate }: RecordingProps) {
               <button type="button" disabled={saving || !audioFile}
                 onClick={() => void confirmRecording()}
                 className="flex items-center gap-1.5 px-4 py-2.5 bg-teal-600 text-white rounded-xl text-sm font-medium hover:bg-teal-700 disabled:opacity-40">
-                <Check size={16} /> {saving ? 'R2に保存中...' : '確定して保存'}
+                <Check size={16} /> {saving ? '音声を保存中…' : '確定して保存'}
               </button>
             </div>
           </div>
@@ -258,7 +258,7 @@ export default function Recording({ navigate }: RecordingProps) {
         <div role="status" className="mt-5 community-entry space-y-4">
           <h2 className="font-serif font-bold text-ink-900 text-lg">録音を保存しました</h2>
           <p className="text-sm text-ink-500">
-            音声は非公開でR2に保存されています。練習記録を作る場合はこの音声が自動選択されます。
+            録音は非公開で保存しました。「練習として記録する」または「演奏として投稿する」を選ぶと、この音声が自動で添付されます。
           </p>
           <button type="button"
             onClick={() => navigate('createPractice', { audioMediaId: savedId })}

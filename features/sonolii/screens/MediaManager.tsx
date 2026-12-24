@@ -97,7 +97,7 @@ export default function MediaManager({ navigate }: Props) {
   async function act(id: string, action: 'trash' | 'restore' | 'permanent') {
     const label = action === 'trash' ? 'ゴミ箱に移動' : action === 'restore' ? '復元' : '完全削除';
     const detail = action === 'permanent'
-      ? 'このファイルをR2とNeonから完全削除します。元に戻せません。'
+      ? '完全削除したファイルは復元できません。'
       : action === 'trash'
         ? 'ゴミ箱のファイルも容量を消費します。30日後に自動的に完全削除されます。'
         : 'このファイルを保存済みメディアに戻します。';

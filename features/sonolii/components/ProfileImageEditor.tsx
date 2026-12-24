@@ -105,7 +105,7 @@ export default function ProfileImageEditor({ userId, visibilityPending }: { user
         </div>
       </div>
       <p className="text-xs text-ink-500">JPEG・PNG・WebP（10MBまで）。中央を正方形に切り取ります。画像はプロフィールの公開範囲に従い、基本情報とは別に保存されます。</p>
-      {visibilityPending && draft && <p className="text-sm text-ink-600">公開範囲の変更を先にページ下部の「保存する」で確定してください。</p>}
+      {visibilityPending && draft && <p className="text-sm text-ink-600">公開範囲の変更を先にページ下部の「保存」で確定してください。</p>}
       <p role="status" className="text-sm text-ink-600">{busy ? '処理中…' : note}</p>
     </div>
   );

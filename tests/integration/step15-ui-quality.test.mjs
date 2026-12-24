@@ -1050,3 +1050,21 @@ test('STEP15-X guest route mounts keep navigation and an account change clears c
   assert.match(routes, /if \(isLoaded\) syncViewOwner\(userId \?\? null\)/);
   assert.doesNotMatch(routes, /!isSignedIn\) clearViews/);
 });
+
+test('STEP15-Y media failures use actionable copy and help matches the recording flow', async () => {
+  const { userMessage } = await import('../../features/sonolii/lib/userMessage.ts');
+  const fallback = '音声を保存できませんでした。もう一度お試しください。';
+  assert.equal(userMessage(new Error('音声ファイルは200MB以下にしてください。'), fallback), '音声ファイルは200MB以下にしてください。');
+  assert.equal(userMessage(new Error('R2への保存に失敗しました（HTTP 503）。'), fallback), fallback);
+  for (const name of ['PracticeAudioPicker', 'PostImagePicker']) {
+    const picker = read('features/sonolii/components/' + name + '.tsx');
+    assert.match(picker, /setError\(userMessage\(e,/);
+    assert.doesNotMatch(picker, /setError\(e instanceof Error \? e\.message|>R2に/);
+  }
+  const help = read('features/sonolii/screens/Help.tsx');
+  const recording = read('features/sonolii/screens/Recording.tsx');
+  assert.match(help, /「演奏として投稿する」/);
+  assert.match(recording, /演奏として投稿する/);
+  assert.doesNotMatch(recording, /R2に保存/);
+  assert.match(read('features/sonolii/components/ProfileImageEditor.tsx'), /ページ下部の「保存」/);
+});

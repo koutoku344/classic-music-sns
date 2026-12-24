@@ -1,3 +1,4 @@
+import { userMessage } from '../lib/userMessage';
 import { useEffect, useRef, useState } from 'react';
 import { Image, X } from 'lucide-react';
 import {
@@ -61,7 +62,7 @@ export default function PostImagePicker({
       // Successfully uploaded files remain available in media management
       // even when a later item fails.
       if (added.length) onChange([...value, ...added]);
-      setError(e instanceof Error ? e.message : '画像のアップロードに失敗しました。');
+      setError(userMessage(e, '画像を追加できませんでした。もう一度お試しください。'));
     } finally {
       setUploading(false);
     }

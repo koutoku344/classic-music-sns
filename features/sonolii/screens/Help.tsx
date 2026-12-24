@@ -1,6 +1,6 @@
 import { backTo } from '../lib/navigation';
 import type { ScreenName } from '../types';
-import { ArrowLeft, ChevronRight, Mail } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 
 interface HelpProps {
   navigate: (s: ScreenName) => void;
@@ -24,11 +24,11 @@ export default function Help({ navigate }: HelpProps) {
   const supportLink = getSupportLink();
   const faqs = [
     { q: '音声ファイルのアップロード上限は？', a: '1ファイルあたり最大200MBです。保存容量の使用状況は「設定 ＞ メディア管理」で確認できます。' },
-    { q: '録音した音声はすぐ公開されますか？', a: 'いいえ。録音は非公開で保存されます。共有するには投稿作成画面から音声を添付して投稿してください。' },
-    { q: '投稿の公開範囲はどこで設定できますか？', a: '「アカウント設定」でプロフィールの公開範囲を変更できます。公開・フォロワー限定・非公開の設定が投稿の表示範囲に反映されます。' },
+    { q: '録音した音声はすぐ公開されますか？', a: 'いいえ。録音は非公開で保存されます。録音の保存後に「演奏として投稿する」を選ぶと、録音付きの投稿を作れます。' },
+    { q: '投稿の公開範囲はどこで設定できますか？', a: 'マイページの「アカウント設定」で「プロフィール公開範囲」を変更し、「保存」を押してください。「公開」「フォロワーのみ公開」「非公開」の設定が投稿にも反映されます。' },
     { q: 'アンサンブル募集に応募するには？', a: '募集詳細から応募できます。募集者が承認・却下する仕組みです。メッセージは相手のプロフィールから開始できます。' },
-    { q: '練習記録はどこで確認できますか？', a: '「練習」画面で日付別・曲別に確認できます。記録した音声はメディア管理でも確認できます。' },
-    { q: '保存した演奏や募集はどこで見られますか？', a: 'マイページの「保存済み」を開いてください。一覧または詳細で「保存済み」を押すと解除できます。' },
+    { q: '練習記録はどこで確認できますか？', a: '「練習」画面で日付別・曲別に確認できます。以前の月を見るには「過去の練習」を開いてください。記録した音声はメディア管理でも確認できます。' },
+    { q: '保存した演奏や募集はどこで見られますか？', a: 'マイページの「保存済み」を開いてください。解除するには、コミュニティまたは詳細画面の「保存済み」を押してください。' },
     { q: 'トロフィーは何を集計していますか？', a: '発信は音声付きの演奏投稿、探求は練習時間、交流は他の人の投稿に自分が付けたいいねが対象です。毎月1日（日本時間）にリセットされます。次のランクまでの進み具合は本人だけが確認できます。' },
     { q: 'プロフィール画像を変えるには？', a: '「アカウント設定」の「画像を変更」から画像を選び、プレビューを確認して「画像を保存」を押してください。' },
     { q: '利用料金はかかりますか？', a: '現在は無料で利用できます。' },
@@ -36,7 +36,7 @@ export default function Help({ navigate }: HelpProps) {
   ];
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
-      <button onClick={() => backTo(navigate, 'settings')} className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
+      <button type="button" onClick={() => backTo(navigate, 'settings')} className="touch-target flex items-center gap-1.5 text-ink-600 hover:text-ink-900 mb-4 text-sm font-medium">
         <ArrowLeft size={18} /> 戻る
       </button>
 
@@ -45,8 +45,8 @@ export default function Help({ navigate }: HelpProps) {
       <div className="community-entry mb-5">
         <h2 className="font-serif text-base font-semibold text-ink-900 mb-4">よくある質問</h2>
         <div className="space-y-2">
-          {faqs.map((faq, i) => (
-            <details key={i} className="group border-b border-ink-100">
+          {faqs.map(faq => (
+            <details key={faq.q} className="group border-b border-ink-100">
               <summary className="flex items-center justify-between cursor-pointer p-3.5 list-none">
                 <span className="text-sm font-medium text-ink-800">{faq.q}</span>
                 <ChevronRight size={16} className="text-ink-400 group-open:rotate-90 transition-transform flex-shrink-0" />

@@ -1,3 +1,4 @@
+import { userMessage } from '../lib/userMessage';
 import { AudioPreview } from './CommunityAudio';
 import { useId, useEffect, useRef, useState } from 'react';
 import { ChevronDown, Mic, Upload, Library, StopCircle, RotateCcw, X } from 'lucide-react';
@@ -217,7 +218,7 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
       setRecorded(null);
       setPast([]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'アップロードに失敗しました。');
+      setError(userMessage(e, '音声を保存できませんでした。もう一度お試しください。'));
     } finally {
       setUploading(false);
     }
@@ -230,7 +231,7 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
     try {
       setPast(await listPastAudio(getToken));
     } catch (e) {
-      setError(e instanceof Error ? e.message : '過去の録音を取得できませんでした。');
+      setError(userMessage(e, '過去の録音を読み込めませんでした。もう一度お試しください。'));
     } finally {
       setLoadingPast(false);
     }
@@ -350,7 +351,7 @@ export default function PracticeAudioPicker({ getToken, value, expanded, onExpan
         </div>
       )}
       {preparing && <p role="status" className="text-sm text-ink-600">録音を準備しています…</p>}
-      {uploading && <p role="status" className="text-sm text-ink-600">R2にアップロードしています。画面を閉じずにお待ちください。</p>}
+      {uploading && <p role="status" className="text-sm text-ink-600">音声をアップロードしています。画面を閉じずにお待ちください。</p>}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {onStageFile && recorded && (!expanded || mode !== 'record' || !recordedSeconds) && (
         <div className="space-y-2">
