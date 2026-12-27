@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Sonolii STEP16-B",
+    "slug": "sonolii-step16b",
+    "scheme": "sonolii-step16b",
+    "version": "0.1.0",
+    "ios": {
+      "bundleIdentifier": "com.sonolii.step16b"
+    },
+    "android": {
+      "package": "com.sonolii.step16b"
+    },
+    "plugins": [
+      "@clerk/expo",
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Sonoliiの検証用録音にマイクを使います。",
+          "enableBackgroundRecording": false
+        }
+      ],
+      "expo-web-browser"
+    ]
+  }
+}

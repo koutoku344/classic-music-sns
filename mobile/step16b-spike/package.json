@@ -1,0 +1,33 @@
+{
+  "name": "sonolii-step16b-spike",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "test": "node --test media-flow.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@clerk/expo": "^4.18.11",
+    "expo": "56.0.24",
+    "expo-audio": "~56.0.13",
+    "expo-auth-session": "~56.0.20",
+    "expo-crypto": "~56.0.5",
+    "expo-file-system": "~56.0.11",
+    "expo-secure-store": "~56.0.4",
+    "expo-web-browser": "~56.0.6",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.85.3",
+    "react-native-safe-area-context": "~5.7.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.0",
+    "typescript": "~6.0.3"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}
