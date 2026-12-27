@@ -46,3 +46,9 @@ npm run start
 
 - Expo用に開いていたPCブラウザのプレビュータブがあれば閉じ、Expo Goを指定して `npm run start -- --go --tunnel` で起動する。トンネル向けの依存パッケージのインストールを求められた場合は、内容を確認して進める。QRコードが出てからiPhoneのカメラで読み取る。
 - `Starting Metro Bundler` の後もQRが出ない場合、トンネルが接続したという出力や `ngrok` 関連の警告があるか確認する。起動時のブラウザ向けビルドエラーと、トンネルの接続状態は別に確認する。
+
+## iPhoneでExpo Goが終了する場合
+
+- 検証アプリはExpo SDK 57。iPhoneのExpo GoをApp Storeで更新し、Expo GoとWSLのExpo CLIに同じExpoアカウントでログインする。WSL側は `npx expo login`。Expoアカウントは開発アプリを開くために使い、Sonolii画面が開いた後のClerkログインには普段の検証アカウントを使う。 [Expo GoのSDK 57とログイン要件](https://expo.dev/changelog/expo-go-57-login)
+- SDK更新後は `npm ci --prefer-offline --fetch-retries=3 --no-audit` を実行して依存関係を揃え、`npm run start -- --go --tunnel --clear` で新しいQRコードを表示する。既存の `.env` を使う。
+- 再度終了したら、QR読み取り後のMetroログに `iOS Bundling` や `iOS Bundled` が出たかを記録する。端末のiOSとExpo Goのバージョンも記録する。SDKとアカウントを揃えた後も終了する場合は、端末側のクラッシュ情報を確認し、必要に応じて内部配布アプリで確認する。
