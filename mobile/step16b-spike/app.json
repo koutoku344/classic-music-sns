@@ -4,6 +4,7 @@
     "slug": "sonolii-step16b",
     "scheme": "sonolii-step16b",
     "version": "0.1.0",
+    "platforms": ["ios", "android"],
     "ios": {
       "bundleIdentifier": "com.sonolii.step16b"
     },
