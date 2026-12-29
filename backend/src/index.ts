@@ -275,6 +275,20 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
+async function logRejectedAuthorizedParty(token: string, jwtKey: string): Promise<void> {
+  try {
+    // This result is used only for diagnostics after the request was rejected.
+    const { azp } = await verifyToken(token, { jwtKey });
+    const origin = typeof azp === "string" && URL.canParse(azp) ? new URL(azp) : null;
+    console.warn(
+      "auth-check rejected: token-invalid-authorized-parties; azp:",
+      origin?.protocol === "https:" && origin.origin === azp ? origin.origin : "missing-or-not-an-https-origin"
+    );
+  } catch {
+    console.warn("auth-check rejected: token-invalid-authorized-parties; token-verification-failed");
+  }
+}
+
 async function identity(request: Request, env: Env, logAuthCheckFailure: boolean): Promise<string | null> {
   const auth = request.headers.get("Authorization");
 
@@ -283,8 +297,10 @@ async function identity(request: Request, env: Env, logAuthCheckFailure: boolean
     return null;
   }
 
+  const token = auth.slice(7).trim();
+
   try {
-    const payload = await verifyToken(auth.slice(7).trim(), {
+    const payload = await verifyToken(token, {
       jwtKey: env.CLERK_JWT_KEY,
       authorizedParties: allowedOrigins,
     });
@@ -293,11 +309,13 @@ async function identity(request: Request, env: Env, logAuthCheckFailure: boolean
     return payload.sub || null;
   } catch (error) {
     if (logAuthCheckFailure) {
-      // Clerk error messages can contain claim values. Log only known reason codes.
+      // Clerk error messages can contain claim values. Never log the raw error.
       const reason = error instanceof Error && "reason" in error ? error.reason : null;
 
       switch (reason) {
         case "token-invalid-authorized-parties":
+          await logRejectedAuthorizedParty(token, env.CLERK_JWT_KEY);
+          break;
         case "token-invalid-issuer":
         case "token-invalid-signature":
         case "token-expired":
