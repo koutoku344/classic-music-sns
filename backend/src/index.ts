@@ -275,10 +275,11 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
-async function identity(request: Request, env: Env): Promise<string | null> {
+async function identity(request: Request, env: Env, logAuthCheckFailure: boolean): Promise<string | null> {
   const auth = request.headers.get("Authorization");
 
-  if (!auth?.startsWith("Bearer ")) {
+  if (!auth?.startsWith("Bearer ") || !auth.slice(7).trim()) {
+    if (logAuthCheckFailure) console.warn("auth-check rejected: missing-bearer");
     return null;
   }
 
@@ -288,8 +289,31 @@ async function identity(request: Request, env: Env): Promise<string | null> {
       authorizedParties: allowedOrigins,
     });
 
+    if (!payload.sub && logAuthCheckFailure) console.warn("auth-check rejected: missing-subject");
     return payload.sub || null;
-  } catch {
+  } catch (error) {
+    if (logAuthCheckFailure) {
+      // Clerk error messages can contain claim values. Log only known reason codes.
+      const reason = error instanceof Error && "reason" in error ? error.reason : null;
+
+      switch (reason) {
+        case "token-invalid-authorized-parties":
+        case "token-invalid-issuer":
+        case "token-invalid-signature":
+        case "token-expired":
+        case "token-not-active-yet":
+        case "token-iat-in-the-future":
+        case "token-invalid":
+        case "token-invalid-algorithm":
+        case "jwk-local-missing":
+        case "jwk-kid-mismatch":
+          console.warn("auth-check rejected:", reason);
+          break;
+        default:
+          console.warn("auth-check rejected: verification-failed");
+      }
+    }
+
     return null;
   }
 }
@@ -348,7 +372,7 @@ export default {
     }
 
     // Public endpoint: a token is optional. Invalid/expired tokens never grant visibility.
-    const clerkId = await identity(request, env);
+    const clerkId = await identity(request, env, check);
 
     if (!publicGet && !catalogGet && !isPublicPostRead(request.method, url.pathname) &&
       !isPostMediaReadUrl(request.method, url.pathname) &&
