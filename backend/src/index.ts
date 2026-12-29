@@ -275,15 +275,33 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
+function describeAuthorizedParty(azp: unknown): string {
+  if (azp === undefined) return "absent";
+  if (azp === null || azp === "null" || azp === "") return "empty-or-null";
+  if (typeof azp !== "string" || !URL.canParse(azp)) return "not-an-origin";
+
+  const url = new URL(azp);
+  if (url.username || url.password) return "not-an-origin";
+
+  const hostOrigin = url.protocol + "//" + url.host;
+  if (!url.host || azp !== hostOrigin) return "not-an-origin (" + url.protocol + ")";
+
+  switch (url.protocol) {
+    case "http:":
+    case "https:":
+    case "exp:":
+    case "exps:":
+      return hostOrigin;
+    default:
+      return "custom-scheme-origin (" + url.protocol + ")";
+  }
+}
+
 async function logRejectedAuthorizedParty(token: string, jwtKey: string): Promise<void> {
   try {
     // This result is used only for diagnostics after the request was rejected.
     const { azp } = await verifyToken(token, { jwtKey });
-    const origin = typeof azp === "string" && URL.canParse(azp) ? new URL(azp) : null;
-    console.warn(
-      "auth-check rejected: token-invalid-authorized-parties; azp:",
-      origin?.protocol === "https:" && origin.origin === azp ? origin.origin : "missing-or-not-an-https-origin"
-    );
+    console.warn("auth-check rejected: token-invalid-authorized-parties; azp:", describeAuthorizedParty(azp));
   } catch {
     console.warn("auth-check rejected: token-invalid-authorized-parties; token-verification-failed");
   }
