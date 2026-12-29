@@ -1,6 +1,7 @@
 import { loadTrophies } from "./trophies";
 import { readAvatar, writeAvatar, type AvatarBucket } from "./avatar";
 import { verifyToken } from "@clerk/backend";
+import { mobileOAuthIdentity, type MobileOAuthEnv } from "./mobile-oauth";
 import { neon } from "@neondatabase/serverless";
 import { handleMedia, isMediaRoute, cleanupMedia, type MediaEnv } from "./media";
 import { handlePosts, isPostRoute, isPublicPostRead, isPostMediaReadUrl } from "./posts";
@@ -12,10 +13,9 @@ import { handleMessages, isMessageRoute } from "./messages";
 import { handleSaved, isSavedRoute } from "./saved";
 import { handleUserSearch, isPublicUserSearch } from "./search";
 
-interface Env extends MediaEnv {
+interface Env extends MediaEnv, MobileOAuthEnv {
   MEDIA_BUCKET: MediaEnv["MEDIA_BUCKET"] & AvatarBucket;
   DATABASE_URL: string;
-  CLERK_JWT_KEY: string;
   FEEDBACK_RATE_LIMIT: {
     limit: (input: { key: string }) => Promise<{ success: boolean }>;
   };
@@ -275,82 +275,21 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
-function describeAuthorizedParty(azp: unknown): string {
-  if (azp === undefined) return "absent";
-  if (azp === null || azp === "null" || azp === "") return "empty-or-null";
-  if (typeof azp !== "string" || !URL.canParse(azp)) return "not-an-origin";
-
-  const url = new URL(azp);
-  if (url.username || url.password) return "not-an-origin";
-
-  const hostOrigin = url.protocol + "//" + url.host;
-  if (!url.host || azp !== hostOrigin) return "not-an-origin (" + url.protocol + ")";
-
-  switch (url.protocol) {
-    case "http:":
-    case "https:":
-    case "exp:":
-    case "exps:":
-      return hostOrigin;
-    default:
-      return "custom-scheme-origin (" + url.protocol + ")";
-  }
-}
-
-async function logRejectedAuthorizedParty(token: string, jwtKey: string): Promise<void> {
-  try {
-    // This result is used only for diagnostics after the request was rejected.
-    const { azp } = await verifyToken(token, { jwtKey });
-    console.warn("auth-check rejected: token-invalid-authorized-parties; azp:", describeAuthorizedParty(azp));
-  } catch {
-    console.warn("auth-check rejected: token-invalid-authorized-parties; token-verification-failed");
-  }
-}
-
-async function identity(request: Request, env: Env, logAuthCheckFailure: boolean): Promise<string | null> {
+async function identity(request: Request, env: Env): Promise<string | null> {
   const auth = request.headers.get("Authorization");
-
-  if (!auth?.startsWith("Bearer ") || !auth.slice(7).trim()) {
-    if (logAuthCheckFailure) console.warn("auth-check rejected: missing-bearer");
-    return null;
-  }
+  if (!auth?.startsWith("Bearer ")) return null;
 
   const token = auth.slice(7).trim();
+  if (!token) return null;
 
   try {
     const payload = await verifyToken(token, {
       jwtKey: env.CLERK_JWT_KEY,
       authorizedParties: allowedOrigins,
     });
-
-    if (!payload.sub && logAuthCheckFailure) console.warn("auth-check rejected: missing-subject");
     return payload.sub || null;
-  } catch (error) {
-    if (logAuthCheckFailure) {
-      // Clerk error messages can contain claim values. Never log the raw error.
-      const reason = error instanceof Error && "reason" in error ? error.reason : null;
-
-      switch (reason) {
-        case "token-invalid-authorized-parties":
-          await logRejectedAuthorizedParty(token, env.CLERK_JWT_KEY);
-          break;
-        case "token-invalid-issuer":
-        case "token-invalid-signature":
-        case "token-expired":
-        case "token-not-active-yet":
-        case "token-iat-in-the-future":
-        case "token-invalid":
-        case "token-invalid-algorithm":
-        case "jwk-local-missing":
-        case "jwk-kid-mismatch":
-          console.warn("auth-check rejected:", reason);
-          break;
-        default:
-          console.warn("auth-check rejected: verification-failed");
-      }
-    }
-
-    return null;
+  } catch {
+    return mobileOAuthIdentity(request, env);
   }
 }
 
@@ -408,7 +347,7 @@ export default {
     }
 
     // Public endpoint: a token is optional. Invalid/expired tokens never grant visibility.
-    const clerkId = await identity(request, env, check);
+    const clerkId = await identity(request, env);
 
     if (!publicGet && !catalogGet && !isPublicPostRead(request.method, url.pathname) &&
       !isPostMediaReadUrl(request.method, url.pathname) &&

@@ -1,6 +1,7 @@
-import { ClerkProvider, useAuth, useClerk } from '@clerk/expo';
-import { useHostedAuth } from '@clerk/expo/hosted-auth';
-import { tokenCache } from '@clerk/expo/token-cache';
+import {
+  AuthRequest, CodeChallengeMethod, exchangeCodeAsync, makeRedirectUri, ResponseType, TokenResponse,
+  type DiscoveryDocument,
+} from 'expo-auth-session';
 import {
   AudioModule,
   RecordingPresets,
@@ -14,42 +15,107 @@ import { Button, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { createMediaClient, MediaFlowError, parseApiOrigin } from './media-flow.ts';
 
-const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim();
+const oauthClientId = process.env.EXPO_PUBLIC_CLERK_OAUTH_CLIENT_ID?.trim();
+const clerkOrigin = parseApiOrigin(process.env.EXPO_PUBLIC_CLERK_OAUTH_ORIGIN?.trim());
 const apiOrigin = parseApiOrigin(process.env.EXPO_PUBLIC_SONOLII_API_ORIGIN?.trim());
+const redirectUri = 'sonolii-step16b://oauth';
+const runtimeRedirect = makeRedirectUri({ native: redirectUri, scheme: 'sonolii-step16b', path: 'oauth' });
+
+async function oauthDiscovery(issuer: string): Promise<DiscoveryDocument> {
+  const response = await fetch(issuer + '/.well-known/oauth-authorization-server');
+  if (!response.ok) throw new Error('ClerkのOAuth設定を取得できませんでした。');
+  const metadata = await response.json() as Record<string, unknown>;
+  const authorizationEndpoint = metadata.authorization_endpoint;
+  const tokenEndpoint = metadata.token_endpoint;
+  if (typeof authorizationEndpoint !== 'string' || typeof tokenEndpoint !== 'string' ||
+      new URL(authorizationEndpoint).origin !== issuer || new URL(tokenEndpoint).origin !== issuer) {
+    throw new Error('ClerkのOAuth設定を確認してください。');
+  }
+  return { authorizationEndpoint, tokenEndpoint };
+}
 
 export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.page}>
-        {!publishableKey?.startsWith('pk_test_') || !apiOrigin ? (
-          <Text style={styles.container}>検証用Clerk公開キー（pk_test_）と検証先APIのHTTPSオリジンを設定してください。</Text>
+        {runtimeRedirect !== redirectUri ? (
+          <Text style={styles.container}>Sonolii専用の内部配布ビルドで開いてください。</Text>
+        ) : !oauthClientId || !clerkOrigin || !apiOrigin ? (
+          <Text style={styles.container}>ClerkのOAuthクライアントIDとClerk・Sonolii APIのURLを設定してください。</Text>
         ) : (
-          <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-            <Session apiOrigin={apiOrigin} />
-          </ClerkProvider>
+          <Session apiOrigin={apiOrigin} clerkOrigin={clerkOrigin} clientId={oauthClientId} />
         )}
       </SafeAreaView>
     </SafeAreaProvider>
   );
 }
 
-function Session({ apiOrigin }: { apiOrigin: string }) {
-  const { getToken, isLoaded, isSignedIn, userId } = useAuth();
-  const { startHostedAuth } = useHostedAuth();
-  const { signOut } = useClerk();
+function Session({ apiOrigin, clerkOrigin, clientId }: { apiOrigin: string; clerkOrigin: string; clientId: string }) {
+  const tokens = useRef<TokenResponse | null>(null);
+  const oauth = useRef<DiscoveryDocument | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
   const [signInError, setSignInError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
 
-  if (!isLoaded) return <Text style={styles.container}>ログイン状態を確認中…</Text>;
-  if (isSignedIn) return <Recorder key={userId} api={createMediaClient(apiOrigin, getToken)} signOut={() => signOut()} />;
+  async function getToken() {
+    const current = tokens.current;
+    if (!current) return null;
+    if (TokenResponse.isTokenFresh(current, -30)) return current.accessToken;
+    if (!current.refreshToken || !oauth.current) {
+      throw new MediaFlowError('ログインの有効期限が切れました。ログインし直してください。');
+    }
+
+    try {
+      const refreshed = await current.refreshAsync({ clientId }, oauth.current);
+      tokens.current = refreshed;
+      return refreshed.accessToken;
+    } catch {
+      throw new MediaFlowError('ログインを更新できませんでした。ログインし直してください。');
+    }
+  }
+
+  if (signedIn) {
+    return <Recorder api={createMediaClient(apiOrigin, getToken)} signOut={async () => {
+      tokens.current = null;
+      oauth.current = null;
+      setSignedIn(false);
+    }} />;
+  }
 
   async function signIn() {
     setSigningIn(true);
     setSignInError('');
     try {
-      await startHostedAuth({ mode: 'sign-in' });
+      const discovery = await oauthDiscovery(clerkOrigin);
+      const request = new AuthRequest({
+        clientId,
+        redirectUri,
+        responseType: ResponseType.Code,
+        usePKCE: true,
+        codeChallengeMethod: CodeChallengeMethod.S256,
+        scopes: ['openid'],
+        extraParams: { resource: apiOrigin },
+      });
+      const result = await request.promptAsync(discovery);
+      if (result.type === 'cancel' || result.type === 'dismiss') return;
+      if (result.type !== 'success' || result.params.state !== request.state ||
+          !result.params.code || !request.codeVerifier) {
+        setSignInError('ClerkのOAuth認証を完了できませんでした。');
+        return;
+      }
+      const token = await exchangeCodeAsync({
+        clientId, redirectUri, code: result.params.code,
+        extraParams: { code_verifier: request.codeVerifier },
+      }, discovery);
+      if (!token.accessToken || token.tokenType.toLowerCase() !== 'bearer') {
+        setSignInError('API用のアクセストークンを取得できませんでした。');
+        return;
+      }
+      tokens.current = token;
+      oauth.current = discovery;
+      setSignedIn(true);
     } catch {
-      setSignInError('ログインできませんでした。ClerkのNative API設定と接続を確認してください。');
+      setSignInError('ログインできませんでした。ClerkのOAuth設定と通信を確認してください。');
     } finally {
       setSigningIn(false);
     }
