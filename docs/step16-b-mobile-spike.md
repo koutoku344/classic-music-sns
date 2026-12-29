@@ -49,6 +49,7 @@ npm run start
 
 ## iPhoneでExpo Goが終了する場合
 
-- 検証アプリはExpo SDK 57。iPhoneのExpo GoをApp Storeで更新し、Expo GoとWSLのExpo CLIに同じExpoアカウントでログインする。WSL側は `npx expo login`。Expoアカウントは開発アプリを開くために使い、Sonolii画面が開いた後のClerkログインには普段の検証アカウントを使う。 [Expo GoのSDK 57とログイン要件](https://expo.dev/changelog/expo-go-57-login)
+- 検証アプリはExpo SDK 58。iPhoneのExpo Goの「Supported SDK」が 58.0.0 であることを確認し、Expo GoとWSLのExpo CLIに同じExpoアカウントでログインする。WSL側は `npx expo login`。Expoアカウントは開発アプリを開くために使い、Sonolii画面が開いた後のClerkログインには普段の検証アカウントを使う。 [Expo GoのSDK 57とログイン要件](https://expo.dev/changelog/expo-go-57-login)
 - SDK更新後は `npm ci --prefer-offline --fetch-retries=3 --no-audit` を実行して依存関係を揃え、`npm run start -- --go --tunnel --clear` で新しいQRコードを表示する。既存の `.env` を使う。
+- ngrokの `GET /` が200でも、アプリの起動には別途JavaScriptの取得が必要。マニフェストの `runtimeVersion` は `exposdk:58.0.0`、`launchAsset.url` は通常の `https://` で始まることを確認する。
 - 再度終了したら、QR読み取り後のMetroログに `iOS Bundling` や `iOS Bundled` が出たかを記録する。端末のiOSとExpo Goのバージョンも記録する。SDKとアカウントを揃えた後も終了する場合は、端末側のクラッシュ情報を確認し、必要に応じて内部配布アプリで確認する。
