@@ -5,6 +5,7 @@ import { handleRecruitments } from '../../backend/src/recruitments.ts';
 import { handleOperations, pruneResolvedCases } from '../../backend/src/operations.ts';
 import { handleSaved } from '../../backend/src/saved.ts';
 import { submitReport } from '../../backend/src/reports.ts';
+import { handleUserSearch } from '../../backend/src/search.ts';
 
 const modulePath = process.argv[2];
 if (!modulePath) throw new Error('Pass the absolute path to the installed PGlite dist/index.js.');
@@ -45,6 +46,20 @@ try {
   const [owner, follower, staff] = rows.map(row => row.id);
   await query("INSERT INTO profiles(user_id,display_name,visibility) VALUES ($1,'A','followers'),($2,'B','public'),($3,'Staff','public')", owner, follower, staff);
   await query("INSERT INTO follows(follower_id,followee_id,status,accepted_at) VALUES ($1,$2,'accepted',now())", follower, owner);
+  await query("UPDATE profiles SET instruments=ARRAY['Piano'],region='大阪' WHERE user_id=$1", owner);
+  const findOwner = async (viewer, filters = '') => {
+    const response = await handleUserSearch(request('/users/search?q=A' + filters), sql, {}, viewer ?? undefined);
+    assert.equal(response.status, 200);
+    return (await response.json()).users.find(user => user.user_id === owner);
+  };
+  for (const viewer of [null, staff]) {
+    const match = await findOwner(viewer);
+    assert.deepEqual(match, { user_id: owner, display_name: 'A', instruments: [], region: null, restricted: true });
+    assert.equal(await findOwner(viewer, '&instrument=Piano'), undefined);
+    assert.equal(await findOwner(viewer, '&region=' + encodeURIComponent('大阪')), undefined);
+  }
+  assert.deepEqual((await findOwner(follower, '&instrument=Piano')).instruments, ['Piano']);
+
   const [{ id: recruitment }] = await query(`
     INSERT INTO recruitments(user_id,instruments,regions,level,purpose,description)
     VALUES ($1,ARRAY['Piano'],ARRAY['東京'],'問わない','アンサンブル','Fixture recruitment') RETURNING id
@@ -61,6 +76,8 @@ try {
   await query("UPDATE profiles SET visibility='private' WHERE user_id=$1", owner);
   assert.equal(await recruitmentStatus(follower), 404);
   assert.equal((await saved()).length, 0);
+  assert.equal((await findOwner(follower)).restricted, true);
+  assert.equal((await findOwner(owner)).region, '大阪');
   await query("UPDATE profiles SET visibility='followers' WHERE user_id=$1", owner);
   const reportedRecruitment = { targetType: 'recruitment', targetId: recruitment, reason: 'spam' };
   assert.equal((await submitReport(sql, staff, reportedRecruitment)).status, 404);
@@ -72,6 +89,7 @@ try {
   for (const [action, expected] of [['hide', 404], ['restore', 200], ['suspend', 404], ['unsuspend', 200], ['no_action', 200]]) {
     assert.equal((await operations(reportPath + '/actions', staff, true, 'POST', { action, reason: 'fixture' })).status, 200);
     assert.equal(await recruitmentStatus(follower), expected);
+    if (action === 'suspend') assert.equal(await findOwner(follower), undefined);
   }
   assert.equal((await operations(reportPath, staff, true, 'DELETE')).status, 200);
 
@@ -106,6 +124,8 @@ try {
   assert.doesNotMatch(JSON.stringify(detail), /retain/);
 
   await query('SELECT public.block_user($1,$2)', owner, follower);
+  assert.equal(await findOwner(follower), undefined);
+  assert.equal(await findOwner(null) !== undefined, true);
   assert.equal(await recruitmentStatus(follower), 404);
   await assert.rejects(query(
     "INSERT INTO direct_messages(conversation_id,sender_id,body) VALUES ($1,$2,'blocked')", conversation, follower,

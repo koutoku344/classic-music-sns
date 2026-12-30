@@ -18,12 +18,15 @@ test('STEP14 user search validates filters before DB and protects private profil
  const sql=async(strings,...args)=>{
   called=true;
   const statement=strings.join('?');
-  assert.match(statement,/p.visibility='public'/);
+  assert.match(statement,/NOT public.has_user_block/);
+  assert.match(statement,/CASE WHEN details.visible THEN p.instruments ELSE ARRAY/);
+  assert.match(statement,/details.visible AND p.region=/);
   assert.match(statement,/p.display_name ILIKE/);
   assert.match(statement,/ORDER BY p.user_id DESC LIMIT 21/);
   assert.match(statement,/public.can_view_content/);
   assert.equal(args[0],null);
-  assert.equal(args[1],'Bach');
+  assert.equal(args[1],null);
+  assert.equal(args[2],'Bach');
   return [];
  };
  const good=await handleUserSearch(new Request('https://example.test/users/search?q=Bach'),sql,{});

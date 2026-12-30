@@ -1,5 +1,5 @@
 import { API_BASE } from './repertoireApi';
-export type SearchUser = {user_id:string;display_name:string;instruments:string[];region:string|null};
+export type SearchUser = {user_id:string;display_name:string;instruments:string[];region:string|null;restricted?:boolean};
 export type SearchUserPage = {users:SearchUser[];nextCursor:string|null};
 export async function searchUsers(options:{keyword?:string;instrument?:string;region?:string;cursor?:string|null},getToken:()=>Promise<string|null>):Promise<SearchUserPage>{
  const qs=new URLSearchParams();

@@ -14,13 +14,20 @@ export async function handleUserSearch(request:Request,sql:Sql,headers:Record<st
  if(q.length>100||instrument.length>50||region.length>50||(cursor&&!UUID.test(cursor)))return response({error:"invalid_filter"},400,headers);
  const escaped=q.replace(/[!%_]/g,s=>"!"+s);
  const rows=await sql`
-  SELECT p.user_id,p.display_name,p.instruments,p.region
+  SELECT p.user_id,p.display_name,
+    CASE WHEN details.visible THEN p.instruments ELSE ARRAY[]::text[] END AS instruments,
+    CASE WHEN details.visible THEN p.region ELSE NULL END AS region,
+    NOT details.visible AS restricted
   FROM public.profiles p
-  WHERE p.visibility='public'
-    AND public.can_view_content(p.user_id, ${viewerId ?? null}::uuid)
+  CROSS JOIN LATERAL (
+    SELECT public.can_view_content(p.user_id, ${viewerId ?? null}::uuid) AS visible
+  ) details
+  WHERE NOT public.account_is_unavailable(p.user_id)
+    AND NOT public.is_content_hidden('profile',p.user_id)
+    AND NOT public.has_user_block(p.user_id,${viewerId ?? null}::uuid)
     AND (${q}='' OR p.display_name ILIKE '%'||${escaped}||'%' ESCAPE '!')
-    AND (${instrument}='' OR ${instrument}=ANY(p.instruments))
-    AND (${region}='' OR p.region=${region})
+    AND (${instrument}='' OR (details.visible AND ${instrument}=ANY(p.instruments)))
+    AND (${region}='' OR (details.visible AND p.region=${region}))
     AND (${cursor}::uuid IS NULL OR p.user_id<${cursor}::uuid)
   ORDER BY p.user_id DESC LIMIT 21
  `;

@@ -279,9 +279,9 @@ export default function Search({ navigate }: SearchProps) {
           <div className="space-y-3">
             {userRows.map(u=><button key={u.user_id} type="button" onClick={()=>navigate('userProfile',{id:u.user_id})}
               className="w-full text-left community-entry py-2 hover:border-gold-500 flex gap-3 items-center">
-              <ProfileImage userId={u.user_id} size={36} />
+              <ProfileImage userId={u.restricted ? null : u.user_id} size={36} />
               <div><p className="font-medium text-sm">{u.display_name}</p>
-                <p className="text-xs text-ink-500">{u.instruments?.join('・')||'楽器未設定'} · {u.region||'地域未設定'}</p>
+                {!u.restricted && <p className="text-xs text-ink-500">{u.instruments?.join('・')||'楽器未設定'} · {u.region||'地域未設定'}</p>}
               </div>
             </button>)}
             {!userBusy&&userRows.length===0&&!userError&&<p className="text-ink-400 text-center py-12">該当するユーザーがいません</p>}
