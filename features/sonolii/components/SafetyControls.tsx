@@ -2,6 +2,7 @@
 
 import { useAuth, useClerk, useReverification } from '@clerk/react';
 import { useState } from 'react';
+import { Ban } from 'lucide-react';
 import { API_BASE } from '../lib/repertoireApi';
 import { operationRequest } from '../lib/operationsApi';
 
@@ -23,10 +24,13 @@ export function BlockControl({ targetId, onBlocked }: { targetId: string; onBloc
     }
   }
 
-  return <span className="ml-3 text-sm">
-    <button type="button" disabled={busy} onClick={() => void block()} className="underline">ブロック</button>
-    {notice && <span role="alert" className="ml-2">{notice}</span>}
-  </span>;
+  return <div className="text-sm text-ink-600">
+    <button type="button" disabled={busy} onClick={() => void block()}
+      className="touch-target flex w-full items-center gap-2 rounded-md px-2 py-2 hover:bg-ink-50 hover:text-ink-900">
+      <Ban size={14} aria-hidden="true" /> ブロック
+    </button>
+    {notice && <p role="alert" className="px-2">{notice}</p>}
+  </div>;
 }
 
 export function AccountDeletionControl() {

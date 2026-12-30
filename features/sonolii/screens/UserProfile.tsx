@@ -1,3 +1,4 @@
+import MoreActions from '../components/MoreActions';
 import { BlockControl } from "../components/SafetyControls";
 "use client";
 import ReportControl from '../components/ReportControl';
@@ -218,6 +219,12 @@ export default function UserProfile({
                 <p className="text-sm text-ink-500 mt-1">{[...(profile.instruments ?? []), ...(profile.region ? [profile.region] : [])].join(' · ')}</p>
               )}
             </div>
+            {followStatus !== 'self' && <div className="ml-auto self-start">
+              <MoreActions key={profile.user_id} label="プロフィールの操作">
+                <ReportControl targetType="profile" targetId={profile.user_id} />
+                <BlockControl targetId={profile.user_id} onBlocked={() => navigate('community')} />
+              </MoreActions>
+            </div>}
           </div>
           {followStatus !== 'self' && (
             <div className="mt-4">
@@ -229,8 +236,6 @@ export default function UserProfile({
                   followStatus === 'accepted' ? 'フォローを解除' : 'フォローする'}
               </button>
               <button type="button" disabled={dmBusy} onClick={()=>{setDmBusy(true);setDmError('');void getOrCreateConversation(profile.user_id,getToken).then(id=>navigate('conversation',{id})).catch(e=>setDmError('メッセージを開始できませんでした。もう一度お試しください。')).finally(()=>setDmBusy(false));}} className="ml-2 px-4 py-2 rounded-lg border border-teal-600 text-teal-700 text-sm disabled:opacity-50">メッセージ</button>
-              <BlockControl targetId={profile.user_id} onBlocked={() => navigate('community')} />
-              <ReportControl key={profile.user_id} targetType="profile" targetId={profile.user_id} />
               {dmError && <p role="alert" className="mt-2 text-sm text-red-600">{dmError}</p>}
               {followError && <p role="alert" className="mt-2 text-sm text-red-600">{followError}</p>}
             </div>

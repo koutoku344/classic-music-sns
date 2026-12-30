@@ -1,3 +1,4 @@
+import MoreActions from '../components/MoreActions';
 import ReportControl from '../components/ReportControl';
 import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
@@ -58,7 +59,12 @@ export default function RecruitmentDetail({recruitmentId,navigate}:{recruitmentI
   {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
   {!row ? (error ? null : <p>この募集は見つかりません。</p>) : <>
    <div className="community-entry space-y-4">
-    <div className="flex items-center justify-between gap-2"><button onClick={()=>navigate('userProfile',{id:row.user_id})} className="font-medium text-teal-700"><span className="mr-2"><ProfileImage userId={row.user_id} /></span>{row.display_name}</button><span className="text-xs">{row.status==='open'?'募集中':'募集終了'}</span></div>
+    <div className="flex items-center justify-between gap-2"><button onClick={()=>navigate('userProfile',{id:row.user_id})} className="font-medium text-teal-700"><span className="mr-2"><ProfileImage userId={row.user_id} /></span>{row.display_name}</button><div className="flex shrink-0 items-center gap-2">
+      <span className="text-xs">{row.status === 'open' ? '募集中' : '募集終了'}</span>
+      {!owner && <MoreActions key={row.id} label="募集の操作">
+        <ReportControl targetType="recruitment" targetId={row.id} />
+      </MoreActions>}
+    </div></div>
     <h1 className="text-xl font-serif">{row.composer_name&&row.piece_title?`${row.composer_name} / ${row.piece_title}`:'曲目未指定'}</h1>
     <div className="text-sm space-y-1 text-ink-600"><p>楽器：{row.instruments.length?row.instruments.join('・'):'募集楽器の指定なし'}</p><p>地域：{row.regions.join('・')}</p><p>レベル：{row.level}　目的：{row.purpose}</p></div>
     <p className="whitespace-pre-wrap text-sm text-ink-800">{row.description}</p>
@@ -69,7 +75,6 @@ export default function RecruitmentDetail({recruitmentId,navigate}:{recruitmentI
       {row.instruments.length>0&&!row.instruments.includes('その他')&&<p>その他：{row.instrument_counts?.['その他']??0}件</p>}
     </div>
     <ContentActions kind="recruitment" id={row.id} getToken={getToken} />
-    {!owner && <ReportControl key={row.id} targetType="recruitment" targetId={row.id} />}
     {owner? <div className="flex flex-wrap gap-2">
       {row.status==='open' && <button disabled={busy} onClick={()=>{setEditing(v=>!v);setEditDescription(row.description);setEditLevel(row.level);setEditPurpose(row.purpose);setEditInstruments([...row.instruments]);setEditRegions([...row.regions]);}} className="px-4 py-2 border border-ink-200 rounded-lg text-sm">{editing?'編集を閉じる':'募集内容を編集'}</button>}
       <button disabled={busy} onClick={()=>void perform(()=>setRecruitmentStatus(row.id,row.status==='open'?'closed':'open',getToken))} className="px-4 py-2 bg-teal-600 text-white rounded-lg text-sm">{row.status==='open'?'募集を終了':'募集を再開'}</button>

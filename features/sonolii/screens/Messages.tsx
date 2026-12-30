@@ -92,13 +92,27 @@ export default function Messages({navigate}:{navigate:(s:ScreenName,params?:Reco
   {error && <LoadError message={error} retry={() => setRetry(n => n + 1)} />}
   {!loading&&isSignedIn&&!error&&visible.length===0&&<div className="text-center py-16 text-ink-400"><Mail className="mx-auto mb-3"/><p>{search.trim() ? "一致する会話がありません。" : "会話はまだありません。相手のプロフィールからメッセージを始められます。"}</p></div>}
   <div className="space-y-2">
-   {visible.map(r=><button key={r.id} onClick={()=>navigate('conversation',{id:r.id})} className="w-full text-left community-entry py-2 hover:border-gold-500">
-    <div className="flex justify-between items-center">
-     <span className="inline-flex items-center gap-2 font-semibold text-sm"><ProfileImage userId={r.partner_id} size={36} />{r.partner_name}</span>
-     {!!r.unread_count&&<span className="text-xs text-teal-700 font-bold">未読 {r.unread_count}</span>}
-    </div>
-    <p className="text-sm text-ink-500 truncate mt-1">{r.last_message??'メッセージを送って会話を始めましょう'}</p>
-   </button>)}
+   {visible.map(row => {
+     const partnerId = row.archived ? null : row.partner_id;
+     const partner = <><ProfileImage userId={partnerId} size={36} /><span className="truncate">{row.partner_name}</span></>;
+     return <article key={row.id} className="community-entry py-2 hover:border-gold-500">
+       <div className="flex items-center justify-between gap-3">
+         {partnerId
+           ? <button type="button" onClick={() => navigate('userProfile', { id: partnerId })}
+               aria-label={`${row.partner_name}のプロフィールを開く`}
+               className="touch-target inline-flex min-w-0 items-center gap-2 text-left text-sm font-semibold hover:text-teal-700">
+               {partner}
+             </button>
+           : <span className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold">{partner}</span>}
+         {!!row.unread_count && <span className="shrink-0 text-xs font-bold text-teal-700">未読 {row.unread_count}</span>}
+       </div>
+       <button type="button" onClick={() => navigate('conversation', { id: row.id })}
+         aria-label={`${row.partner_name}との会話を開く`}
+         className="touch-target block w-full truncate py-1 text-left text-sm text-ink-500 hover:text-teal-700">
+         {row.last_message ?? 'メッセージを送って会話を始めましょう'}
+       </button>
+     </article>;
+   })}
   </div>
  </div>;
 }

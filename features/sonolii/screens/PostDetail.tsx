@@ -1,10 +1,11 @@
+import MoreActions from '../components/MoreActions';
 import ReportControl from '../components/ReportControl';
 import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/react';
-import { ArrowLeft, Music2, MoreHorizontal, Trash2 } from 'lucide-react';
+import { ArrowLeft, Music2, Trash2 } from 'lucide-react';
 import type { ScreenName } from '../types';
 import { getPost, deletePost, type PostRow } from '../lib/postApi';
 import { API_BASE } from '../lib/repertoireApi';
@@ -23,7 +24,6 @@ export default function PostDetail({ postId, navigate }: Props) {
   const [error, setError] = useState('');
   const [myUserId, setMyUserId] = useState<string | null>(null);
   const [profileReady, setProfileReady] = useState(false);
-  const [showMenu, setShowMenu] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [seekSeconds, setSeekSeconds] = useState<number | null>(null);
@@ -134,25 +134,20 @@ export default function PostDetail({ postId, navigate }: Props) {
               <span className="text-xs text-ink-400">
                 {new Date(post.created_at).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' })}
               </span>
-              {fromMyPage && myUserId === post.user_id && (
-                <div className="relative">
-                  <button type="button" onClick={() => setShowMenu(v => !v)}
-                    aria-label="投稿の操作" aria-expanded={showMenu}
-                    className="p-2 rounded-lg hover:bg-ink-50"><MoreHorizontal size={20}/></button>
-                  {showMenu && (
-                    <div className="absolute right-0 top-full z-20 w-40 rounded-xl border border-ink-200 bg-white shadow-md p-1">
-                      <button type="button" disabled={deleting} onClick={() => void removePost()}
-                        className="flex items-center gap-2 w-full p-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50">
-                        <Trash2 size={15}/> {deleting ? '削除中...' : '削除'}
-                      </button>
-                    </div>
-                  )}
-                </div>
+              {myUserId === post.user_id ? (
+                fromMyPage && <MoreActions label="投稿の操作">
+                  <button type="button" disabled={deleting} onClick={() => void removePost()}
+                    className="touch-target flex w-full items-center gap-2 p-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50">
+                    <Trash2 size={15} /> {deleting ? '削除中...' : '削除'}
+                  </button>
+                </MoreActions>
+              ) : (
+                <MoreActions key={post.id} label="投稿の操作">
+                  <ReportControl targetType="post" targetId={post.id} />
+                </MoreActions>
               )}
             </div>
           </div>
-
-          <ReportControl key={post.id} targetType="post" targetId={post.id} />
 
           {post.piece_title && (
             <div className="flex items-center gap-2 text-ink-800 font-serif">

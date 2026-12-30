@@ -71,7 +71,7 @@ export default function ReportControl({ targetType, targetId }: { targetType: Ta
       ) : (
         <button type="button" aria-label={`${labels[targetType]}を通報`} aria-expanded={open}
           aria-controls={open ? formId : undefined} disabled={busy} onClick={() => setOpen(value => !value)}
-          className="touch-target inline-flex items-center gap-1 text-xs hover:text-ink-900">
+          className="touch-target flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-ink-50 hover:text-ink-900">
           <Flag size={14} aria-hidden="true" /> 通報
         </button>
       )}

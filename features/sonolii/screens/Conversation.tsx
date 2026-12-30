@@ -1,3 +1,4 @@
+import MoreActions from '../components/MoreActions';
 import ReportControl from '../components/ReportControl';
 import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
@@ -132,13 +133,24 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
    setCursor(page.nextCursor);
   }catch(e){setError(userMessage(e, '過去のメッセージを読み込めませんでした。'));}finally{setBusy(false);}
  }
+ const partnerId = conversation?.archived ? null : conversation?.partner_id;
+ const partnerName = conversation?.partner_name ?? '会話';
+ const partner = <><ProfileImage userId={partnerId} size={36} /><span className="truncate">{partnerName}</span></>;
  return <div className="max-w-2xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-3" style={{minHeight:'calc(100vh - 8rem)'}}>
   <div className="flex items-center gap-3 pb-4 border-b border-ink-100">
    <button aria-label="戻る" onClick={()=>backTo(navigate, 'messages')}><ArrowLeft size={20}/></button>
-   <ProfileImage userId={conversation?.partner_id} size={36} />
-   <div><p className="font-semibold text-ink-900">{conversation?.partner_name??'会話'}</p>
-</div>
-   {conversation?.partner_id && <BlockControl targetId={conversation.partner_id} onBlocked={() => navigate('messages')} />}
+   {partnerId
+     ? <button type="button" onClick={() => navigate('userProfile', { id: partnerId })}
+         aria-label={`${partnerName}のプロフィールを開く`}
+         className="touch-target flex min-w-0 items-center gap-3 text-left font-semibold text-ink-900 hover:text-teal-700">
+         {partner}
+       </button>
+     : <span className="flex min-w-0 items-center gap-3 font-semibold text-ink-900">{partner}</span>}
+   {partnerId && <div className="ml-auto">
+     <MoreActions label="会話相手の操作">
+       <BlockControl targetId={partnerId} onBlocked={() => navigate('messages')} />
+     </MoreActions>
+   </div>}
   </div>
   {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
   {!loading && error && !conversation && (
@@ -149,10 +161,16 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
    {cursor&&<button disabled={busy} className="block mx-auto text-sm text-teal-700" onClick={()=>void loadOlder()}>以前のメッセージを表示</button>}
    {!loading&&!error&&messages.length===0&&<p className="text-center py-8 text-sm text-ink-400">まだメッセージはありません。</p>}
    {messages.filter(m => !conversation?.archived || m.sender_id === myId).map(m=><div key={m.id} className={'flex '+(m.sender_id===myId?'justify-end':'justify-start')}>
-    <div className={'max-w-[78%] px-4 py-2.5 break-words '+(m.sender_id===myId?'border-r-2 border-gold-500 bg-gold-50 text-ink-900':'border-l-2 border-teal-400 bg-teal-50 text-ink-800')}>
+    <div className={'relative max-w-[78%] px-4 py-2.5 break-words '+(m.sender_id===myId?'border-r-2 border-gold-500 bg-gold-50 text-ink-900':'border-l-2 border-teal-400 bg-teal-50 text-ink-800')}>
      <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>
-     <time className="block text-xs opacity-70 mt-1">{new Date(m.created_at).toLocaleString('ja-JP',{dateStyle:'short',timeStyle:'short'})}</time>
-     {m.sender_id !== myId && <ReportControl targetType="message" targetId={m.id} />}
+     <div className="mt-1 flex items-center justify-between gap-2">
+       <time className="text-xs opacity-70">{new Date(m.created_at).toLocaleString('ja-JP',{dateStyle:'short',timeStyle:'short'})}</time>
+       {myId && m.sender_id !== myId && (
+         <MoreActions label="メッセージの操作" align="start">
+           <ReportControl targetType="message" targetId={m.id} />
+         </MoreActions>
+       )}
+     </div>
     </div>
    </div>)}
   </div>}

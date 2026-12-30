@@ -1,3 +1,4 @@
+import MoreActions from './MoreActions';
 import ReportControl from './ReportControl';
 import CommentComposer from './CommentComposer';
 import { commentTime } from '../lib/commentTime';
@@ -207,9 +208,16 @@ export default function PostFeedback({
             {!deleted && <span className="mr-2"><ProfileImage userId={item.user_id} size={24} /></span>}
             {deleted ? '削除されたコメント' : item.display_name || 'ユーザー'}
           </p>
-          <span className="text-xs text-ink-400 shrink-0">
-            {new Date(item.created_at).toLocaleDateString('ja-JP')}
-          </span>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="text-xs text-ink-400">
+              {new Date(item.created_at).toLocaleDateString('ja-JP')}
+            </span>
+            {!deleted && myUserId !== item.user_id && (
+              <MoreActions label="コメントの操作">
+                <ReportControl targetType="comment" targetId={item.id} />
+              </MoreActions>
+            )}
+          </div>
         </div>
         {deleted ? (
           <p className="text-sm text-ink-400 mt-1">削除されたコメントです</p>
@@ -243,7 +251,6 @@ export default function PostFeedback({
               <button type="button" disabled={busy} onClick={() => beginReply(item)}
                 className="touch-target inline-flex items-center gap-1"><Reply size={14}/> 返信</button>
             )}
-            {myUserId !== item.user_id && <ReportControl targetType="comment" targetId={item.id} />}
             {canDelete && (
               <button type="button" disabled={busy} onClick={() => void removeComment(item)}
                 className="inline-flex items-center gap-1 text-red-600"><Trash2 size={13}/> 削除</button>
