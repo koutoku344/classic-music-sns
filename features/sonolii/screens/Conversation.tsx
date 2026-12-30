@@ -1,3 +1,4 @@
+import ReportControl from '../components/ReportControl';
 import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
@@ -138,6 +139,7 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
     <div className={'max-w-[78%] px-4 py-2.5 break-words '+(m.sender_id===myId?'border-r-2 border-gold-500 bg-gold-50 text-ink-900':'border-l-2 border-teal-400 bg-teal-50 text-ink-800')}>
      <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>
      <time className="block text-xs opacity-70 mt-1">{new Date(m.created_at).toLocaleString('ja-JP',{dateStyle:'short',timeStyle:'short'})}</time>
+     {m.sender_id !== myId && <ReportControl targetType="message" targetId={m.id} />}
     </div>
    </div>)}
   </div>}

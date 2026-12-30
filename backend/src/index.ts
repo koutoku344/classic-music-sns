@@ -11,6 +11,7 @@ import { handleRecruitments, isRecruitmentRoute, isPublicRecruitmentRead } from 
 import { handleMessages, isMessageRoute } from "./messages";
 import { handleSaved, isSavedRoute } from "./saved";
 import { handleUserSearch, isPublicUserSearch } from "./search";
+import { submitReport } from "./reports";
 
 interface Env extends MediaEnv {
   MEDIA_BUCKET: MediaEnv["MEDIA_BUCKET"] & AvatarBucket;
@@ -313,6 +314,7 @@ export default {
     const minePatch = request.method === "PATCH" && url.pathname === "/me/profile";
     const sync = request.method === "POST" && url.pathname === "/users/sync";
     const check = request.method === "GET" && url.pathname === "/auth-check";
+    const reportSubmit = request.method === "POST" && url.pathname === "/reports";
     const avatarWrite = url.pathname === "/me/avatar" && (request.method === "PUT" || request.method === "DELETE");
     const match = url.pathname.match(/^\/profiles\/([0-9a-fA-F-]{36})(\/avatar)?$/);
     const publicGet = request.method === "GET" && !!match;
@@ -334,7 +336,7 @@ export default {
     const practicePatch = request.method === "PATCH" && !!practiceMatch;
     const practiceDelete = request.method === "DELETE" && !!practiceMatch;
 
-    if (!(avatarWrite || mineGet || minePatch || sync || check || publicGet ||
+    if (!(avatarWrite || mineGet || minePatch || sync || check || reportSubmit || publicGet ||
       catalogGet || repList || repCreate || repUpdate || repDelete ||
       userPiecesList || userPiecesCreate || userPiecesPatch ||
       practicesList || practicesCreate || practiceGet || practicePatch || practiceDelete ||
@@ -550,6 +552,23 @@ export default {
         const profiles = await sql`SELECT 1 FROM public.profiles WHERE user_id = ${userId}::uuid`;
         if (!profiles.length) return reply({ error: "profile_required" }, 409, headers);
         return await writeAvatar(request, env.MEDIA_BUCKET, userId, headers);
+      }
+
+      if (reportSubmit) {
+        const limit = await env.FEEDBACK_RATE_LIMIT.limit({ key: `reports:${userId}` });
+        if (!limit.success) {
+          return reply({ error: "rate_limited" }, 429, { ...headers, "Retry-After": "60" });
+        }
+
+        let input: unknown;
+        try {
+          input = await readJson(request);
+        } catch (error) {
+          const tooLarge = error instanceof Error && error.message === "payload_too_large";
+          return reply({ error: tooLarge ? "payload_too_large" : "invalid_json" }, tooLarge ? 413 : 400, headers);
+        }
+        const result = await submitReport(sql, userId, input);
+        return reply(result.body, result.status, headers);
       }
 
       if (isSavedRoute(url.pathname)) {

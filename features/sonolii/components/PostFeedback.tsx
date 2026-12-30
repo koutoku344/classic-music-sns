@@ -1,3 +1,4 @@
+import ReportControl from './ReportControl';
 import CommentComposer from './CommentComposer';
 import { commentTime } from '../lib/commentTime';
 import { userMessage } from '../lib/userMessage';
@@ -242,6 +243,7 @@ export default function PostFeedback({
               <button type="button" disabled={busy} onClick={() => beginReply(item)}
                 className="touch-target inline-flex items-center gap-1"><Reply size={14}/> 返信</button>
             )}
+            {myUserId !== item.user_id && <ReportControl targetType="comment" targetId={item.id} />}
             {canDelete && (
               <button type="button" disabled={busy} onClick={() => void removeComment(item)}
                 className="inline-flex items-center gap-1 text-red-600"><Trash2 size={13}/> 削除</button>

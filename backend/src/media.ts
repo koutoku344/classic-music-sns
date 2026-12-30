@@ -16,10 +16,15 @@ export interface MediaEnv {
 }
 
 const BUCKET = "sonolii-media";
-const FREE_QUOTA = 3_000_000_000;
+const FREE_STORAGE_LIMIT_BYTES = 3_000_000_000;
 const MAX_AUDIO = 200_000_000;
 const MAX_IMAGE = 10_000_000;
 const MAX_DURATION_SECONDS = 86400;
+
+function mediaStorageLimitBytes(): number {
+  // All accounts use the Free limit until server-side plan data is available.
+  return FREE_STORAGE_LIMIT_BYTES;
+}
 
 function validDuration(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) &&
@@ -176,7 +181,7 @@ export async function handleMedia(
       // This PL/pgSQL function locks the owner row before checking concurrent reservations.
       const rows = await sql`
         SELECT public.reserve_media_upload(
-          ${userId}::uuid, ${key}, ${mediaType}, ${mimeType}, ${size}, ${FREE_QUOTA}
+          ${userId}::uuid, ${key}, ${mediaType}, ${mimeType}, ${size}, ${mediaStorageLimitBytes()}
         ) AS id
       `;
       mediaId = rows[0].id as string;
@@ -234,7 +239,7 @@ export async function handleMedia(
         ), 0)::float8 AS pending_bytes
       FROM public.media WHERE user_id = ${userId}::uuid
     `;
-    return response({ usage: { ...rows[0], limit_bytes: FREE_QUOTA } }, 200, headers);
+    return response({ usage: { ...rows[0], limit_bytes: mediaStorageLimitBytes() } }, 200, headers);
   }
 
   if (path === "/media/deleted" && method === "GET") {

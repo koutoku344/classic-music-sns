@@ -1,3 +1,4 @@
+import ReportControl from '../components/ReportControl';
 import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
@@ -150,6 +151,8 @@ export default function PostDetail({ postId, navigate }: Props) {
               )}
             </div>
           </div>
+
+          <ReportControl key={post.id} targetType="post" targetId={post.id} />
 
           {post.piece_title && (
             <div className="flex items-center gap-2 text-ink-800 font-serif">

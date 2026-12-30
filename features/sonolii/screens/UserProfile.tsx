@@ -1,4 +1,5 @@
 "use client";
+import ReportControl from '../components/ReportControl';
 import { useViewState } from '../lib/useViewState';
 import { backTo } from '../lib/navigation';
 import LoadError from '../components/LoadError';
@@ -227,6 +228,7 @@ export default function UserProfile({
                   followStatus === 'accepted' ? 'フォローを解除' : 'フォローする'}
               </button>
               <button type="button" disabled={dmBusy} onClick={()=>{setDmBusy(true);setDmError('');void getOrCreateConversation(profile.user_id,getToken).then(id=>navigate('conversation',{id})).catch(e=>setDmError('メッセージを開始できませんでした。もう一度お試しください。')).finally(()=>setDmBusy(false));}} className="ml-2 px-4 py-2 rounded-lg border border-teal-600 text-teal-700 text-sm disabled:opacity-50">メッセージ</button>
+              <ReportControl key={profile.user_id} targetType="profile" targetId={profile.user_id} />
               {dmError && <p role="alert" className="mt-2 text-sm text-red-600">{dmError}</p>}
               {followError && <p role="alert" className="mt-2 text-sm text-red-600">{followError}</p>}
             </div>
