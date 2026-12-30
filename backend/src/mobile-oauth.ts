@@ -44,9 +44,12 @@ export async function mobileOAuthIdentity(request: Request, env: MobileOAuthEnv)
   };
 
   if (!isMobileRecordingRoute(request.method, pathname)) return null;
-  if (!clientId || !publishableKey?.startsWith("pk_test_") || !secretKey?.startsWith("sk_test_") || !env.CLERK_JWT_KEY) {
-    return report("worker-config-incomplete");
-  }
+  if (!clientId) return report("worker-oauth-client-id-missing");
+  if (!publishableKey) return report("worker-publishable-key-missing");
+  if (!publishableKey.startsWith("pk_test_")) return report("worker-publishable-key-not-development");
+  if (!secretKey) return report("worker-secret-key-missing");
+  if (!secretKey.startsWith("sk_test_")) return report("worker-secret-key-not-development");
+  if (!env.CLERK_JWT_KEY) return report("worker-jwt-key-missing");
   if (audience !== "https://sonolii-api.g57cydy6ks.workers.dev") return report("unexpected-api-origin");
   if (!bearer?.startsWith("Bearer ") || bearer.slice(7).trim().split(".").length !== 3) {
     return report("access-token-is-not-a-jwt");
