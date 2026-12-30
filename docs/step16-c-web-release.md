@@ -37,6 +37,29 @@ node tests/integration/step16-c-local-db.mjs "$sonolii_db_test_dir/node_modules/
 
 `followers-feedback.test.mjs` は認証済みの実APIに書き込むため、接続先と検証アカウントを確認してから隔離環境で実行する。PGliteの検証ではメモリ内DBと架空のデータを使う。
 
+## 退会の受け入れテスト
+
+問い合わせ・通報の管理画面と返信通知の受け入れ確認後は、退会を確認する。既存の公開前環境で実施する場合は、退会用のテストアカウントAと、相手役Bを使う。
+
+1. `sonolii-api` の `MEDIA_BUCKET` が対象R2を指し、Cronに `*/15 * * * *` があることを確認する。Clerkの `CLERK_SECRET_KEY` はWebの公開キーと同じインスタンスのものを使用する。
+2. Cloudflare Email Serviceで送信元のドメインと宛先を設定する。API Workerへ送信用バインディング `ACCOUNT_EMAIL` を追加し、`ACCOUNT_EMAIL_FROM` に送信元アドレスを設定する。Workers Freeを使う場合、AのClerkで確認済みの主メールアドレスをCloudflareの確認済み宛先にも登録する。設定が揃ってから `ACCOUNT_DELETION_ENABLED` を文字列の `true` にする。 [Cloudflare Email Service](https://developers.cloudflare.com/email-service/get-started/send-emails/)
+3. Aにテスト用の投稿・画像・音声・練習記録を用意し、AとBから1件ずつDMを送る。R2で確認する場合はAのSonolii内ユーザーIDとテストファイルのキーを控える。
+4. Aで退会画面を開き、最初の確認からキャンセルしてログインとデータが維持されることを確認する。その後、二重確認を経て退会を申し込み、受付番号を控える。Clerkの再認証を確認する場合は、ログインから5分以上経過した状態で申し込む。
+5. 受付後はAの公開データが表示されず、既存セッションからの操作も制限されることを確認する。R2削除は受付45分後以降に始まり、15分ごとのジョブで進む。テストデータが少量で再試行がなければ、受付から約75〜90分で完了する。
+6. AのClerkアカウント、Sonolii内データ、R2のファイルが削除され、Aに完了メールが届くことを確認する。B側のDMには「退会済みユーザー」とB自身の発言だけが残り、新規送信はできないことを確認する。
+
+NeonのSQL Editorで、受付番号を使って進捗を確認できる。以下は読み取りのみ。
+
+```sql
+SELECT r.id, r.status, r.requested_at, r.completed_at,
+       j.phase, j.next_run_at
+FROM public.account_deletion_requests AS r
+LEFT JOIN public.account_deletion_jobs AS j ON j.request_id = r.id
+WHERE r.id = '<受付番号>'::uuid;
+```
+
+完了時は `status` が `completed` になり、`phase` は空になる。`notify` のままならデータ削除後のメール送信待ち、または再試行待ち。完了と受信を確認してから、検証用に有効化した退会受付を無効にする。実サービスのテスト中にジョブの状態や時刻を手動で変更しない。
+
 ## 今後の順序
 
 1. Web版の変更を隔離環境に反映し、画面と外部サービスを含む受け入れテストを行う。

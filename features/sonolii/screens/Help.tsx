@@ -45,7 +45,7 @@ export default function Help({ navigate }: HelpProps) {
       <div className="community-entry">
         <button type="button" onClick={() => navigate('support')}
           className="touch-target flex w-full items-center justify-between gap-3 py-3 text-left text-sm font-medium text-ink-800 hover:text-teal-700">
-          お問い合わせ <ChevronRight size={16} className="text-ink-400" aria-hidden="true" />
+          問い合わせを実施 <ChevronRight size={16} className="text-ink-400" aria-hidden="true" />
         </button>
       </div>
     </div>

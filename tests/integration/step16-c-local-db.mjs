@@ -171,15 +171,78 @@ try {
   await assert.rejects(query(
     "INSERT INTO direct_messages(conversation_id,sender_id,body) VALUES ($1,$2,'blocked')", conversation, follower,
   ), /interaction_unavailable/);
+  const objectKey = `users/${owner}/media/test-audio`;
+  const otherObjectKey = `users/${follower}/media/keep-audio`;
+  const objects = new Set([objectKey, otherObjectKey, `avatars/${owner}.jpg`]);
+  await query(
+    "INSERT INTO public.media(user_id,object_key,media_type,mime_type,size_bytes) VALUES ($1,$2,'audio','audio/mp4',100)",
+    owner, objectKey,
+  );
   const [{ id: queueId }] = await query("SELECT public.enqueue_account_deletion('user_a','fixture@example.invalid') AS id");
   const [duplicate] = await query("SELECT public.enqueue_account_deletion('user_a','fixture@example.invalid') AS id");
   assert.equal(duplicate.id, queueId);
-  await query("UPDATE account_deletion_requests SET status='processing' WHERE id=$1", queueId);
-  await query("UPDATE account_deletion_jobs SET phase='account',lease_id=gen_random_uuid() WHERE request_id=$1", queueId);
-  const [finished] = await query(
-    'SELECT public.finish_account_deletion_data(request_id,lease_id) AS done FROM account_deletion_jobs WHERE request_id=$1', queueId,
-  );
-  assert.equal(finished.done, true);
+
+  let clerkDeletes = 0;
+  let deliveryAttempts = 0;
+  const delivered = [];
+  const env = {
+    ACCOUNT_DELETION_ENABLED: 'true',
+    CLERK_SECRET_KEY: 'sk_test_fixture',
+    ACCOUNT_EMAIL_FROM: 'sonolii@example.invalid',
+    MEDIA_BUCKET: {
+      delete: async key => { objects.delete(key); },
+      list: async ({ prefix }) => ({
+        objects: [...objects].filter(key => key.startsWith(prefix)).map(key => ({ key })),
+        truncated: false,
+      }),
+    },
+    ACCOUNT_EMAIL: {
+      send: async mail => {
+        deliveryAttempts++;
+        if (deliveryAttempts === 1) throw new Error('mock temporary delivery failure');
+        delivered.push(mail);
+      },
+    },
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (resource, options) => {
+    const request = new Request(resource, options);
+    assert.equal(request.method, 'DELETE');
+    assert.equal(new URL(request.url).pathname, '/v1/users/user_a');
+    clerkDeletes++;
+    return Response.json({ id: 'user_a', deleted: true, object: 'user' });
+  };
+  try {
+    const { processAccountDeletions } = await import('../../backend/src/account-deletion.ts');
+    const runDue = async () => {
+      await query("UPDATE account_deletion_jobs SET next_run_at=now() WHERE request_id=$1", queueId);
+      await processAccountDeletions(sql, env);
+    };
+    const progress = async () => (await query(
+      'SELECT r.status,j.phase FROM account_deletion_requests r LEFT JOIN account_deletion_jobs j ON j.request_id=r.id WHERE r.id=$1',
+      queueId,
+    ))[0];
+    await processAccountDeletions(sql, env);
+    assert.deepEqual(await progress(), { status: 'requested', phase: 'storage' });
+    await runDue();
+    assert.deepEqual(objects, new Set([otherObjectKey]));
+    assert.deepEqual(await progress(), { status: 'processing', phase: 'verify_storage' });
+    await runDue();
+    assert.deepEqual(await progress(), { status: 'processing', phase: 'account' });
+    await runDue();
+    assert.deepEqual(await progress(), { status: 'processing', phase: 'notify' });
+    assert.equal(clerkDeletes, 1);
+    assert.equal(delivered.length, 0);
+    await runDue();
+    assert.deepEqual(await progress(), { status: 'completed', phase: null });
+    assert.equal(clerkDeletes, 1);
+    assert.equal(delivered.length, 1);
+    assert.equal(delivered[0].to, 'fixture@example.invalid');
+    assert.ok(delivered[0].text.includes(queueId));
+    assert.deepEqual(await query('SELECT clerk_user_id FROM account_deletion_requests WHERE id=$1', queueId), [{ clerk_user_id: null }]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
   assert.equal((await query('SELECT id FROM users WHERE id=$1', owner)).length, 0);
   assert.deepEqual(await query('SELECT body FROM direct_messages WHERE conversation_id=$1', conversation), [{ body: 'retain' }]);
   console.log('STEP16-C database, recruitment, moderation, support, blocking and account deletion checks passed.');
