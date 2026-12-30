@@ -3,12 +3,16 @@
 import { useAuth } from '@clerk/react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { backTo } from '../lib/navigation';
-import { operationRequest } from '../lib/operationsApi';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { formatOperationsDate, operationRequest } from '../lib/operationsApi';
 import type { ScreenName } from '../types';
 
 const categories = { bug: '不具合・使い方', account: 'アカウント・退会', rights: '権利侵害', other: 'その他' };
-type Thread = { id: string; category: keyof typeof categories; closed_at: string | null };
-type Detail = Thread & { messages: { id: string; staff: boolean; body: string }[] };
+type Thread = {
+  id: string; category: keyof typeof categories; closed_at: string | null;
+  requester_name?: string | null; preview?: string | null; created_at?: string;
+};
+type Detail = Thread & { messages: { id: string; staff: boolean; body: string; created_at?: string }[] };
 const inputClass = 'block w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm';
 
 export default function Support({ navigate, admin = false }: { navigate?: (screen: ScreenName) => void; admin?: boolean }) {
@@ -77,16 +81,33 @@ export default function Support({ navigate, admin = false }: { navigate?: (scree
 
   return <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
     {navigate && <button type="button" onClick={() => backTo(navigate, 'help')} className="text-sm text-teal-700">ヘルプに戻る</button>}
+    {admin && <a href="/admin" className="touch-target inline-flex items-center gap-1.5 text-sm text-ink-600 hover:text-ink-900">
+      <ArrowLeft size={18} aria-hidden="true" /> 全体管理に戻る
+    </a>}
     <h1 className="font-serif text-2xl font-bold">{admin ? '問い合わせ対応' : 'お問い合わせ'}</h1>
-    {admin && ready && <a href="/admin/reports" className="text-sm text-teal-700 underline">通報対応</a>}
+
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {isLoaded && !isSignedIn && <a className="text-teal-700 underline" href="/auth">ログイン</a>}
     {isSignedIn && ready && <>
+      {admin && threads.length === 0 && <p className="text-sm text-ink-500">問い合わせはありません。</p>}
       <ul className="space-y-2">
-        {threads.map(item => <li key={item.id}>
-          <button type="button" className="text-sm text-teal-700 underline" onClick={() => {
-            setError(''); setBody(''); void load(item.id).catch((error: Error) => setError(error.message));
-          }}>{categories[item.category]} {item.closed_at ? '（対応完了）' : '（対応中）'} · {item.id.slice(0, 8)}</button>
+        {threads.map(item => <li key={item.id} className={admin ? 'community-entry' : undefined}>
+          <button type="button"
+            className={admin ? 'touch-target flex w-full items-center justify-between gap-3 py-2 text-left text-sm hover:text-teal-700' : 'text-sm text-teal-700 underline'}
+            onClick={() => {
+              setError(''); setBody(''); void load(item.id).catch((error: Error) => setError(error.message));
+            }}>
+            {admin ? <>
+              <span className="font-medium">{item.requester_name || 'ユーザー名未設定'} · {categories[item.category]}</span>
+              <span className="flex shrink-0 items-center gap-2 text-xs text-ink-500">
+                {item.closed_at ? '対応完了' : '対応中'} <ChevronRight size={16} aria-hidden="true" />
+              </span>
+            </> : `${categories[item.category]} ${item.closed_at ? '（対応完了）' : '（対応中）'} · ${item.id.slice(0, 8)}`}
+          </button>
+          {admin && <>
+            {item.preview && <p className="line-clamp-2 text-sm text-ink-700">{item.preview}</p>}
+            <p className="mt-1 text-xs text-ink-500">{formatOperationsDate(item.created_at)}</p>
+          </>}
         </li>)}
       </ul>
       {thread && <section className="community-entry space-y-3">
@@ -94,8 +115,12 @@ export default function Support({ navigate, admin = false }: { navigate?: (scree
           <h2 className="font-semibold">{categories[thread.category]}</h2>
           <button type="button" className="text-xs underline" onClick={() => { setThread(null); setBody(''); }}>一覧に戻る</button>
         </div>
+        {admin && <p className="text-sm text-ink-600">
+          {thread.requester_name || 'ユーザー名未設定'} · {formatOperationsDate(thread.created_at)}
+        </p>}
         {thread.messages.map(message => <article key={message.id} className="border-b border-ink-100 pb-2">
-          <p className="text-xs font-medium">{message.staff ? 'Sonolii運営' : '問い合わせ送信者'}</p>
+          <p className="text-xs font-medium">{message.staff ? 'Sonolii運営' : admin ? thread.requester_name || '問い合わせ送信者' : '問い合わせ送信者'}
+            {admin && <span className="ml-2 font-normal text-ink-500">{formatOperationsDate(message.created_at)}</span>}</p>
           <p className="whitespace-pre-wrap break-words text-sm">{message.body}</p>
         </article>)}
         {thread.closed_at && <p role="status" className="text-sm">対応完了</p>}

@@ -84,6 +84,18 @@ try {
   const result = await submitReport(sql, follower, reportedRecruitment);
   assert.equal(result.status, 200);
   const reportPath = '/admin/reports/' + result.body.report.id;
+  for (const route of ['/admin/access', '/admin/reports', '/admin/support', reportPath]) {
+    assert.equal((await operations(route, follower)).status, 404);
+  }
+  const access = await operations('/admin/access', null, true);
+  assert.deepEqual(await access.json(), { operator: true });
+  assert.equal(access.headers.get('cache-control'), 'no-store');
+  assert.equal((await operations('/admin/access', staff, true, 'POST')).status, 404);
+  const reportList = await (await operations('/admin/reports', staff, true)).json();
+  assert.equal(reportList.reports[0].reporter_name, 'B');
+  assert.equal(reportList.reports[0].reported_name, 'A');
+  assert.equal(reportList.reports[0].body, null);
+
   assert.equal((await operations(reportPath, follower)).status, 404);
   assert.equal((await operations(reportPath, staff, true, 'DELETE')).status, 404);
   for (const [action, expected] of [['hide', 404], ['restore', 200], ['suspend', 404], ['unsuspend', 200], ['no_action', 200]]) {
@@ -100,6 +112,12 @@ try {
   const staffPath = '/admin/support/' + thread.id;
   assert.equal((await operations(personal, staff)).status, 404);
   assert.equal((await operations(staffPath, staff)).status, 404);
+  const { threads } = await (await operations('/admin/support', staff, true)).json();
+  assert.equal(threads[0].requester_name, 'B');
+  assert.equal(threads[0].preview, 'question');
+  const adminDetail = await (await operations(staffPath, staff, true)).json();
+  assert.equal(adminDetail.thread.requester_name, 'B');
+  assert.equal(adminDetail.thread.messages[0].body, 'question');
   assert.equal((await operations(staffPath + '/messages', staff, true, 'POST', { body: 'reply' })).status, 201);
   const history = await (await operations(personal, follower)).json();
   assert.deepEqual(history.thread.messages.map(message => message.staff), [false, true]);
@@ -121,6 +139,8 @@ try {
   const dm = await submitReport(sql, follower, reportedMessage);
   const detail = await (await operations('/admin/reports/' + dm.body.report.id, staff, true)).json();
   assert.equal(detail.report.body, 'remove');
+  assert.equal(detail.report.reporter_name, 'B');
+  assert.equal(detail.report.reported_name, 'A');
   assert.doesNotMatch(JSON.stringify(detail), /retain/);
 
   await query('SELECT public.block_user($1,$2)', owner, follower);

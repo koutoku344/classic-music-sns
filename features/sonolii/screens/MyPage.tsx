@@ -1,3 +1,4 @@
+import { useOperatorAccess } from '../lib/useOperatorAccess';
 import { followLabels, getFollowCounts, type FollowCounts } from '../lib/followApi';
 import { useViewState } from '../lib/useViewState';
 import LoadError from '../components/LoadError';
@@ -51,6 +52,7 @@ const statusColors: Record<string, string> = {
 export default function MyPage({ navigate }: MyPageProps) {
   const [filter, setFilter] = useViewState<'posts' | 'saved'>('filter', 'posts');
   const { isLoaded, isSignedIn, getToken } = useAuth();
+  const operatorAccess = useOperatorAccess();
   const [profile, setProfile] = useState<ProfileResponse['profile']>(null);
   const [profileError, setProfileError] = useState('');
   const [followCounts, setFollowCounts] = useState<FollowCounts | null>(null);
@@ -255,10 +257,16 @@ export default function MyPage({ navigate }: MyPageProps) {
               ].join(' · ')}
             </p>
           </div>
-          <button type="button" onClick={() => navigate('accountSettings')}
-            className="ml-auto shrink-0 inline-flex items-center gap-0.5 text-xs text-teal-700 font-medium hover:text-teal-800">
-            アカウント設定 <ChevronRight size={14}/>
-          </button>
+          <div className="ml-auto flex shrink-0 flex-col items-end gap-2">
+            <button type="button" onClick={() => navigate('accountSettings')}
+              className="inline-flex items-center gap-0.5 text-xs font-medium text-teal-700 hover:text-teal-800">
+              アカウント設定 <ChevronRight size={14} aria-hidden="true" />
+            </button>
+            {operatorAccess === 'allowed' && <a href="/admin"
+              className="inline-flex items-center gap-0.5 text-xs font-medium text-teal-700 hover:text-teal-800">
+              全体管理 <ChevronRight size={14} aria-hidden="true" />
+            </a>}
+          </div>
         </div>
 
         {isSignedIn && (

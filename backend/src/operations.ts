@@ -7,13 +7,13 @@ const categories = new Set(["bug", "account", "rights", "other"]);
 const actions = new Set(["hide", "restore", "suspend", "unsuspend", "resolve", "no_action"]);
 const canHide = new Set(["post", "comment", "recruitment", "profile"]);
 export const isOperationsRoute = (path: string) =>
-  /^\/(?:admin\/(?:reports|support)|me\/support)(?:\/|$)/.test(path);
+  /^\/(?:admin\/(?:access|reports|support)|me\/support)(?:\/|$)/.test(path);
 export function isOperator(clerkId: string, allowlist?: string) {
   return Boolean(allowlist?.split(",").some(id => id.trim() === clerkId));
 }
 
 export async function handleOperations(
-  request: Request, sql: Sql, env: MediaEnv, userId: string, operator: boolean, headers: Record<string,string>,
+  request: Request, sql: Sql, env: MediaEnv, userId: string | null, operator: boolean, headers: Record<string,string>,
   readJson: (r: Request) => Promise<unknown>,
 ) {
   const parts = new URL(request.url).pathname.slice(1).split("/");
@@ -25,23 +25,39 @@ export async function handleOperations(
   const notFound = () => reply({ error: "not_found" }, 404);
   if ((admin && !operator) || (id && !uuid.test(id)) || parts.length > 5) return notFound();
 
+  if (admin && kind === "access") {
+    return method === "GET" && parts.length === 2 ? reply({ operator: true }) : notFound();
+  }
+  if (!userId) return notFound();
+
   if (kind === "support") {
     if (method === "GET" && parts.length === 2) {
-      const threads = await sql`
+      const threads = admin ? await sql`
+        SELECT t.id,t.category,t.created_at,t.closed_at,h.display_name AS requester_name,
+          initial.preview
+        FROM public.support_threads t
+        LEFT JOIN public.profiles h ON h.user_id=t.owner_id
+        LEFT JOIN LATERAL (
+          SELECT left(m.body,180) AS preview FROM public.support_messages m
+          WHERE m.thread_id=t.id AND NOT m.staff ORDER BY m.created_at,m.id LIMIT 1
+        ) initial ON true
+        ORDER BY (t.closed_at IS NOT NULL),t.created_at DESC LIMIT 50
+      ` : await sql`
         SELECT id,category,created_at,closed_at FROM public.support_threads
-        WHERE (${admin} OR owner_id=${userId}::uuid)
-        ORDER BY (closed_at IS NOT NULL),created_at DESC LIMIT 50
+        WHERE owner_id=${userId}::uuid ORDER BY (closed_at IS NOT NULL),created_at DESC LIMIT 50
       `;
       return reply({ threads });
     }
     if (method === "GET" && id && parts.length === 3) {
       const [thread] = await sql`
-        SELECT t.id,t.category,t.closed_at,COALESCE((
+        SELECT t.id,t.category,t.created_at,t.closed_at,
+          CASE WHEN ${admin} THEN h.display_name END AS requester_name,COALESCE((
           SELECT json_agg(m ORDER BY m.created_at,m.id) FROM (
             SELECT id,staff,body,created_at FROM public.support_messages WHERE thread_id=t.id
             ORDER BY created_at DESC,id DESC LIMIT 100
           ) m
         ),'[]'::json) AS messages FROM public.support_threads t
+        LEFT JOIN public.profiles h ON ${admin} AND h.user_id=t.owner_id
         WHERE t.id=${id}::uuid AND (${admin} OR t.owner_id=${userId}::uuid)
       `;
       return thread ? reply({ thread }) : notFound();
@@ -90,14 +106,8 @@ export async function handleOperations(
   }
 
   if (!admin || kind !== "reports") return notFound();
-  if (method === "GET" && parts.length === 2) {
-    const reports = await sql`
-      SELECT id,target_type,reason,created_at,resolved_at,disposition FROM public.reports
-      ORDER BY (resolved_at IS NOT NULL),created_at DESC LIMIT 100
-    `;
-    return reply({ reports });
-  }
-  if (!id) return notFound();
+  const listing = method === "GET" && parts.length === 2;
+  if (!id && !listing) return notFound();
   if (method === "DELETE" && parts.length === 3) {
     const [removed] = await sql`DELETE FROM public.reports WHERE id=${id}::uuid AND resolved_at IS NOT NULL RETURNING id`;
     return removed ? reply({ success: true }) : notFound();
@@ -111,23 +121,30 @@ export async function handleOperations(
     `;
     return media ? reply({ url: await signUrl(env, media.object_key as string, "GET", 60) }) : notFound();
   }
-  const [report] = await sql`
-    SELECT r.id,r.target_type,r.target_id,r.reason,r.resolved_at,r.disposition,
+  const reports = await sql`
+    SELECT r.id,r.target_type,r.target_id,r.reason,r.created_at,r.resolved_at,r.disposition,
+      reporter.display_name AS reporter_name,reported.display_name AS reported_name,
       COALESCE(p.user_id,c.user_id,rec.user_id,pr.user_id,dm.sender_id) AS owner_id,
-      COALESCE(p.body,c.body,rec.description,pr.bio,dm.body) AS body,pr.display_name,
-      COALESCE((
+      CASE WHEN NOT ${listing} THEN COALESCE(p.body,c.body,rec.description,pr.bio,dm.body) END AS body,
+      CASE WHEN NOT ${listing} THEN COALESCE((
         SELECT json_agg(json_build_object('id',m.id,'type',m.media_type) ORDER BY pm.display_order)
         FROM public.post_media pm JOIN public.media m ON m.id=pm.media_id
         WHERE pm.post_id=p.id AND m.upload_status='ready' AND m.deleted_at IS NULL
-      ),'[]'::json) AS media
+      ),'[]'::json) END AS media
     FROM public.reports r
     LEFT JOIN public.posts p ON r.target_type='post' AND p.id=r.target_id
     LEFT JOIN public.post_comments c ON r.target_type='comment' AND c.id=r.target_id AND c.deleted_at IS NULL
     LEFT JOIN public.recruitments rec ON r.target_type='recruitment' AND rec.id=r.target_id
     LEFT JOIN public.profiles pr ON r.target_type='profile' AND pr.user_id=r.target_id
     LEFT JOIN public.direct_messages dm ON r.target_type='message' AND dm.id=r.target_id
-    WHERE r.id=${id}::uuid
+    LEFT JOIN public.profiles reporter ON reporter.user_id=r.reporter_id
+    LEFT JOIN public.profiles reported ON reported.user_id=COALESCE(p.user_id,c.user_id,rec.user_id,pr.user_id,dm.sender_id)
+    WHERE (${id ?? null}::uuid IS NULL OR r.id=${id ?? null}::uuid)
+    ORDER BY (r.resolved_at IS NOT NULL),r.created_at DESC,r.id DESC
+    LIMIT ${listing ? 100 : 1}
   `;
+  if (listing) return reply({ reports });
+  const [report] = reports;
   if (!report) return notFound();
   if (method === "GET" && parts.length === 3) {
     const history = await sql`

@@ -2,13 +2,15 @@
 
 import { useAuth } from '@clerk/react';
 import { useCallback, useEffect, useState } from 'react';
-import { operationRequest } from '@/features/sonolii/lib/operationsApi';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { formatOperationsDate, operationRequest } from '@/features/sonolii/lib/operationsApi';
 
 type Report = {
   id: string; target_type: string; reason: string; disposition?: string | null; owner_id?: string | null;
-  body?: string | null; display_name?: string | null; media?: Array<{ id: string; type: string }>;
+  reporter_name?: string | null; reported_name?: string | null; created_at?: string;
+  body?: string | null; media?: Array<{ id: string; type: string }>;
 };
-type Detail = { report: Report; history: Array<{ id: string; action: string; reason: string }> };
+type Detail = { report: Report; history: Array<{ id: string; action: string; reason: string; created_at?: string }> };
 const targets: Record<string, string> = {
   profile: 'アカウント・プロフィール', post: '投稿', comment: 'コメント', recruitment: '募集', message: 'DM',
 };
@@ -20,6 +22,17 @@ const actions: Record<string, string> = {
   resolve: '対応済み', no_action: '措置なし',
 };
 const base = '/admin/reports';
+const dispositionLabel = (disposition?: string | null) =>
+  disposition === 'no_action' ? '措置なし' : disposition === 'resolved' ? '対応済み' : '未対応';
+
+function ReportUsers({ report }: { report: Report }) {
+  return <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+    <div className="flex gap-2"><dt className="text-ink-500">通報したユーザー</dt>
+      <dd>{report.reporter_name || 'ユーザー名未設定'}</dd></div>
+    <div className="flex gap-2"><dt className="text-ink-500">通報されたユーザー</dt>
+      <dd>{report.reported_name || (report.owner_id ? 'ユーザー名未設定' : '対象を確認できません')}</dd></div>
+  </dl>;
+}
 
 export default function ReportsPage() {
   const { getToken, isSignedIn, isLoaded } = useAuth();
@@ -69,21 +82,34 @@ export default function ReportsPage() {
     finally { setBusy(false); }
   }
 
-  return <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
-    <h1 className="font-serif text-2xl font-bold">通報対応</h1>
+  return <main className="mx-auto max-w-2xl space-y-4 px-4 py-6 sm:px-6">
+    <a href="/admin" className="touch-target inline-flex items-center gap-1.5 text-sm text-ink-600 hover:text-ink-900">
+      <ArrowLeft size={18} aria-hidden="true" /> 全体管理に戻る
+    </a>
+    <h1 className="font-serif text-2xl font-bold text-ink-900">通報対応</h1>
     {isLoaded && !isSignedIn && <a href="/auth" className="underline">ログイン</a>}
     {notice && <p role="status" className="text-sm">{notice}</p>}
-    {ready && <a href="/admin/support" className="text-sm text-teal-700 underline">問い合わせ対応</a>}
-    <ul className="space-y-2">
-      {reports.map(report => <li key={report.id}>
-        <button type="button" className="text-sm text-teal-700 underline" onClick={() => void show(report.id)}>
-          {targets[report.target_type]} · {reasons[report.reason]} · {report.disposition ? '対応完了' : '未対応'}
+    {ready && reports.length === 0 && <p className="text-sm text-ink-500">通報はありません。</p>}
+    {ready && reports.length > 0 && <ul className="space-y-2">
+      {reports.map(report => <li key={report.id} className="community-entry">
+        <button type="button" onClick={() => void show(report.id)}
+          className="touch-target flex w-full items-center justify-between gap-3 py-2 text-left text-sm hover:text-teal-700">
+          <span className="font-medium">{targets[report.target_type]} · {reasons[report.reason]}</span>
+          <span className="flex shrink-0 items-center gap-2 text-xs text-ink-500">
+            {dispositionLabel(report.disposition)} <ChevronRight size={16} aria-hidden="true" />
+          </span>
         </button>
+        <ReportUsers report={report} />
+        <p className="mt-1 text-xs text-ink-500">{formatOperationsDate(report.created_at)}</p>
       </li>)}
-    </ul>
+    </ul>}
     {detail && <section className="community-entry space-y-3">
-      <h2 className="font-semibold">{targets[detail.report.target_type]}</h2>
-      {detail.report.display_name && <p>{detail.report.display_name}</p>}
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">{targets[detail.report.target_type]}の通報</h2>
+        <button type="button" className="touch-target text-xs underline" onClick={() => { setDetail(null); setPreview(null); }}>閉じる</button>
+      </div>
+      <ReportUsers report={detail.report} />
+      <p className="text-xs text-ink-500">{reasons[detail.report.reason]} · {dispositionLabel(detail.report.disposition)} · {formatOperationsDate(detail.report.created_at)}</p>
       <p className="whitespace-pre-wrap break-words text-sm">{detail.report.body ?? '対象の本文を表示できません。'}</p>
       {detail.report.media?.map(media => <button type="button" key={media.id} className="mr-3 text-sm underline"
         onClick={async () => {
@@ -108,7 +134,7 @@ export default function ReportsPage() {
       {detail.report.disposition && <button type="button" disabled={busy} className="text-sm underline"
         onClick={() => void update('delete')}>通報記録を削除する</button>}
       <ul className="space-y-1 text-sm">
-        {detail.history.map(item => <li key={item.id}>{actions[item.action]} · {item.reason}</li>)}
+        {detail.history.map(item => <li key={item.id}>{actions[item.action]} · {item.reason} <span className="text-xs text-ink-500">{formatOperationsDate(item.created_at)}</span></li>)}
       </ul>
     </section>}
   </main>;

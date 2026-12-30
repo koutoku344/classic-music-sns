@@ -564,6 +564,10 @@ export default {
         );
       }
 
+      if (url.pathname === "/admin/access") {
+        return handleOperations(request, sql, env, null, isOperator(clerkId!, env.SONOLII_ADMIN_CLERK_IDS), headers, readJson);
+      }
+
       const users = await sql`
         INSERT INTO users (clerk_user_id)
         VALUES (${clerkId!})

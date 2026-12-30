@@ -16,3 +16,9 @@ export async function operationRequest<T>(getToken: TokenGetter, path: string, m
   }
   return response.json() as Promise<T>;
 }
+
+export function formatOperationsDate(value?: string) {
+  return value ? new Date(value).toLocaleString('ja-JP', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tokyo',
+  }) : '';
+}
