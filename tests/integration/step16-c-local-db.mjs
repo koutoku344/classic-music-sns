@@ -6,6 +6,7 @@ import { handleOperations, pruneResolvedCases } from '../../backend/src/operatio
 import { handleSaved } from '../../backend/src/saved.ts';
 import { submitReport } from '../../backend/src/reports.ts';
 import { handleUserSearch } from '../../backend/src/search.ts';
+import { handleNotifications } from '../../backend/src/notifications.ts';
 
 const modulePath = process.argv[2];
 if (!modulePath) throw new Error('Pass the absolute path to the installed PGlite dist/index.js.');
@@ -103,6 +104,8 @@ try {
     assert.equal(await recruitmentStatus(follower), expected);
     if (action === 'suspend') assert.equal(await findOwner(follower), undefined);
   }
+  assert.equal((await (await operations('/admin/reports?status=pending', staff, true)).json()).reports.length, 0);
+  assert.equal((await (await operations('/admin/reports?status=no_action', staff, true)).json()).reports.length, 1);
   assert.equal((await operations(reportPath, staff, true, 'DELETE')).status, 200);
 
   const response = await operations('/me/support', follower, false, 'POST', { category: 'bug', body: 'question' });
@@ -114,18 +117,34 @@ try {
   assert.equal((await operations(staffPath, staff)).status, 404);
   const { threads } = await (await operations('/admin/support', staff, true)).json();
   assert.equal(threads[0].requester_name, 'B');
+  assert.equal(threads[0].requester_id, follower);
   assert.equal(threads[0].preview, 'question');
   const adminDetail = await (await operations(staffPath, staff, true)).json();
   assert.equal(adminDetail.thread.requester_name, 'B');
   assert.equal(adminDetail.thread.messages[0].body, 'question');
   assert.equal((await operations(staffPath + '/messages', staff, true, 'POST', { body: 'reply' })).status, 201);
+  const noticePath = '/me/notifications';
+  const notices = async user =>
+    (await (await handleNotifications(request(noticePath), sql, user, {})).json()).notifications;
+  const [supportNotice] = (await notices(follower)).filter(item => item.type === 'support_reply');
+  assert.equal(supportNotice.supportThreadId, thread.id);
+  assert.equal(supportNotice.actorId, null);
+  assert.doesNotMatch(JSON.stringify(supportNotice), /"body"/);
+  assert.ok(!(await notices(owner)).some(item => item.type === 'support_reply'));
+  assert.equal((await handleNotifications(request(noticePath + '/' + supportNotice.id + '/read', 'POST'), sql, owner, {})).status, 404);
+  const afterReply = await (await operations('/me/support', follower)).json();
+  assert.equal(afterReply.threads[0].preview, 'reply');
+  assert.equal(afterReply.threads[0].requester_id, null);
   const history = await (await operations(personal, follower)).json();
   assert.deepEqual(history.thread.messages.map(message => message.staff), [false, true]);
   assert.equal((await operations(staffPath + '/close', staff, true, 'POST')).status, 200);
+  assert.equal((await (await operations('/admin/support?status=open', staff, true)).json()).threads.length, 0);
+  assert.equal((await (await operations('/admin/support?status=closed', staff, true)).json()).threads.length, 1);
   assert.equal((await operations(personal + '/messages', follower, false, 'POST', { body: 'late' })).status, 404);
   await query("UPDATE public.support_threads SET closed_at=now()-interval '1 year 1 day' WHERE id=$1", thread.id);
   await pruneResolvedCases(sql);
   assert.equal((await operations(personal, follower)).status, 404);
+  assert.ok(!(await notices(follower)).some(item => item.id === supportNotice.id));
 
   const [{ id: conversation }] = await query(
     'INSERT INTO conversations(user_a_id,user_b_id) VALUES ($1,$2) RETURNING id', ...[owner, follower].sort(),
@@ -141,6 +160,8 @@ try {
   assert.equal(detail.report.body, 'remove');
   assert.equal(detail.report.reporter_name, 'B');
   assert.equal(detail.report.reported_name, 'A');
+  assert.equal(detail.report.reporter_profile_id, follower);
+  assert.equal(detail.report.reported_profile_id, owner);
   assert.doesNotMatch(JSON.stringify(detail), /retain/);
 
   await query('SELECT public.block_user($1,$2)', owner, follower);

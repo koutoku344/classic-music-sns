@@ -63,7 +63,7 @@ export async function handleNotifications(
     // disclose entries that became restricted or were removed after notification creation.
     const rows = await sql`
       SELECT
-        n.id, n.type, n.created_at, n.read_at, r.id AS recruitment_id, n.conversation_id,
+        n.id, n.type, n.created_at, n.read_at, r.id AS recruitment_id, n.conversation_id, n.support_thread_id,
         actor.display_name AS actor_name,
         actor.user_id AS actor_id,
         CASE WHEN n.type = 'follow_request'
@@ -116,6 +116,7 @@ export async function handleNotifications(
       pendingFollowId: row.pending_follow_id,
       recruitmentId: row.recruitment_id,
       conversationId: row.conversation_id,
+      supportThreadId: row.support_thread_id,
     }));
     const last = rows[Math.min(rows.length, limit) - 1];
     return reply({

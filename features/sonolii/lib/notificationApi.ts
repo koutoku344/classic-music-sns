@@ -3,7 +3,7 @@ import { API_BASE } from './repertoireApi';
 export type NotificationType =
   | 'post_like' | 'post_comment' | 'comment_reply' | 'comment_like'
   | 'follow' | 'follow_request' | 'follow_accepted'
-  | 'recruitment_application' | 'recruitment_accepted' | 'recruitment_rejected' | 'direct_message';
+  | 'recruitment_application' | 'recruitment_accepted' | 'recruitment_rejected' | 'direct_message' | 'support_reply';
 
 export type NotificationRow = {
   id: string;
@@ -16,6 +16,7 @@ export type NotificationRow = {
   pendingFollowId: string | null;
   recruitmentId: string | null;
   conversationId: string | null;
+  supportThreadId?: string | null;
 };
 
 export type NotificationPage = {

@@ -22,6 +22,7 @@ const labels: Record<NotificationType, string> = {
   recruitment_accepted: 'があなたの応募を承認しました',
   recruitment_rejected: 'があなたの応募を却下しました',
   direct_message: 'からメッセージが届きました',
+  support_reply: 'お問い合わせにSonolii運営から返信がありました',
 };
 
 function NoticeIcon({ type }: { type: string }) {
@@ -184,11 +185,18 @@ export default function Notifications({ navigate }: {
               const postNotice = ['post_like', 'post_comment', 'comment_like', 'comment_reply'].includes(item.type);
               const name = (item.actorName || 'ユーザー') + 'さん';
               const message = labels[item.type];
-              const { recruitmentId, conversationId } = item;
+              const { recruitmentId, conversationId, supportThreadId } = item;
               return (
                 <div key={item.id} className={`flex items-start gap-2 py-4 px-1 sm:px-3 ${!item.readAt ? 'bg-teal-50/40' : ''}`}>
                   <div className="shrink-0 pt-1"><NoticeIcon type={item.type} /></div>
                   <div className="flex-1 min-w-0 text-sm text-ink-800">
+                    {item.type === 'support_reply' ? (
+                      supportThreadId ? <button type="button" className="text-left text-teal-700 hover:underline"
+                        onClick={() => {
+                          void markRead(item);
+                          navigate('support', { id: supportThreadId });
+                        }}>{message}</button> : message
+                    ) : <>
                     {item.actorId ? (
                       <button type="button" onClick={() => openProfile(item)}
                         className="max-w-full align-middle font-semibold text-teal-700 hover:underline">
@@ -202,6 +210,7 @@ export default function Notifications({ navigate }: {
                       <button type="button" className="text-left hover:underline"
                         onClick={() => navigate('recruitmentDetail', { id: recruitmentId, from: 'notifications' })}>{message}</button>
                     ) : message}
+                    </>}
                     <time className="block mt-1 text-xs text-ink-400" dateTime={item.createdAt}>
                       {new Date(item.createdAt).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' })}
                     </time>

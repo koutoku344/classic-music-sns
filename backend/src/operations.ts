@@ -16,7 +16,8 @@ export async function handleOperations(
   request: Request, sql: Sql, env: MediaEnv, userId: string | null, operator: boolean, headers: Record<string,string>,
   readJson: (r: Request) => Promise<unknown>,
 ) {
-  const parts = new URL(request.url).pathname.slice(1).split("/");
+  const { pathname, searchParams } = new URL(request.url);
+  const parts = pathname.slice(1).split("/");
   const [scope, kind, id, actionPath, mediaId] = parts;
   const admin = scope === "admin";
   const { method } = request;
@@ -32,26 +33,36 @@ export async function handleOperations(
 
   if (kind === "support") {
     if (method === "GET" && parts.length === 2) {
-      const threads = admin ? await sql`
-        SELECT t.id,t.category,t.created_at,t.closed_at,h.display_name AS requester_name,
-          initial.preview
+      const status = admin ? searchParams.get("status") : null;
+      if (status !== null && status !== "open" && status !== "closed") return reply({ error: "invalid_status" }, 400);
+      const threads = await sql`
+        SELECT t.id,t.category,t.created_at,t.closed_at,
+          CASE WHEN ${admin} THEN h.display_name END AS requester_name,
+          CASE WHEN ${admin} AND NOT public.account_is_unavailable(h.user_id)
+            AND NOT public.is_content_hidden('profile',h.user_id)
+            AND NOT public.has_user_block(h.user_id,${userId}::uuid)
+            THEN h.user_id END AS requester_id,
+          latest.preview, COALESCE(latest.created_at,t.created_at) AS updated_at
         FROM public.support_threads t
-        LEFT JOIN public.profiles h ON h.user_id=t.owner_id
+        LEFT JOIN public.profiles h ON ${admin} AND h.user_id=t.owner_id
         LEFT JOIN LATERAL (
-          SELECT left(m.body,180) AS preview FROM public.support_messages m
-          WHERE m.thread_id=t.id AND NOT m.staff ORDER BY m.created_at,m.id LIMIT 1
-        ) initial ON true
-        ORDER BY (t.closed_at IS NOT NULL),t.created_at DESC LIMIT 50
-      ` : await sql`
-        SELECT id,category,created_at,closed_at FROM public.support_threads
-        WHERE owner_id=${userId}::uuid ORDER BY (closed_at IS NOT NULL),created_at DESC LIMIT 50
+          SELECT left(m.body,180) AS preview,m.created_at FROM public.support_messages m
+          WHERE m.thread_id=t.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1
+        ) latest ON true
+        WHERE (${admin} OR t.owner_id=${userId}::uuid)
+          AND (${status}::text IS NULL OR (t.closed_at IS NULL) = (${status}::text = 'open'))
+        ORDER BY COALESCE(latest.created_at,t.created_at) DESC,t.id DESC LIMIT 50
       `;
       return reply({ threads });
     }
     if (method === "GET" && id && parts.length === 3) {
       const [thread] = await sql`
         SELECT t.id,t.category,t.created_at,t.closed_at,
-          CASE WHEN ${admin} THEN h.display_name END AS requester_name,COALESCE((
+          CASE WHEN ${admin} THEN h.display_name END AS requester_name,
+          CASE WHEN ${admin} AND NOT public.account_is_unavailable(h.user_id)
+            AND NOT public.is_content_hidden('profile',h.user_id)
+            AND NOT public.has_user_block(h.user_id,${userId}::uuid)
+            THEN h.user_id END AS requester_id,COALESCE((
           SELECT json_agg(m ORDER BY m.created_at,m.id) FROM (
             SELECT id,staff,body,created_at FROM public.support_messages WHERE thread_id=t.id
             ORDER BY created_at DESC,id DESC LIMIT 100
@@ -107,6 +118,8 @@ export async function handleOperations(
 
   if (!admin || kind !== "reports") return notFound();
   const listing = method === "GET" && parts.length === 2;
+  const status = listing ? searchParams.get("status") : null;
+  if (status !== null && !["pending","resolved","no_action"].includes(status)) return reply({ error: "invalid_status" }, 400);
   if (!id && !listing) return notFound();
   if (method === "DELETE" && parts.length === 3) {
     const [removed] = await sql`DELETE FROM public.reports WHERE id=${id}::uuid AND resolved_at IS NOT NULL RETURNING id`;
@@ -124,6 +137,14 @@ export async function handleOperations(
   const reports = await sql`
     SELECT r.id,r.target_type,r.target_id,r.reason,r.created_at,r.resolved_at,r.disposition,
       reporter.display_name AS reporter_name,reported.display_name AS reported_name,
+      CASE WHEN NOT public.account_is_unavailable(reporter.user_id)
+        AND NOT public.is_content_hidden('profile',reporter.user_id)
+        AND NOT public.has_user_block(reporter.user_id,${userId}::uuid)
+        THEN reporter.user_id END AS reporter_profile_id,
+      CASE WHEN NOT public.account_is_unavailable(reported.user_id)
+        AND NOT public.is_content_hidden('profile',reported.user_id)
+        AND NOT public.has_user_block(reported.user_id,${userId}::uuid)
+        THEN reported.user_id END AS reported_profile_id,
       COALESCE(p.user_id,c.user_id,rec.user_id,pr.user_id,dm.sender_id) AS owner_id,
       CASE WHEN NOT ${listing} THEN COALESCE(p.body,c.body,rec.description,pr.bio,dm.body) END AS body,
       CASE WHEN NOT ${listing} THEN COALESCE((
@@ -140,6 +161,7 @@ export async function handleOperations(
     LEFT JOIN public.profiles reporter ON reporter.user_id=r.reporter_id
     LEFT JOIN public.profiles reported ON reported.user_id=COALESCE(p.user_id,c.user_id,rec.user_id,pr.user_id,dm.sender_id)
     WHERE (${id ?? null}::uuid IS NULL OR r.id=${id ?? null}::uuid)
+      AND (${status}::text IS NULL OR COALESCE(r.disposition,'pending')=${status}::text)
     ORDER BY (r.resolved_at IS NOT NULL),r.created_at DESC,r.id DESC
     LIMIT ${listing ? 100 : 1}
   `;

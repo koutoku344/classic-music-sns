@@ -176,6 +176,7 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
       href = `/posts/new?audioMediaId=${encodeURIComponent(params.audioMediaId)}`;
     }
     if (next === "recruitmentDetail") href = `/recruitments/${targetId}`;
+    if (next === "support" && targetId) href = `/support/${encodeURIComponent(targetId)}`;
     if (next === "conversation") href = `/messages/${targetId}`;
     if (next === "userProfile") {
       href = `/users/${targetId}`;
@@ -217,7 +218,7 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
     case "terms": content = <Terms navigate={navigate} />; break;
     case "privacy": content = <Privacy navigate={navigate} />; break;
     case "help": content = <Help navigate={navigate} />; break;
-    case "support": content = <Support navigate={navigate} />; break;
+    case "support": content = <Support key={id} navigate={navigate} threadId={id || undefined} />; break;
     default: content = <Community navigate={navigate} />;
   }
 

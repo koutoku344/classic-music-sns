@@ -43,10 +43,9 @@ export default function Help({ navigate }: HelpProps) {
       </div>
 
       <div className="community-entry">
-        <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">お問い合わせ</h2>
-        <p className="mb-3 text-sm text-ink-600">不具合、退会手続きの相談、権利侵害の連絡を受け付けます。</p>
-        <button type="button" onClick={() => navigate('support')} className="text-sm font-medium text-teal-700 underline">
-          お問い合わせを開く
+        <button type="button" onClick={() => navigate('support')}
+          className="touch-target flex w-full items-center justify-between gap-3 py-3 text-left text-sm font-medium text-ink-800 hover:text-teal-700">
+          お問い合わせ <ChevronRight size={16} className="text-ink-400" aria-hidden="true" />
         </button>
       </div>
     </div>
