@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useClerk } from '@clerk/react';
 import { clearViews, backTo } from '../lib/navigation';
 import type { ScreenName } from '../types';
-import { ArrowLeft, User, FileText, HardDrive, Shield, HelpCircle, LogOut, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Ban, User, FileText, HardDrive, Shield, HelpCircle, LogOut, ChevronRight } from 'lucide-react';
 
 interface SettingsProps {
   navigate: (s: ScreenName) => void;
@@ -32,6 +32,7 @@ export default function Settings({ navigate }: SettingsProps) {
       items: [
         { icon: User, label: 'アカウント設定', desc: 'プロフィールと公開範囲', screen: 'accountSettings' as ScreenName },
         { icon: HardDrive, label: 'メディア管理', desc: '録音・画像、保存容量とゴミ箱', screen: 'mediaManager' as ScreenName },
+        { icon: Ban, label: 'ブロックしたユーザー', desc: '一覧とブロック解除', href: '/settings/blocks' },
       ],
     },
     {
@@ -57,12 +58,9 @@ export default function Settings({ navigate }: SettingsProps) {
           <div key={section.title}>
             <h2 className="text-xs font-medium text-ink-400 uppercase tracking-wide mb-2 px-1">{section.title}</h2>
             <div className="community-entry divide-y divide-ink-100">
-              {section.items.map((item) => (
-                <button
-                  key={item.label}
-                  onClick={() => navigate(item.screen)}
-                  className="w-full flex items-center gap-3 py-4 hover:bg-teal-50 transition-colors text-left"
-                >
+              {section.items.map((item) => {
+                const rowClass = "w-full flex items-center gap-3 py-4 hover:bg-teal-50 transition-colors text-left";
+                const content = <>
                   <div className="w-9 h-9 rounded-lg bg-ink-50 flex items-center justify-center flex-shrink-0">
                     <item.icon size={18} className="text-ink-600" />
                   </div>
@@ -71,13 +69,18 @@ export default function Settings({ navigate }: SettingsProps) {
                     <p className="text-xs text-ink-400 mt-0.5">{item.desc}</p>
                   </div>
                   <ChevronRight size={18} className="text-ink-300 flex-shrink-0" />
-                </button>
-              ))}
+                </>;
+                return item.href !== undefined ? (
+                  <a key={item.label} href={item.href} className={rowClass}>{content}</a>
+                ) : (
+                  <button key={item.label} type="button" onClick={() => navigate(item.screen)}
+                    className={rowClass}>{content}</button>
+                );
+              })}
             </div>
           </div>
         ))}
 
-        <a href="/settings/blocks" className="block community-entry text-sm">ブロックしたユーザー</a>
         <div>
           <h2 className="text-xs font-medium text-ink-400 uppercase tracking-wide mb-2 px-1">その他</h2>
           <div className="community-entry">
