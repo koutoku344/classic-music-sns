@@ -27,10 +27,11 @@ export async function handleSaved(req:Request,sql:Sql,userId:string,headers:Reco
    LEFT JOIN public.pieces rp ON rp.id=r.piece_id
    WHERE s.user_id=${userId}::uuid
      AND ((s.item_type='post' AND p.id IS NOT NULL
+          AND public.can_view_content(p.user_id, ${userId}::uuid) AND NOT public.is_content_hidden('post', p.id)
           AND (pp.visibility='public' OR p.user_id=${userId}::uuid
                OR (pp.visibility='followers' AND EXISTS(
                     SELECT 1 FROM public.follows f WHERE f.follower_id=${userId}::uuid AND f.followee_id=p.user_id AND f.status='accepted'))))
-          OR (s.item_type='recruitment' AND r.id IS NOT NULL))
+          OR (s.item_type='recruitment' AND r.id IS NOT NULL AND public.can_view_content(r.user_id, ${userId}::uuid) AND NOT public.is_content_hidden('recruitment', r.id)))
    ORDER BY s.created_at DESC,s.item_id DESC LIMIT 100
   `;
   return reply({items:rows},200,headers);
@@ -42,17 +43,15 @@ export async function handleSaved(req:Request,sql:Sql,userId:string,headers:Reco
   await sql`DELETE FROM public.saved_items WHERE user_id=${userId}::uuid AND item_type=${kind} AND item_id=${id}::uuid`;
   return reply({saved:false},200,headers);
  }
+ if(method!=="GET"&&method!=="PUT")return reply({error:"method_not_allowed"},405,headers);
+ const visible=kind==="post"
+  ? await sql`SELECT 1 FROM public.posts p WHERE p.id=${id}::uuid AND public.can_view_content(p.user_id, ${userId}::uuid) AND NOT public.is_content_hidden('post', p.id)`
+  : await sql`SELECT 1 FROM public.recruitments r WHERE r.id=${id}::uuid AND public.can_view_content(r.user_id, ${userId}::uuid) AND NOT public.is_content_hidden('recruitment', r.id)`;
+ if(!visible.length)return reply({error:"not_found"},404,headers);
  if(method==="GET"){
   const rows=await sql`SELECT 1 FROM public.saved_items WHERE user_id=${userId}::uuid AND item_type=${kind} AND item_id=${id}::uuid`;
   return reply({saved:rows.length>0},200,headers);
  }
- if(method!=="PUT")return reply({error:"method_not_allowed"},405,headers);
- const visible=kind==="post"
-  ? await sql`SELECT 1 FROM public.posts p JOIN public.profiles pr ON pr.user_id=p.user_id
-    WHERE p.id=${id}::uuid AND (pr.visibility='public' OR p.user_id=${userId}::uuid
-      OR (pr.visibility='followers' AND EXISTS(SELECT 1 FROM public.follows f WHERE f.follower_id=${userId}::uuid AND f.followee_id=p.user_id AND f.status='accepted')))`
-  : await sql`SELECT 1 FROM public.recruitments WHERE id=${id}::uuid`;
- if(!visible.length)return reply({error:"not_found"},404,headers);
  await sql`INSERT INTO public.saved_items(user_id,item_type,item_id) VALUES(${userId}::uuid,${kind},${id}::uuid) ON CONFLICT DO NOTHING`;
  return reply({saved:true},200,headers);
 }

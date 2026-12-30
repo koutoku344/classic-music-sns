@@ -77,6 +77,7 @@ export default function Settings({ navigate }: SettingsProps) {
           </div>
         ))}
 
+        <a href="/settings/blocks" className="block community-entry text-sm">ブロックしたユーザー</a>
         <div>
           <h2 className="text-xs font-medium text-ink-400 uppercase tracking-wide mb-2 px-1">その他</h2>
           <div className="community-entry">

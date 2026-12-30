@@ -1,106 +1,119 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft } from 'lucide-react';
-import { API_BASE } from '../lib/repertoireApi';
+'use client';
+
+import { useAuth } from '@clerk/react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { backTo } from '../lib/navigation';
+import { operationRequest } from '../lib/operationsApi';
 import type { ScreenName } from '../types';
 
-type SupportProps = { navigate: (screen: ScreenName) => void };
+const categories = { bug: '不具合・使い方', account: 'アカウント・退会', rights: '権利侵害', other: 'その他' };
+type Thread = { id: string; category: keyof typeof categories; closed_at: string | null };
+type Detail = Thread & { messages: { id: string; staff: boolean; body: string }[] };
+const inputClass = 'block w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm';
 
-export default function Support({ navigate }: SupportProps) {
-  const [category, setCategory] = useState('');
-  const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
+export default function Support({ navigate, admin = false }: { navigate?: (screen: ScreenName) => void; admin?: boolean }) {
+  const { getToken, isLoaded, isSignedIn } = useAuth();
+  const base = admin ? '/admin/support' : '/me/support';
+  const [threads, setThreads] = useState<Thread[]>([]);
+  const [thread, setThread] = useState<Detail | null>(null);
+  const [category, setCategory] = useState<keyof typeof categories>('bug');
+  const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
-  const [receipt, setReceipt] = useState('');
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
-  const requestId = useRef<string | null>(null);
-  const sending = useRef(false);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  const load = useCallback(async (id?: string) => {
+    if (id) {
+      const result = await operationRequest<{ thread: Detail }>(getToken, base + '/' + id);
+      setThread(result.thread);
+    } else {
+      const result = await operationRequest<{ threads: Thread[] }>(getToken, base);
+      setThreads(result.threads);
+      setReady(true);
+    }
+  }, [getToken, base]);
+
+  useEffect(() => {
+    if (isSignedIn) void load().catch((error: Error) => setError(error.message));
+    else { setThreads([]); setThread(null); setReady(false); }
+  }, [isSignedIn, load]);
+
+  async function send(event: FormEvent) {
     event.preventDefault();
-    if (sending.current || !category || !email.trim() || !message.trim()) return;
-    sending.current = true;
+    if (busy || !body.trim()) return;
     setBusy(true);
     setError('');
-
     try {
-      requestId.current ??= crypto.randomUUID();
-      const response = await fetch(`${API_BASE}/support/requests`, {
-        method: 'POST',
-        credentials: 'omit',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requestId: requestId.current, category, email, message }),
-      });
-
-      if (response.status === 503) {
-        setError('現在、フォームで受付できません。時間をおいて再度お試しください。');
-        return;
+      if (thread) {
+        await operationRequest(getToken, base + '/' + thread.id + '/messages', 'POST', { body });
+        await load(thread.id);
+      } else {
+        const result = await operationRequest<{ thread: Thread }>(getToken, base, 'POST', { body, category });
+        await load(result.thread.id);
+        await load();
       }
-      if (response.status === 429) {
-        setError('送信回数が上限に達しました。しばらくしてからお試しください。');
-        return;
-      }
-      if (response.status === 400 || response.status === 413) {
-        setError('入力内容と文字数を確認してください。');
-        return;
-      }
-      if (response.status !== 202) throw new Error('support_request_failed');
-      const data = await response.json() as { request?: { id?: string } };
-      if (data.request?.id !== requestId.current) throw new Error('invalid_support_receipt');
-      setReceipt(data.request.id);
-      setEmail('');
-      setMessage('');
-    } catch {
-      setError('送信結果を確認できませんでした。通信状態を確認して、もう一度お試しください。');
-    } finally {
-      sending.current = false;
-      setBusy(false);
-    }
+      setBody('');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : '送信できませんでした。');
+    } finally { setBusy(false); }
   }
 
-  const fieldClass = 'mt-1 block w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm';
-  return (
-    <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6">
-      <button type="button" onClick={() => backTo(navigate, 'help')}
-        className="touch-target mb-4 flex items-center gap-1.5 text-sm text-ink-600">
-        <ArrowLeft size={18} /> ヘルプに戻る
-      </button>
-      <h1 className="mb-6 font-serif text-2xl font-bold text-ink-900">お問い合わせフォーム</h1>
-      {receipt ? (
-        <p role="status" className="community-entry break-words text-sm">
-          お問い合わせを受け付けました。受付番号 {receipt}
-        </p>
-      ) : (
-        <form onSubmit={submit} className="community-entry space-y-4 text-sm text-ink-800">
-          <p className="text-ink-600">パスワード、確認コード、決済情報は入力しないでください。</p>
-          <label className="block">
-            お問い合わせ種別
-            <select className={fieldClass} required value={category} disabled={busy}
-              onChange={event => { requestId.current = null; setCategory(event.target.value); }}>
-              <option value="">選択してください</option>
-              <option value="bug">不具合・使い方</option>
-              <option value="account">アカウント・退会の相談</option>
-              <option value="rights">権利侵害の連絡</option>
-              <option value="other">その他</option>
-            </select>
-          </label>
-          <label className="block">
-            返信先メールアドレス
-            <input className={fieldClass} type="email" autoComplete="email" maxLength={254} required
-              value={email} disabled={busy} onChange={event => { requestId.current = null; setEmail(event.target.value); }} />
-          </label>
-          <label className="block">
-            お問い合わせ内容（2,000文字まで）
-            <textarea className={fieldClass} rows={6} maxLength={2000} required value={message} disabled={busy}
-              onChange={event => { requestId.current = null; setMessage(event.target.value); }} />
-          </label>
-          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-          <button type="submit" disabled={busy}
-            className="rounded-lg bg-teal-700 px-4 py-2 text-white disabled:opacity-50">
-            {busy ? '送信中…' : '問い合わせを送信'}
-          </button>
-        </form>
-      )}
-    </div>
-  );
+  async function finish(remove: boolean) {
+    if (busy || !thread || (remove && !window.confirm('対応済みの問い合わせと会話を削除しますか？'))) return;
+    setBusy(true);
+    try {
+      const path = base + '/' + thread.id;
+      if (remove) {
+        await operationRequest(getToken, path, 'DELETE');
+        setThread(null);
+      } else {
+        await operationRequest(getToken, path + '/close', 'POST', {});
+        await load(thread.id);
+      }
+      await load();
+    } catch { setError('操作を完了できませんでした。'); }
+    finally { setBusy(false); }
+  }
+
+  return <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+    {navigate && <button type="button" onClick={() => backTo(navigate, 'help')} className="text-sm text-teal-700">ヘルプに戻る</button>}
+    <h1 className="font-serif text-2xl font-bold">{admin ? '問い合わせ対応' : 'お問い合わせ'}</h1>
+    {admin && ready && <a href="/admin/reports" className="text-sm text-teal-700 underline">通報対応</a>}
+    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    {isLoaded && !isSignedIn && <a className="text-teal-700 underline" href="/auth">ログイン</a>}
+    {isSignedIn && ready && <>
+      <ul className="space-y-2">
+        {threads.map(item => <li key={item.id}>
+          <button type="button" className="text-sm text-teal-700 underline" onClick={() => {
+            setError(''); setBody(''); void load(item.id).catch((error: Error) => setError(error.message));
+          }}>{categories[item.category]} {item.closed_at ? '（対応完了）' : '（対応中）'} · {item.id.slice(0, 8)}</button>
+        </li>)}
+      </ul>
+      {thread && <section className="community-entry space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-semibold">{categories[thread.category]}</h2>
+          <button type="button" className="text-xs underline" onClick={() => { setThread(null); setBody(''); }}>一覧に戻る</button>
+        </div>
+        {thread.messages.map(message => <article key={message.id} className="border-b border-ink-100 pb-2">
+          <p className="text-xs font-medium">{message.staff ? 'Sonolii運営' : '問い合わせ送信者'}</p>
+          <p className="whitespace-pre-wrap break-words text-sm">{message.body}</p>
+        </article>)}
+        {thread.closed_at && <p role="status" className="text-sm">対応完了</p>}
+        {admin && <button type="button" disabled={busy} className="text-sm underline"
+          onClick={() => void finish(Boolean(thread.closed_at))}>{thread.closed_at ? '会話を削除する' : '対応を完了する'}</button>}
+      </section>}
+      {(!thread && !admin || thread && !thread.closed_at) && <form onSubmit={send} className="community-entry space-y-3">
+        {!thread && <label className="block text-sm">問い合わせ種別
+          <select className={inputClass} value={category} onChange={event => setCategory(event.target.value as keyof typeof categories)}>
+            {Object.entries(categories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>}
+        <label className="block text-sm">内容（2,000文字まで）
+          <textarea className={inputClass} value={body} onChange={event => setBody(event.target.value)} maxLength={2000} rows={5} required />
+        </label>
+        <p className="text-xs text-ink-500">パスワード、確認コード、決済情報は入力しないでください。</p>
+        <button type="submit" disabled={busy || !body.trim()} className="rounded-lg bg-teal-700 px-3 py-2 text-sm text-white disabled:opacity-50">送信</button>
+      </form>}
+    </>}
+  </main>;
 }

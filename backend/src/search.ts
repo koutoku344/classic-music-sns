@@ -6,7 +6,7 @@ const response=(value:unknown,status:number,headers:Record<string,string>)=>Resp
 export function isPublicUserSearch(method:string,path:string):boolean{
  return method==="GET"&&path==="/users/search";
 }
-export async function handleUserSearch(request:Request,sql:Sql,headers:Record<string,string>):Promise<Response>{
+export async function handleUserSearch(request:Request,sql:Sql,headers:Record<string,string>,viewerId?:string):Promise<Response>{
  if(!isPublicUserSearch(request.method,new URL(request.url).pathname))return response({error:"not_found"},404,headers);
  const params=new URL(request.url).searchParams;
  if([...params.keys()].some(k=>!["q","instrument","region","cursor"].includes(k)))return response({error:"invalid_filter"},400,headers);
@@ -17,6 +17,7 @@ export async function handleUserSearch(request:Request,sql:Sql,headers:Record<st
   SELECT p.user_id,p.display_name,p.instruments,p.region
   FROM public.profiles p
   WHERE p.visibility='public'
+    AND public.can_view_content(p.user_id, ${viewerId ?? null}::uuid)
     AND (${q}='' OR p.display_name ILIKE '%'||${escaped}||'%' ESCAPE '!')
     AND (${instrument}='' OR ${instrument}=ANY(p.instruments))
     AND (${region}='' OR p.region=${region})

@@ -1,3 +1,4 @@
+import { publicTextRejected } from "./public-text.ts";
 import { loadTrophies, bestTrophy } from "./trophies";
 import type { NeonQueryFunction } from "@neondatabase/serverless";
 import { signUrl, type MediaEnv } from "./media";
@@ -127,6 +128,7 @@ export async function handlePosts(
       JOIN public.media m ON m.id = pm.media_id
       WHERE p.id = ${postId}::uuid
         AND pm.media_id = ${mediaId}::uuid
+        AND public.can_view_content(p.user_id, ${userId}::uuid) AND NOT public.is_content_hidden('post', p.id)
         AND (pr.visibility = 'public'
           OR p.user_id = ${userId}::uuid
           OR (
@@ -163,6 +165,7 @@ export async function handlePosts(
       return reply({ error: "invalid_json" }, 400, headers);
     }
     const input = parseInput(raw);
+    if (input && publicTextRejected(input.body)) return reply({ error: "content_rejected" }, 422, headers);
     if (!input) return reply({ error: "invalid_post" }, 400, headers);
     const ids = JSON.stringify(input.mediaIds);
     const prefs = JSON.stringify(input.feedbackPrefs);
@@ -213,7 +216,10 @@ export async function handlePosts(
         to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at,
         pr.display_name,
         (SELECT COUNT(*)::int FROM public.post_likes pl WHERE pl.post_id=p.id) AS like_count,
-        (SELECT COUNT(*)::int FROM public.post_comments pc2 WHERE pc2.post_id=p.id AND pc2.deleted_at IS NULL) AS comment_count,
+        (SELECT COUNT(*)::int FROM public.post_comments pc2 WHERE pc2.post_id=p.id AND pc2.deleted_at IS NULL
+          AND NOT public.is_content_hidden('comment', pc2.id)
+          AND NOT public.account_is_unavailable(pc2.user_id)
+          AND NOT public.has_user_block(pc2.user_id, ${userId}::uuid)) AS comment_count,
         COALESCE(c.name, up.composer) AS composer_name,
         COALESCE(pc.title, up.title) AS piece_title,
         COALESCE((
@@ -232,6 +238,7 @@ export async function handlePosts(
       LEFT JOIN public.composers c ON c.id = pc.composer_id
       LEFT JOIN public.user_pieces up ON up.id = p.user_piece_id
       WHERE p.id = ${postMatch[1]}::uuid
+        AND public.can_view_content(p.user_id, ${userId}::uuid) AND NOT public.is_content_hidden('post', p.id)
         AND (pr.visibility = 'public'
           OR p.user_id = ${userId}::uuid
           OR (
@@ -278,7 +285,10 @@ export async function handlePosts(
         (SELECT COUNT(*)::int FROM public.post_likes pl WHERE pl.post_id=p.id) AS like_count,
         EXISTS(SELECT 1 FROM public.post_likes mine
                WHERE mine.post_id = p.id AND mine.user_id = ${userId}::uuid) AS liked_by_me,
-        (SELECT COUNT(*)::int FROM public.post_comments pc2 WHERE pc2.post_id=p.id AND pc2.deleted_at IS NULL) AS comment_count,
+        (SELECT COUNT(*)::int FROM public.post_comments pc2 WHERE pc2.post_id=p.id AND pc2.deleted_at IS NULL
+          AND NOT public.is_content_hidden('comment', pc2.id)
+          AND NOT public.account_is_unavailable(pc2.user_id)
+          AND NOT public.has_user_block(pc2.user_id, ${userId}::uuid)) AS comment_count,
         COALESCE(c.name, up.composer) AS composer_name,
         COALESCE(pc.title, up.title) AS piece_title,
         COALESCE((
@@ -296,7 +306,8 @@ export async function handlePosts(
       LEFT JOIN public.pieces pc ON pc.id = p.piece_id
       LEFT JOIN public.composers c ON c.id = pc.composer_id
       LEFT JOIN public.user_pieces up ON up.id = p.user_piece_id
-      WHERE (pr.visibility = 'public'
+      WHERE public.can_view_content(p.user_id, ${userId}::uuid) AND NOT public.is_content_hidden('post', p.id)
+        AND (pr.visibility = 'public'
           OR p.user_id = ${userId}::uuid
           OR (
             pr.visibility = 'followers'

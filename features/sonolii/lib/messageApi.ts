@@ -2,7 +2,7 @@ import { API_BASE } from './repertoireApi';
 import type { TokenGetter } from './mediaApi';
 
 export type ConversationRow = {
- id:string; partner_name:string; partner_id?:string|null; archived?:boolean;
+ id:string; partner_name:string; partner_id?:string|null; archived?:boolean; blocked?:boolean;
  last_message?:string|null; unread_count?:number; updated_at?:string;
 };
 export type MessageRow = {id:string;sender_id:string;body:string;created_at:string};

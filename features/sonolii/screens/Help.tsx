@@ -6,26 +6,11 @@ interface HelpProps {
   navigate: (s: ScreenName) => void;
 }
 
-function getSupportLink() {
-  const value = process.env.NEXT_PUBLIC_SONOLII_SUPPORT_URL?.trim();
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    if (url.protocol === 'https:' || (url.protocol === 'mailto:' && url.pathname.includes('@'))) {
-      return url.href;
-    }
-  } catch {
-    // Keep the help page available if the support address has not been configured.
-  }
-  return null;
-}
-
 export default function Help({ navigate }: HelpProps) {
-  const supportLink = getSupportLink();
   const faqs = [
     { q: '音声ファイルのアップロード上限は？', a: '1ファイルあたり最大200MBです。保存容量の使用状況は「設定 ＞ メディア管理」で確認できます。' },
     { q: '録音した音声はすぐ公開されますか？', a: 'いいえ。録音は非公開で保存されます。録音の保存後に「演奏として投稿する」を選ぶと、録音付きの投稿を作れます。' },
-    { q: '投稿の公開範囲はどこで設定できますか？', a: 'マイページの「アカウント設定」で「プロフィール公開範囲」を変更し、「保存」を押してください。「公開」「フォロワーのみ公開」「非公開」の設定が投稿にも反映されます。' },
+    { q: '投稿の公開範囲はどこで設定できますか？', a: 'マイページの「アカウント設定」で「プロフィール公開範囲」を変更し、「保存」を押してください。「公開」「フォロワーのみ公開」「非公開」の設定が投稿・募集にも反映されます。' },
     { q: 'アンサンブル募集に応募するには？', a: '募集詳細から応募できます。募集者が承認・却下する仕組みです。メッセージは相手のプロフィールから開始できます。' },
     { q: '練習記録はどこで確認できますか？', a: '「練習」画面で日付別・曲別に確認できます。以前の月を見るには「過去の練習」を開いてください。記録した音声はメディア管理でも確認できます。' },
     { q: '保存した演奏や募集はどこで見られますか？', a: 'マイページの「保存済み」を開いてください。解除するには、コミュニティまたは詳細画面の「保存済み」を押してください。' },
@@ -61,11 +46,8 @@ export default function Help({ navigate }: HelpProps) {
         <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">お問い合わせ</h2>
         <p className="mb-3 text-sm text-ink-600">不具合、退会手続きの相談、権利侵害の連絡を受け付けます。</p>
         <button type="button" onClick={() => navigate('support')} className="text-sm font-medium text-teal-700 underline">
-          お問い合わせフォームを開く
+          お問い合わせを開く
         </button>
-        {supportLink && (
-          <a href={supportLink} className="mt-2 block text-sm text-teal-700 underline">別の窓口に連絡する</a>
-        )}
       </div>
     </div>
   );

@@ -15,6 +15,8 @@ export async function handleMessages(request:Request,sql:Sql,userId:string|null,
    SELECT LEAST(${userId}::uuid,${partner}::uuid),GREATEST(${userId}::uuid,${partner}::uuid)
    WHERE EXISTS(SELECT 1 FROM public.profiles WHERE user_id=${userId}::uuid)
      AND EXISTS(SELECT 1 FROM public.profiles WHERE user_id=${partner}::uuid)
+     AND NOT public.has_user_block(${userId}::uuid,${partner}::uuid)
+     AND NOT public.account_is_unavailable(${partner}::uuid)
    ON CONFLICT(user_a_id,user_b_id) DO UPDATE SET user_a_id=excluded.user_a_id
    RETURNING id
   `;
@@ -57,6 +59,8 @@ export async function handleMessages(request:Request,sql:Sql,userId:string|null,
    SELECT c.id,
       CASE WHEN c.user_a_id IS NULL OR c.user_b_id IS NULL THEN '退会済みユーザー' ELSE pr.display_name END AS partner_name,
       (c.user_a_id IS NULL OR c.user_b_id IS NULL) AS archived,
+      public.has_user_block(c.user_a_id,c.user_b_id)
+        OR public.account_is_unavailable(CASE WHEN c.user_a_id=${userId}::uuid THEN c.user_b_id ELSE c.user_a_id END) AS blocked,
       CASE WHEN c.user_a_id=${userId}::uuid THEN c.user_b_id ELSE c.user_a_id END AS partner_id
    FROM public.conversations c
    LEFT JOIN public.profiles pr ON pr.user_id=(CASE WHEN c.user_a_id=${userId}::uuid THEN c.user_b_id ELSE c.user_a_id END)

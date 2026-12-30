@@ -18,7 +18,7 @@ export default function Privacy({ navigate }: PrivacyProps) {
       <div className="community-entry space-y-5 text-sm leading-relaxed text-ink-700">
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">1. 収集する情報</h2>
-          <p>ログインに使用するメールアドレスやパスワードは認証サービスのClerkが管理します。SonoliiはClerkのユーザー識別子、表示名、楽器、地域などを保存します。また、投稿された演奏音声、画像、コメント等のコンテンツ情報を保存します。お問い合わせフォームを利用した場合は、返信先メールアドレスとお問い合わせ内容を、受付・対応のために保存します。</p>
+          <p>ログインに使用するメールアドレスやパスワードは認証サービスのClerkが管理します。SonoliiはClerkのユーザー識別子、表示名、楽器、地域などを保存します。また、投稿された演奏音声、画像、コメント等のコンテンツ情報を保存します。お問い合わせフォームを利用した場合は、問い合わせの会話を受付・対応のために保存します。問い合わせと通報の記録は、対応完了から最長1年以内に削除します。</p>
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">2. 情報の利用目的</h2>
@@ -31,7 +31,7 @@ export default function Privacy({ navigate }: PrivacyProps) {
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">3. 情報の公開範囲</h2>
-          <p>ユーザーが公開設定にした投稿・演奏・プロフィール情報は、他のユーザーに公開されます。閲覧を許可されていないプロフィールでは、ユーザー名（表示名）のみ表示します。非公開で保存した音声・画像は本人のみ閲覧でき、投稿に添付した音声・画像は投稿の公開範囲に従います。</p>
+          <p>ユーザーが公開設定にした投稿・演奏・募集・プロフィール情報は、他のユーザーに公開されます。閲覧を許可されていないプロフィールでは、ユーザー名（表示名）のみ表示します。非公開で保存した音声・画像は本人のみ閲覧でき、投稿に添付した音声・画像は投稿の公開範囲に従います。</p>
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">4. 情報の管理</h2>
@@ -48,7 +48,7 @@ export default function Privacy({ navigate }: PrivacyProps) {
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">6. アカウント削除</h2>
-          <p>アカウントや登録データの削除に関する窓口の状況は、<a href="/help" className="text-teal-700 underline">ヘルプ・お問い合わせ</a>をご確認ください。</p>
+          <p>アカウント設定から退会できます。退会時は本人のアカウントや投稿、音声・画像、練習記録、DMの発言を削除します。DMの相手自身の発言は相手の履歴に残ります。退会完了の通知に確認済みメールアドレスを使用します。処理後は受付番号、時刻、結果を記録します。</p>
         </section>
         <p className="text-xs text-ink-400 pt-4 border-t border-ink-100">2026年9月30日 制定</p>
       </div>

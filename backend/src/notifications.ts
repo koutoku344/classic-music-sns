@@ -63,7 +63,7 @@ export async function handleNotifications(
     // disclose entries that became restricted or were removed after notification creation.
     const rows = await sql`
       SELECT
-        n.id, n.type, n.created_at, n.read_at, n.recruitment_id, n.conversation_id,
+        n.id, n.type, n.created_at, n.read_at, r.id AS recruitment_id, n.conversation_id,
         actor.display_name AS actor_name,
         actor.user_id AS actor_id,
         CASE WHEN n.type = 'follow_request'
@@ -74,6 +74,7 @@ export async function handleNotifications(
         -- Apply exactly the post read-visibility rule at REQUEST time.
         -- Deleted/inaccessible posts must never yield an active link.
         CASE WHEN p.id IS NOT NULL AND owner_pr.user_id IS NOT NULL
+          AND public.can_view_content(p.user_id, ${userId}::uuid) AND NOT public.is_content_hidden('post', p.id)
           AND (owner_pr.visibility = 'public'
             OR p.user_id = ${userId}::uuid
             OR (owner_pr.visibility = 'followers' AND EXISTS (
@@ -92,7 +93,11 @@ export async function handleNotifications(
       LEFT JOIN public.follows f ON f.id = n.follow_id
       LEFT JOIN public.posts p ON p.id = n.post_id
       LEFT JOIN public.profiles owner_pr ON owner_pr.user_id = p.user_id
-      WHERE n.recipient_user_id = ${userId}::uuid
+      LEFT JOIN public.recruitments r ON r.id = n.recruitment_id AND public.can_view_content(r.user_id, ${userId}::uuid) AND NOT public.is_content_hidden('recruitment', r.id)
+      WHERE (n.recruitment_id IS NULL OR r.id IS NOT NULL)
+        AND NOT public.account_is_unavailable(n.actor_user_id)
+        AND NOT public.has_user_block(n.actor_user_id, ${userId}::uuid)
+        AND n.recipient_user_id = ${userId}::uuid
         AND (n.read_at IS NULL OR n.read_at >= now() - interval '30 days')
         AND (${cursor?.at ?? null}::timestamptz IS NULL
           OR (n.created_at, n.id) <

@@ -8,7 +8,7 @@ test('STEP14 user-search routes are public GET only',()=>{
  assert.equal(isPublicUserSearch('POST','/users/search'),false);
  const index=read('backend/src/index.ts');
  assert.match(index,/isPublicUserSearch\(request.method,url.pathname\)/);
- assert.match(index,/handleUserSearch\(request,sql,headers\)/);
+ assert.match(index,/handleUserSearch\(request,sql,headers,viewer\?\.id/);
 });
 test('STEP14 user search validates filters before DB and protects private profiles',async()=>{
  const request=new Request('https://example.test/users/search?q='+encodeURIComponent('x'.repeat(101)));
@@ -21,7 +21,9 @@ test('STEP14 user search validates filters before DB and protects private profil
   assert.match(statement,/p.visibility='public'/);
   assert.match(statement,/p.display_name ILIKE/);
   assert.match(statement,/ORDER BY p.user_id DESC LIMIT 21/);
-  assert.equal(args[0],'Bach');
+  assert.match(statement,/public.can_view_content/);
+  assert.equal(args[0],null);
+  assert.equal(args[1],'Bach');
   return [];
  };
  const good=await handleUserSearch(new Request('https://example.test/users/search?q=Bach'),sql,{});

@@ -33,10 +33,12 @@ export async function submitReport(sql: Sql, reporterId: string, raw: unknown): 
         WHEN 'post' THEN ${targetId}::uuid
         WHEN 'comment' THEN (
           SELECT c.post_id FROM public.post_comments c
-          WHERE c.id = ${targetId}::uuid AND c.deleted_at IS NULL
+          WHERE c.id = ${targetId}::uuid AND c.deleted_at IS NULL AND NOT public.is_content_hidden('comment', c.id)
+            AND NOT public.account_is_unavailable(c.user_id) AND NOT public.has_user_block(c.user_id,${reporterId}::uuid)
         )
         ELSE NULL
       END
+      AND public.can_view_content(p.user_id, ${reporterId}::uuid) AND NOT public.is_content_hidden('post', p.id)
       AND (
         pr.visibility = 'public'
         OR p.user_id = ${reporterId}::uuid
@@ -58,10 +60,12 @@ export async function submitReport(sql: Sql, reporterId: string, raw: unknown): 
       WHEN 'recruitment' THEN EXISTS (
         SELECT 1 FROM public.recruitments r
         JOIN public.profiles pr ON pr.user_id = r.user_id
-        WHERE r.id = ${targetId}::uuid
+        WHERE r.id = ${targetId}::uuid AND public.can_view_content(r.user_id, ${reporterId}::uuid) AND NOT public.is_content_hidden('recruitment', r.id)
       )
       WHEN 'profile' THEN EXISTS (
         SELECT 1 FROM public.profiles WHERE user_id = ${targetId}::uuid
+          AND NOT public.is_content_hidden('profile', user_id) AND NOT public.account_is_unavailable(user_id)
+          AND NOT public.has_user_block(user_id, ${reporterId}::uuid)
       )
       WHEN 'message' THEN EXISTS (
         SELECT 1 FROM public.direct_messages dm

@@ -1,3 +1,4 @@
+import { publicTextRejected } from "./public-text.ts";
 import type { NeonQueryFunction } from "@neondatabase/serverless";
 type Sql = NeonQueryFunction<false, false>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -44,7 +45,7 @@ export async function handleRecruitments(request:Request,sql:Sql,userId:string|n
    JOIN public.profiles p ON p.user_id=r.user_id
    LEFT JOIN public.pieces pi ON pi.id=r.piece_id
    LEFT JOIN public.composers c ON c.id=pi.composer_id
-   WHERE r.user_id=${userId}::uuid
+   WHERE r.user_id=${userId}::uuid AND NOT public.is_content_hidden('recruitment', r.id)
      AND (${parts?.[0]??null}::timestamptz IS NULL OR (r.created_at,r.id)<(${parts?.[0]??null}::timestamptz,${parts?.[1]??null}::uuid))
    ORDER BY r.created_at DESC,r.id DESC LIMIT 21
   `;
@@ -66,7 +67,8 @@ export async function handleRecruitments(request:Request,sql:Sql,userId:string|n
    JOIN public.profiles p ON p.user_id=r.user_id
    LEFT JOIN public.pieces pi ON pi.id=r.piece_id
    LEFT JOIN public.composers c ON c.id=pi.composer_id
-   WHERE (${keyword}='' OR r.description ILIKE '%'||${keyword}||'%' OR COALESCE(pi.title,'') ILIKE '%'||${keyword}||'%' OR COALESCE(c.name,'') ILIKE '%'||${keyword}||'%')
+   WHERE public.can_view_content(r.user_id, ${userId}::uuid) AND NOT public.is_content_hidden('recruitment', r.id)
+     AND (${keyword}='' OR r.description ILIKE '%'||${keyword}||'%' OR COALESCE(pi.title,'') ILIKE '%'||${keyword}||'%' OR COALESCE(c.name,'') ILIKE '%'||${keyword}||'%')
      AND (${piece}::uuid IS NULL OR r.piece_id=${piece}::uuid)
      AND (${inst}::text IS NULL OR ${inst} = ANY(r.instruments))
      AND (${region}::text IS NULL OR ${region} = ANY(r.regions))
@@ -87,7 +89,7 @@ export async function handleRecruitments(request:Request,sql:Sql,userId:string|n
     (SELECT a.id FROM public.recruitment_applications a WHERE a.recruitment_id=r.id AND a.applicant_id=${userId}::uuid) AS my_application_id
     FROM public.recruitments r JOIN public.profiles pr ON pr.user_id=r.user_id
     LEFT JOIN public.pieces pi ON pi.id=r.piece_id LEFT JOIN public.composers c ON c.id=pi.composer_id
-    WHERE r.id=${id}::uuid LIMIT 1
+    WHERE r.id=${id}::uuid AND public.can_view_content(r.user_id, ${userId}::uuid) AND NOT public.is_content_hidden('recruitment', r.id) LIMIT 1
   `;
   return rows.length?resp({recruitment:rows[0]},200,headers):resp({error:"not_found"},404,headers);
  }
@@ -95,6 +97,7 @@ export async function handleRecruitments(request:Request,sql:Sql,userId:string|n
  if((m==="POST"&&p==="/recruitments")||(m==="PATCH"&&id&&!app&&p===`/recruitments/${id}`)){
   let input:RecruitmentInput|null=null;try{input=parseRecruitment(await jsonBody(request));}catch{}
   if(!input)return resp({error:"invalid_input"},400,headers);
+  if (publicTextRejected(input.description)) return resp({error:"content_rejected"},422,headers);
   const {pieceId,instruments,regions,level,purpose,description}=input;
   const exists=await sql`SELECT 1 FROM public.profiles WHERE user_id=${userId}::uuid LIMIT 1`;
   if(!exists.length)return resp({error:"profile_required"},403,headers);
@@ -132,6 +135,7 @@ export async function handleRecruitments(request:Request,sql:Sql,userId:string|n
    SELECT r.id,${userId}::uuid,${body},${instrument}
    FROM public.recruitments r JOIN public.profiles pr ON pr.user_id=${userId}::uuid
    WHERE r.id=${id}::uuid AND r.status='open' AND r.user_id<>${userId}::uuid
+     AND public.can_view_content(r.user_id, ${userId}::uuid) AND NOT public.is_content_hidden('recruitment', r.id)
      AND ((cardinality(r.instruments)=0 AND ${instrument}::text IS NULL)
        OR (cardinality(r.instruments)>0 AND (${instrument}::text IS NULL OR ${instrument}=ANY(r.instruments))))
    ON CONFLICT (recruitment_id,applicant_id) DO UPDATE

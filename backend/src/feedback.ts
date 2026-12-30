@@ -1,3 +1,4 @@
+import { publicTextRejected } from "./public-text.ts";
 import type { NeonQueryFunction } from "@neondatabase/serverless";
 
 type Sql = NeonQueryFunction<false, false>;
@@ -142,6 +143,7 @@ export async function handleFeedback(
       FROM public.posts p
       JOIN public.profiles pr ON pr.user_id = p.user_id
       WHERE p.id = ${postId}::uuid
+        AND public.can_view_content(p.user_id, ${userId}::uuid) AND NOT public.is_content_hidden('post', p.id)
         AND (pr.visibility = 'public'
           OR p.user_id = ${userId}::uuid
           OR (
@@ -204,6 +206,9 @@ export async function handleFeedback(
       LEFT JOIN public.post_comments target ON target.id = c.reply_to_comment_id
       LEFT JOIN public.profiles target_profile ON target_profile.user_id = target.user_id
       WHERE c.post_id = ${postId}::uuid
+        AND NOT public.is_content_hidden('comment', c.id)
+        AND NOT public.account_is_unavailable(c.user_id)
+        AND NOT public.has_user_block(c.user_id,${userId}::uuid)
         AND (
           (${commentId ?? null}::uuid IS NULL AND c.parent_comment_id IS NULL
            AND (c.deleted_at IS NULL OR EXISTS (
@@ -237,6 +242,7 @@ export async function handleFeedback(
   if (method === "POST" && isComments) {
     const input = await readInput(request);
     if (!input) return reply({ error: "invalid_comment" }, 400, headers);
+    if (publicTextRejected(input.body)) return reply({ error: "content_rejected" }, 422, headers);
     try {
       const rows = await sql`
         SELECT public.create_post_comment(
@@ -277,7 +283,10 @@ export async function handleFeedback(
           EXISTS(SELECT 1 FROM public.post_comment_likes l
                  WHERE l.comment_id = c.id AND l.user_id = ${userId}::uuid) AS liked_by_me
         FROM public.post_comments c
-        WHERE c.post_id = ${postId}::uuid AND c.id = ${commentId}::uuid
+        WHERE c.post_id = ${postId}::uuid
+        AND NOT public.is_content_hidden('comment', c.id)
+        AND NOT public.account_is_unavailable(c.user_id)
+        AND NOT public.has_user_block(c.user_id,${userId}::uuid) AND c.id = ${commentId}::uuid
           AND c.deleted_at IS NULL
       `;
       return rows.length ? reply({ likeCount: rows[0].like_count, likedByMe: rows[0].liked_by_me }, 200, headers)

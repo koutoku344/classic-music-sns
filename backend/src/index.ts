@@ -12,9 +12,15 @@ import { handleMessages, isMessageRoute } from "./messages";
 import { handleSaved, isSavedRoute } from "./saved";
 import { handleUserSearch, isPublicUserSearch } from "./search";
 import { submitReport } from "./reports";
-import { deliverSupportEmails, submitSupportRequest, type SupportEnv } from "./support";
+import { isOperationsRoute, isOperator, handleOperations, pruneResolvedCases } from "./operations";
+import { accountDeletionRoute, requestAccountDeletion, processAccountDeletions, type DeletionEnv } from "./account-deletion";
+import { mobileOAuthIdentity, type MobileOAuthEnv } from "./mobile-oauth";
+import { isBlockRoute, handleBlocks } from "./blocks";
+import { publicTextRejected } from "./public-text";
 
-interface Env extends MediaEnv, SupportEnv {
+interface Env extends MediaEnv, DeletionEnv, MobileOAuthEnv {
+  SONOLII_ADMIN_CLERK_IDS?: string;
+  SUPPORT_RATE_LIMIT: { limit(input: { key: string }): Promise<{ success: boolean }> };
   MEDIA_BUCKET: MediaEnv["MEDIA_BUCKET"] & AvatarBucket;
   DATABASE_URL: string;
   CLERK_JWT_KEY: string;
@@ -277,7 +283,7 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
-async function identity(request: Request, env: Env): Promise<string | null> {
+async function identity(request: Request, env: Env) {
   const auth = request.headers.get("Authorization");
 
   if (!auth?.startsWith("Bearer ")) {
@@ -290,14 +296,16 @@ async function identity(request: Request, env: Env): Promise<string | null> {
       authorizedParties: allowedOrigins,
     });
 
-    return payload.sub || null;
+    if (!payload.sub || typeof payload.sid !== "string" || !payload.sid ||
+        typeof payload.iat !== "number" || Date.now()/1000-payload.iat>600) return null;
+    return { clerkId: payload.sub, factorAge: payload.fva };
   } catch {
     return null;
   }
 }
 
 export default {
-  async fetch(request: Request, env: Env, context?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const headers = cors(request);
 
@@ -311,19 +319,11 @@ export default {
       return reply({ status: "ok", service: "sonolii-api" }, 200, headers);
     }
 
-    if (request.method === "POST" && url.pathname === "/support/requests") {
-      try {
-        return await submitSupportRequest(request, env, neon(env.DATABASE_URL), headers, context);
-      } catch {
-        console.error("Support request could not be accepted");
-        return reply({ error: "internal_server_error" }, 500, headers);
-      }
-    }
-
     const mineGet = request.method === "GET" && url.pathname === "/me/profile";
     const minePatch = request.method === "PATCH" && url.pathname === "/me/profile";
     const sync = request.method === "POST" && url.pathname === "/users/sync";
     const check = request.method === "GET" && url.pathname === "/auth-check";
+    const deletionSubmit = request.method === "POST" && url.pathname === accountDeletionRoute;
     const reportSubmit = request.method === "POST" && url.pathname === "/reports";
     const avatarWrite = url.pathname === "/me/avatar" && (request.method === "PUT" || request.method === "DELETE");
     const match = url.pathname.match(/^\/profiles\/([0-9a-fA-F-]{36})(\/avatar)?$/);
@@ -346,7 +346,7 @@ export default {
     const practicePatch = request.method === "PATCH" && !!practiceMatch;
     const practiceDelete = request.method === "DELETE" && !!practiceMatch;
 
-    if (!(avatarWrite || mineGet || minePatch || sync || check || reportSubmit || publicGet ||
+    if (!(avatarWrite || mineGet || minePatch || sync || check || deletionSubmit || reportSubmit || publicGet ||
       catalogGet || repList || repCreate || repUpdate || repDelete ||
       userPiecesList || userPiecesCreate || userPiecesPatch ||
       practicesList || practicesCreate || practiceGet || practicePatch || practiceDelete ||
@@ -355,12 +355,13 @@ export default {
       isNotificationRoute(url.pathname) || isRecruitmentRoute(url.pathname) ||
       url.pathname === "/me/recruitments" ||
       isPublicUserSearch(request.method,url.pathname) ||
-      isMessageRoute(url.pathname) || isSavedRoute(url.pathname))) {
+      isMessageRoute(url.pathname) || isSavedRoute(url.pathname) || isBlockRoute(url.pathname) || isOperationsRoute(url.pathname))) {
       return reply({ error: "not_found" }, 404, headers);
     }
 
     // Public endpoint: a token is optional. Invalid/expired tokens never grant visibility.
-    const clerkId = await identity(request, env);
+    const session = await identity(request, env);
+    const clerkId = session?.clerkId ?? await mobileOAuthIdentity(request, env);
 
     if (!publicGet && !catalogGet && !isPublicPostRead(request.method, url.pathname) &&
       !isPostMediaReadUrl(request.method, url.pathname) &&
@@ -371,17 +372,28 @@ export default {
       return reply({ error: "unauthorized" }, 401, headers);
     }
 
-    if (check) {
-      return reply(
-        { status: "authenticated", clerkUserId: clerkId },
-        200,
-        headers
-      );
-    }
-
     const sql = neon(env.DATABASE_URL);
 
     try {
+      if (deletionSubmit && session) {
+        const input = await readJson(request).catch(() => null) as { confirmed?: unknown } | null;
+        return await requestAccountDeletion(sql, env, session, input?.confirmed === true, headers);
+      }
+
+      if (clerkId) {
+        const [unavailable] = await sql`
+          SELECT 1 WHERE EXISTS (
+            SELECT 1 FROM public.users WHERE clerk_user_id=${clerkId} AND public.account_is_unavailable(id)
+          ) OR EXISTS (
+            SELECT 1 FROM public.account_deletion_requests WHERE clerk_user_id=${clerkId}
+          ) OR EXISTS (
+            SELECT 1 FROM public.account_deletion_token_blocks WHERE clerk_user_id=${clerkId} AND expires_at>now()
+          )
+        `;
+        if (unavailable) return reply({ error: "account_unavailable" }, 403, headers);
+      }
+      if (check) return reply({ status: "authenticated", clerkUserId: clerkId }, 200, headers);
+
       // Public post GETs must not upsert a user for anonymous visitors.
       // Authenticated visitors are looked up for owner visibility.
       if (isPublicPostRead(request.method, url.pathname) ||
@@ -414,7 +426,8 @@ export default {
       }
 
       if (isPublicUserSearch(request.method,url.pathname)) {
-        return await handleUserSearch(request,sql,headers);
+        const [viewer] = clerkId ? await sql`SELECT id FROM public.users WHERE clerk_user_id=${clerkId}` : [];
+        return await handleUserSearch(request,sql,headers,viewer?.id as string | undefined);
       }
 
       if (catalogGet) {
@@ -474,6 +487,9 @@ export default {
           FROM profiles p
           JOIN users u ON u.id = p.user_id
           WHERE p.user_id = ${id}::uuid
+            AND NOT public.account_is_unavailable(p.user_id)
+            AND NOT public.is_content_hidden('profile', p.user_id)
+            AND NOT public.has_user_block(p.user_id, (SELECT id FROM public.users WHERE clerk_user_id=${clerkId}))
           LIMIT 1
         `;
 
@@ -562,6 +578,15 @@ export default {
         const profiles = await sql`SELECT 1 FROM public.profiles WHERE user_id = ${userId}::uuid`;
         if (!profiles.length) return reply({ error: "profile_required" }, 409, headers);
         return await writeAvatar(request, env.MEDIA_BUCKET, userId, headers);
+      }
+
+      if (isBlockRoute(url.pathname)) return await handleBlocks(request, sql, userId, headers);
+      if (isOperationsRoute(url.pathname)) {
+        if (request.method === "POST" && url.pathname.startsWith("/me/support")) {
+          const limit = await env.SUPPORT_RATE_LIMIT.limit({ key: userId });
+          if (!limit.success) return reply({ error: "rate_limited" }, 429, headers);
+        }
+        return await handleOperations(request, sql, env, userId, isOperator(clerkId!, env.SONOLII_ADMIN_CLERK_IDS), headers, readJson);
       }
 
       if (reportSubmit) {
@@ -1012,6 +1037,7 @@ export default {
         }
 
         const input = parse(parsed);
+        if (input && publicTextRejected(input.displayName, input.bio)) return reply({ error: "content_rejected" }, 422, headers);
 
         if (!input) {
           return reply({ error: "invalid_profile" }, 400, headers);
@@ -1062,21 +1088,26 @@ export default {
         (repCreate || userPiecesCreate || userPiecesPatch)) {
         return reply({ error: "already_exists" }, 409, headers);
       }
-      console.error("API failed", error);
+      if (error instanceof Error && /account_unavailable|interaction_unavailable/.test(error.message)) {
+        return reply({ error: "interaction_unavailable" }, 409, headers);
+      }
+      console.error("API failed");
       return reply({ error: "internal_server_error" }, 500, headers);
     }
 
     return reply({ error: "not_found" }, 404, headers);
   },
 
-  async scheduled(_event: unknown, env: Env): Promise<void> {
+  async scheduled(event: { cron?: string }, env: Env): Promise<void> {
     const sql = neon(env.DATABASE_URL);
+
+    if (event.cron === "*/15 * * * *") return processAccountDeletions(sql, env);
 
     // Start each job independently so a failure does not prevent the others from running.
     await Promise.all([
       cleanupMedia(env, sql),
       cleanupExpiredNotifications(sql),
-      deliverSupportEmails(sql, env),
+      pruneResolvedCases(sql),
     ]);
   },
 };

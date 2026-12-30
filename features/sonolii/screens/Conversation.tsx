@@ -3,6 +3,7 @@ import { backTo } from '../lib/navigation';
 import { userMessage } from '../lib/userMessage';
 import ProfileImage from '../components/ProfileImage';
 import { useEffect, useState } from 'react';
+import { BlockControl } from '../components/SafetyControls';
 import { useAuth } from '@clerk/react';
 import { ArrowLeft, Send } from 'lucide-react';
 import type { ScreenName } from '../types';
@@ -137,6 +138,7 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
    <ProfileImage userId={conversation?.partner_id} size={36} />
    <div><p className="font-semibold text-ink-900">{conversation?.partner_name??'会話'}</p>
 </div>
+   {conversation?.partner_id && <BlockControl targetId={conversation.partner_id} onBlocked={() => navigate('messages')} />}
   </div>
   {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
   {!loading && error && !conversation && (
@@ -156,7 +158,7 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
   </div>}
   {conversation?.archived ? (
     <p className="py-3 text-sm text-ink-600">相手が退会したため、この会話は履歴のみ表示します。</p>
-  ) : <form onSubmit={e=>void send(e)} className="flex gap-2 border-b border-ink-300 focus-within:border-teal-600 pt-3">
+  ) : conversation?.blocked ? <p className="py-3 text-sm text-ink-600">この会話は履歴のみ表示します。</p> : <form onSubmit={e=>void send(e)} className="flex gap-2 border-b border-ink-300 focus-within:border-teal-600 pt-3">
    <input aria-label="メッセージ本文" maxLength={2000} value={draft} onChange={e=>setDraft(e.target.value)}
     placeholder="メッセージを入力..." className="flex-1 min-w-0 bg-transparent py-3 text-sm"/>
    <button type="submit" disabled={loading||busy||!conversation||!draft.trim()} aria-label="送信" className="p-3 text-teal-700 disabled:opacity-50"><Send size={18}/></button>

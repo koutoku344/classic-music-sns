@@ -1,3 +1,4 @@
+import { AccountDeletionControl } from "../components/SafetyControls";
 import { backTo } from '../lib/navigation';
 import { getMediaUsage, formatMediaBytes } from '../lib/mediaApi';
 import type { MediaUsage } from '../lib/mediaApi';
@@ -250,6 +251,7 @@ export default function AccountSettings({ navigate }: AccountSettingsProps) {
           )}
         </button>
       </div>
+      <AccountDeletionControl />
     </div>
   );
 }
