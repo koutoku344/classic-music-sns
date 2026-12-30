@@ -35,13 +35,16 @@ export async function handleMessages(request:Request,sql:Sql,userId:string|null,
  }
  if(m==="GET"&&p==="/conversations"){
   const rows=await sql`
-   SELECT c.id,c.updated_at,pr.user_id AS partner_id,pr.display_name AS partner_name,
+   SELECT c.id,c.updated_at,pr.user_id AS partner_id,
+   CASE WHEN c.user_a_id IS NULL OR c.user_b_id IS NULL THEN '退会済みユーザー' ELSE pr.display_name END AS partner_name,
+   (c.user_a_id IS NULL OR c.user_b_id IS NULL) AS archived,
    (SELECT dm.body FROM public.direct_messages dm WHERE dm.conversation_id=c.id ORDER BY dm.created_at DESC,dm.id DESC LIMIT 1) AS last_message,
    (SELECT count(*)::int FROM public.direct_messages dm WHERE dm.conversation_id=c.id AND dm.sender_id<>${userId}::uuid
      AND dm.created_at>(CASE WHEN c.user_a_id=${userId}::uuid THEN c.user_a_read_at ELSE c.user_b_read_at END)) AS unread_count
    FROM public.conversations c
-   JOIN public.profiles pr ON pr.user_id=(CASE WHEN c.user_a_id=${userId}::uuid THEN c.user_b_id ELSE c.user_a_id END)
-   WHERE c.user_a_id=${userId}::uuid OR c.user_b_id=${userId}::uuid
+   LEFT JOIN public.profiles pr ON pr.user_id=(CASE WHEN c.user_a_id=${userId}::uuid THEN c.user_b_id ELSE c.user_a_id END)
+   WHERE (c.user_a_id=${userId}::uuid OR c.user_b_id=${userId}::uuid)
+     AND (pr.user_id IS NOT NULL OR c.user_a_id IS NULL OR c.user_b_id IS NULL)
    ORDER BY c.updated_at DESC,c.id DESC LIMIT 100
   `;
   return reply({conversations:rows},200,headers);
@@ -51,11 +54,14 @@ export async function handleMessages(request:Request,sql:Sql,userId:string|null,
  const id=match[1],part=match[2];
  if(m==="GET"&&!part){
   const rows=await sql`
-   SELECT c.id,pr.display_name AS partner_name,
+   SELECT c.id,
+      CASE WHEN c.user_a_id IS NULL OR c.user_b_id IS NULL THEN '退会済みユーザー' ELSE pr.display_name END AS partner_name,
+      (c.user_a_id IS NULL OR c.user_b_id IS NULL) AS archived,
       CASE WHEN c.user_a_id=${userId}::uuid THEN c.user_b_id ELSE c.user_a_id END AS partner_id
    FROM public.conversations c
-   JOIN public.profiles pr ON pr.user_id=(CASE WHEN c.user_a_id=${userId}::uuid THEN c.user_b_id ELSE c.user_a_id END)
+   LEFT JOIN public.profiles pr ON pr.user_id=(CASE WHEN c.user_a_id=${userId}::uuid THEN c.user_b_id ELSE c.user_a_id END)
    WHERE c.id=${id}::uuid AND (c.user_a_id=${userId}::uuid OR c.user_b_id=${userId}::uuid)
+     AND (pr.user_id IS NOT NULL OR c.user_a_id IS NULL OR c.user_b_id IS NULL)
   `;
   return rows.length?reply({conversation:rows[0]},200,headers):reply({error:"not_found"},404,headers);
  }
@@ -67,12 +73,12 @@ export async function handleMessages(request:Request,sql:Sql,userId:string|null,
   }
   // An empty message set is indistinguishable from an inaccessible conversation
   // unless membership is checked independently. Never report 200 to outsiders.
-  const membership=await sql`
-   SELECT 1 FROM public.conversations
+  const [membership]=await sql`
+   SELECT (user_a_id IS NULL OR user_b_id IS NULL) AS archived FROM public.conversations
    WHERE id=${id}::uuid AND (user_a_id=${userId}::uuid OR user_b_id=${userId}::uuid)
    LIMIT 1
   `;
-  if(!membership.length)return reply({error:"not_found"},404,headers);
+  if(!membership)return reply({error:"not_found"},404,headers);
   const rows=await sql`
    SELECT dm.id,dm.sender_id,dm.body,dm.created_at FROM public.direct_messages dm
    JOIN public.conversations c ON c.id=dm.conversation_id
@@ -86,7 +92,7 @@ export async function handleMessages(request:Request,sql:Sql,userId:string|null,
      dm.created_at DESC, dm.id DESC
    LIMIT 31
   `;
-  return reply({messages:rows.slice(0,30),nextCursor:rows.length>30?rows[29].id:null},200,headers);
+  return reply({messages:rows.slice(0,30),nextCursor:rows.length>30?rows[29].id:null,archived:membership.archived},200,headers);
  }
  if(m==="POST"&&part==="messages"){
   let value:unknown;try{value=await request.json();}catch{return reply({error:"invalid_json"},400,headers);}
@@ -94,12 +100,24 @@ export async function handleMessages(request:Request,sql:Sql,userId:string|null,
   const body=(value as {body?:unknown}).body;
   if(typeof body!=="string"||!body.trim()||body.trim().length>2000)return reply({error:"invalid_message"},400,headers);
   const rows=await sql`
-   INSERT INTO public.direct_messages(conversation_id,sender_id,body)
-   SELECT c.id,${userId}::uuid,${body.trim()} FROM public.conversations c
-   WHERE c.id=${id}::uuid AND (c.user_a_id=${userId}::uuid OR c.user_b_id=${userId}::uuid)
-   RETURNING id,sender_id,body,created_at
+   WITH conversation AS (
+     SELECT id, (user_a_id IS NULL OR user_b_id IS NULL) AS archived
+     FROM public.conversations
+     WHERE id=${id}::uuid AND (user_a_id=${userId}::uuid OR user_b_id=${userId}::uuid)
+     FOR UPDATE
+   ), sent AS (
+     INSERT INTO public.direct_messages(conversation_id,sender_id,body)
+     SELECT id,${userId}::uuid,${body.trim()} FROM conversation
+     WHERE NOT archived
+     RETURNING id,sender_id,body,created_at
+   )
+   SELECT conversation.archived, sent.id, sent.sender_id, sent.body, sent.created_at
+   FROM conversation LEFT JOIN sent ON true
   `;
-  return rows.length?reply({message:rows[0]},201,headers):reply({error:"not_found"},404,headers);
+  if (!rows.length) return reply({error:"not_found"},404,headers);
+  if (rows[0].archived) return reply({error:"conversation_archived"},409,headers);
+  const { id: messageId, sender_id, body: messageBody, created_at } = rows[0];
+  return reply({message:{id:messageId,sender_id,body:messageBody,created_at}},201,headers);
  }
  if(m==="POST"&&part==="read"){
   const through = q.get("through");

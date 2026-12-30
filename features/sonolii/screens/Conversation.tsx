@@ -26,11 +26,12 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
   let active = true;
   let polling = false;
   let initialized = false;
+  let archived = false;
   let newestId: string | undefined;
   let readId: string | undefined;
 
   async function refresh() {
-   if (polling) return;
+   if (polling || archived) return;
    polling = true;
    try {
     if (!initialized) {
@@ -47,7 +48,8 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
       }),
      ]);
      if (!active) return;
-     setConversation(details);
+     archived = details.archived === true || page.archived === true;
+     setConversation(archived ? { ...details, archived: true, partner_id: null, partner_name: '退会済みユーザー' } : details);
      setMyId(profile.profile.user_id);
      setMessages(page.messages.slice().reverse());
      setCursor(page.nextCursor);
@@ -62,6 +64,15 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
        ? await listNewMessages(conversationId, getToken, newestId)
        : await listMessages(conversationId, getToken);
       if (!active) return;
+      if (page.archived) {
+       archived = true;
+       setConversation(previous => previous && { ...previous, archived: true, partner_id: null, partner_name: '退会済みユーザー' });
+       setMessages([]);
+       setCursor(null);
+       setDraft('');
+       setRetry(value => value + 1);
+       return;
+      }
       if (newestId) {
        newestId = page.messages.at(-1)?.id ?? newestId;
        more = page.nextCursor;
@@ -101,7 +112,7 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
  }, [conversationId, getToken, retry]);
  async function send(e:React.FormEvent){
   e.preventDefault();
-  if(busy||!draft.trim())return;
+  if(busy||conversation?.archived||!draft.trim())return;
   setBusy(true);setError('');
   try{
    const message=await sendMessage(conversationId,draft,getToken);
@@ -135,7 +146,7 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
   <div className="flex-1 space-y-3 py-3">
    {cursor&&<button disabled={busy} className="block mx-auto text-sm text-teal-700" onClick={()=>void loadOlder()}>以前のメッセージを表示</button>}
    {!loading&&!error&&messages.length===0&&<p className="text-center py-8 text-sm text-ink-400">まだメッセージはありません。</p>}
-   {messages.map(m=><div key={m.id} className={'flex '+(m.sender_id===myId?'justify-end':'justify-start')}>
+   {messages.filter(m => !conversation?.archived || m.sender_id === myId).map(m=><div key={m.id} className={'flex '+(m.sender_id===myId?'justify-end':'justify-start')}>
     <div className={'max-w-[78%] px-4 py-2.5 break-words '+(m.sender_id===myId?'border-r-2 border-gold-500 bg-gold-50 text-ink-900':'border-l-2 border-teal-400 bg-teal-50 text-ink-800')}>
      <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>
      <time className="block text-xs opacity-70 mt-1">{new Date(m.created_at).toLocaleString('ja-JP',{dateStyle:'short',timeStyle:'short'})}</time>
@@ -143,10 +154,12 @@ export default function Conversation({conversationId,navigate}:{conversationId:s
     </div>
    </div>)}
   </div>}
-  <form onSubmit={e=>void send(e)} className="flex gap-2 border-b border-ink-300 focus-within:border-teal-600 pt-3">
+  {conversation?.archived ? (
+    <p className="py-3 text-sm text-ink-600">相手が退会したため、この会話は履歴のみ表示します。</p>
+  ) : <form onSubmit={e=>void send(e)} className="flex gap-2 border-b border-ink-300 focus-within:border-teal-600 pt-3">
    <input aria-label="メッセージ本文" maxLength={2000} value={draft} onChange={e=>setDraft(e.target.value)}
     placeholder="メッセージを入力..." className="flex-1 min-w-0 bg-transparent py-3 text-sm"/>
    <button type="submit" disabled={loading||busy||!conversation||!draft.trim()} aria-label="送信" className="p-3 text-teal-700 disabled:opacity-50"><Send size={18}/></button>
-  </form>
+  </form>}
  </div>;
 }

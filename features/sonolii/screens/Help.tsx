@@ -59,13 +59,12 @@ export default function Help({ navigate }: HelpProps) {
 
       <div className="community-entry">
         <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">お問い合わせ</h2>
-        {supportLink ? (
-          <>
-            <p className="mb-3 text-sm text-ink-600">不具合のご相談や、退会・登録データ削除のご依頼を受け付けます。パスワードは送らないでください。</p>
-            <a href={supportLink} className="text-sm font-medium text-teal-700 underline">窓口に連絡する</a>
-          </>
-        ) : (
-          <p className="text-sm text-ink-600">お問い合わせ窓口は準備中です。</p>
+        <p className="mb-3 text-sm text-ink-600">不具合、退会手続きの相談、権利侵害の連絡を受け付けます。</p>
+        <button type="button" onClick={() => navigate('support')} className="text-sm font-medium text-teal-700 underline">
+          お問い合わせフォームを開く
+        </button>
+        {supportLink && (
+          <a href={supportLink} className="mt-2 block text-sm text-teal-700 underline">別の窓口に連絡する</a>
         )}
       </div>
     </div>

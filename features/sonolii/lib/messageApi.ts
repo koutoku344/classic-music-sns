@@ -2,7 +2,7 @@ import { API_BASE } from './repertoireApi';
 import type { TokenGetter } from './mediaApi';
 
 export type ConversationRow = {
- id:string; partner_name:string; partner_id?:string;
+ id:string; partner_name:string; partner_id?:string|null; archived?:boolean;
  last_message?:string|null; unread_count?:number; updated_at?:string;
 };
 export type MessageRow = {id:string;sender_id:string;body:string;created_at:string};
@@ -30,7 +30,7 @@ export async function listConversations(getToken:TokenGetter):Promise<Conversati
 export async function getConversation(id:string,getToken:TokenGetter):Promise<ConversationRow>{
  return (await (await call('/conversations/'+encodeURIComponent(id),getToken)).json() as {conversation:ConversationRow}).conversation;
 }
-type MessagePage = { messages: MessageRow[]; nextCursor: string | null };
+type MessagePage = { messages: MessageRow[]; nextCursor: string | null; archived?: boolean };
 
 export async function listMessages(id:string,getToken:TokenGetter,cursor?:string):Promise<MessagePage>{
  return await (await call('/conversations/'+encodeURIComponent(id)+'/messages'+(cursor?'?cursor='+encodeURIComponent(cursor):''),getToken)).json();

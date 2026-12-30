@@ -12,8 +12,9 @@ import { handleMessages, isMessageRoute } from "./messages";
 import { handleSaved, isSavedRoute } from "./saved";
 import { handleUserSearch, isPublicUserSearch } from "./search";
 import { submitReport } from "./reports";
+import { deliverSupportEmails, submitSupportRequest, type SupportEnv } from "./support";
 
-interface Env extends MediaEnv {
+interface Env extends MediaEnv, SupportEnv {
   MEDIA_BUCKET: MediaEnv["MEDIA_BUCKET"] & AvatarBucket;
   DATABASE_URL: string;
   CLERK_JWT_KEY: string;
@@ -296,7 +297,7 @@ async function identity(request: Request, env: Env): Promise<string | null> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, context?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
     const url = new URL(request.url);
     const headers = cors(request);
 
@@ -308,6 +309,15 @@ export default {
 
     if (request.method === "GET" && url.pathname === "/health") {
       return reply({ status: "ok", service: "sonolii-api" }, 200, headers);
+    }
+
+    if (request.method === "POST" && url.pathname === "/support/requests") {
+      try {
+        return await submitSupportRequest(request, env, neon(env.DATABASE_URL), headers, context);
+      } catch {
+        console.error("Support request could not be accepted");
+        return reply({ error: "internal_server_error" }, 500, headers);
+      }
     }
 
     const mineGet = request.method === "GET" && url.pathname === "/me/profile";
@@ -1062,11 +1072,11 @@ export default {
   async scheduled(_event: unknown, env: Env): Promise<void> {
     const sql = neon(env.DATABASE_URL);
 
-    // Both cleanup jobs are independent. A failure in one must not prevent
-    // the other from running; Promise.all still reports failures to Workers.
+    // Start each job independently so a failure does not prevent the others from running.
     await Promise.all([
       cleanupMedia(env, sql),
       cleanupExpiredNotifications(sql),
+      deliverSupportEmails(sql, env),
     ]);
   },
 };

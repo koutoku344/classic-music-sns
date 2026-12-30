@@ -18,7 +18,7 @@ export default function Privacy({ navigate }: PrivacyProps) {
       <div className="community-entry space-y-5 text-sm leading-relaxed text-ink-700">
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">1. 収集する情報</h2>
-          <p>ログインに使用するメールアドレスやパスワードは認証サービスのClerkが管理します。SonoliiはClerkのユーザー識別子、表示名、楽器、地域などを保存します。また、投稿された演奏音声、画像、コメント等のコンテンツ情報を保存します。</p>
+          <p>ログインに使用するメールアドレスやパスワードは認証サービスのClerkが管理します。SonoliiはClerkのユーザー識別子、表示名、楽器、地域などを保存します。また、投稿された演奏音声、画像、コメント等のコンテンツ情報を保存します。お問い合わせフォームを利用した場合は、返信先メールアドレスとお問い合わせ内容を、受付・対応のために保存します。</p>
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">2. 情報の利用目的</h2>

@@ -35,6 +35,7 @@ import AccountSettings from "@/features/sonolii/screens/AccountSettings";
 import Terms from "@/features/sonolii/screens/Terms";
 import Privacy from "@/features/sonolii/screens/Privacy";
 import Help from "@/features/sonolii/screens/Help";
+import Support from "@/features/sonolii/screens/Support";
 
 const routeMap: Partial<Record<ScreenName, string>> = {
   landing: "/",
@@ -59,6 +60,7 @@ const routeMap: Partial<Record<ScreenName, string>> = {
   terms: "/terms",
   privacy: "/privacy",
   help: "/help",
+  support: "/support",
   performanceHistory: "/my-page",
 };
 
@@ -215,6 +217,7 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
     case "terms": content = <Terms navigate={navigate} />; break;
     case "privacy": content = <Privacy navigate={navigate} />; break;
     case "help": content = <Help navigate={navigate} />; break;
+    case "support": content = <Support navigate={navigate} />; break;
     default: content = <Community navigate={navigate} />;
   }
 
