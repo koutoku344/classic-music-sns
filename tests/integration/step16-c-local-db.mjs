@@ -229,7 +229,7 @@ try {
       : Response.json({ errors: [{ code: 'resource_not_found', message: 'User not found' }] }, { status: 404 });
   };
   try {
-    const { processAccountDeletions, requestAccountDeletion } = await import('../../backend/src/account-deletion.ts');
+    const { getAccountDeletionReceipt, processAccountDeletions, requestAccountDeletion } = await import('../../backend/src/account-deletion.ts');
     const session = { clerkId: 'user_a', factorAge: [0] };
     assert.equal((await requestAccountDeletion(sql, env, session, false, {})).status, 400);
     assert.equal((await requestAccountDeletion(sql, env, { ...session, factorAge: [6] }, true, {})).status, 403);
@@ -238,6 +238,10 @@ try {
     const { request: { id: queueId } } = await accepted.json();
     const duplicate = await requestAccountDeletion(sql, env, session, true, {});
     assert.equal((await duplicate.json()).request.id, queueId);
+    const receipt = await getAccountDeletionReceipt(sql, 'user_a', {});
+    assert.equal(receipt.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await receipt.json(), { request: { id: queueId, status: 'requested' } });
+    assert.deepEqual(await (await getAccountDeletionReceipt(sql, 'user_b', {})).json(), { request: null });
     let failFinishOnce = true;
     const workerSql = (parts, ...values) => {
       if (failFinishOnce && parts[0].includes('finish_account_deletion_data')) {

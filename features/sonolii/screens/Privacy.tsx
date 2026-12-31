@@ -48,7 +48,7 @@ export default function Privacy({ navigate }: PrivacyProps) {
         </section>
         <section>
           <h2 className="font-serif text-base font-semibold text-ink-900 mb-2">6. アカウント削除</h2>
-          <p>アカウント設定から退会できます。退会時は本人のアカウントや投稿、音声・画像、練習記録、DMの発言を削除します。DMの相手自身の発言は相手の履歴に残ります。処理後は受付番号、時刻、結果を記録します。</p>
+          <p>設定の「その他」から退会できます。退会時は本人のアカウントや投稿、音声・画像、練習記録、DMの発言を削除します。DMの相手自身の発言は相手の履歴に残ります。処理後は受付番号、時刻、結果を記録します。</p>
         </section>
         <p className="text-xs text-ink-400 pt-4 border-t border-ink-100">2026年9月30日 制定</p>
       </div>

@@ -13,7 +13,7 @@ import { handleSaved, isSavedRoute } from "./saved";
 import { handleUserSearch, isPublicUserSearch } from "./search";
 import { submitReport } from "./reports";
 import { isOperationsRoute, isOperator, handleOperations, pruneResolvedCases } from "./operations";
-import { accountDeletionRoute, requestAccountDeletion, processAccountDeletions, type DeletionEnv } from "./account-deletion";
+import { accountDeletionRoute, getAccountDeletionReceipt, requestAccountDeletion, processAccountDeletions, type DeletionEnv } from "./account-deletion";
 import { mobileOAuthIdentity, type MobileOAuthEnv } from "./mobile-oauth";
 import { isBlockRoute, handleBlocks } from "./blocks";
 import { publicTextRejected } from "./public-text";
@@ -323,6 +323,7 @@ export default {
     const minePatch = request.method === "PATCH" && url.pathname === "/me/profile";
     const sync = request.method === "POST" && url.pathname === "/users/sync";
     const check = request.method === "GET" && url.pathname === "/auth-check";
+    const deletionReceipt = request.method === "GET" && url.pathname === accountDeletionRoute;
     const deletionSubmit = request.method === "POST" && url.pathname === accountDeletionRoute;
     const reportSubmit = request.method === "POST" && url.pathname === "/reports";
     const avatarWrite = url.pathname === "/me/avatar" && (request.method === "PUT" || request.method === "DELETE");
@@ -346,7 +347,7 @@ export default {
     const practicePatch = request.method === "PATCH" && !!practiceMatch;
     const practiceDelete = request.method === "DELETE" && !!practiceMatch;
 
-    if (!(avatarWrite || mineGet || minePatch || sync || check || deletionSubmit || reportSubmit || publicGet ||
+    if (!(avatarWrite || mineGet || minePatch || sync || check || deletionReceipt || deletionSubmit || reportSubmit || publicGet ||
       catalogGet || repList || repCreate || repUpdate || repDelete ||
       userPiecesList || userPiecesCreate || userPiecesPatch ||
       practicesList || practicesCreate || practiceGet || practicePatch || practiceDelete ||
@@ -375,7 +376,9 @@ export default {
     const sql = neon(env.DATABASE_URL);
 
     try {
-      if (deletionSubmit && session) {
+      if (deletionReceipt || deletionSubmit) {
+        if (!session) return reply({ error: "unauthorized" }, 401, headers);
+        if (deletionReceipt) return await getAccountDeletionReceipt(sql, session.clerkId, headers);
         const input = await readJson(request).catch(() => null) as { confirmed?: unknown } | null;
         return await requestAccountDeletion(sql, env, session, input?.confirmed === true, headers);
       }

@@ -16,6 +16,17 @@ const configured = (env: DeletionEnv) =>
   env.ACCOUNT_DELETION_ENABLED === "true" && env.CLERK_SECRET_KEY && "list" in env.MEDIA_BUCKET && typeof env.MEDIA_BUCKET.list === "function";
 export const accountDeletionRoute = "/me/account-deletion-requests";
 
+async function findAccountDeletion(sql: Sql, clerkId: string) {
+  const [request] = await sql`SELECT id,status FROM public.account_deletion_requests WHERE clerk_user_id=${clerkId}`;
+  return request ?? null;
+}
+
+export async function getAccountDeletionReceipt(sql: Sql, clerkId: string, headers: Record<string, string>) {
+  return Response.json({ request: await findAccountDeletion(sql, clerkId) }, {
+    headers: { ...headers, "Cache-Control": "no-store" },
+  });
+}
+
 export async function requestAccountDeletion(
   sql: Sql, env: DeletionEnv, session: { clerkId: string; factorAge: unknown },
   confirmed: boolean, headers: Record<string, string>,
@@ -24,7 +35,7 @@ export async function requestAccountDeletion(
     Response.json(value, { status, headers: { ...headers, "Cache-Control": "no-store" } });
   if (!confirmed) return reply({ error: "confirmation_required" }, 400);
   if (!configured(env)) return reply({ error: "account_deletion_unavailable" }, 503);
-  const [existing] = await sql`SELECT id,status FROM public.account_deletion_requests WHERE clerk_user_id=${session.clerkId}`;
+  const existing = await findAccountDeletion(sql, session.clerkId);
   if (existing) return reply({ request: existing }, 202);
   const minutes = Array.isArray(session.factorAge) ? session.factorAge[0] : null;
   if (typeof minutes !== "number" || minutes < 0 || minutes >= 5) {

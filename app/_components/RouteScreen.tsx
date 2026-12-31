@@ -31,6 +31,7 @@ import MyPage from "@/features/sonolii/screens/MyPage";
 import Repertoire from "@/features/sonolii/screens/Repertoire";
 import Subscription from "@/features/sonolii/screens/Subscription";
 import Settings from "@/features/sonolii/screens/Settings";
+import AccountDeletion from "@/features/sonolii/screens/AccountDeletion";
 import AccountSettings from "@/features/sonolii/screens/AccountSettings";
 import Terms from "@/features/sonolii/screens/Terms";
 import Privacy from "@/features/sonolii/screens/Privacy";
@@ -57,6 +58,7 @@ const routeMap: Partial<Record<ScreenName, string>> = {
   subscription: "/my-page/subscription",
   settings: "/settings",
   accountSettings: "/settings/account",
+  accountDeletion: "/settings/account-deletion",
   terms: "/terms",
   privacy: "/privacy",
   help: "/help",
@@ -214,6 +216,7 @@ export default function RouteScreen({ screen, id = "" }: RouteScreenProps) {
     case "repertoire": content = <Repertoire navigate={navigate} />; break;
     case "subscription": content = <Subscription navigate={navigate} />; break;
     case "settings": content = <Settings navigate={navigate} />; break;
+    case "accountDeletion": content = <AccountDeletion key={userId} navigate={navigate} />; break;
     case "accountSettings": content = <AccountSettings navigate={navigate} />; break;
     case "terms": content = <Terms navigate={navigate} />; break;
     case "privacy": content = <Privacy navigate={navigate} />; break;

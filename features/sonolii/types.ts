@@ -4,7 +4,7 @@ export type ScreenName =
   | 'recruitmentDetail' | 'createRecruitment'
   | 'recording' | 'mediaManager' | 'search' | 'messages' | 'conversation'
   | 'userProfile' | 'myPage' | 'followers' | 'following' | 'repertoire' | 'performanceHistory' | 'subscription' | 'notifications' | 'settings'
-  | 'accountSettings' | 'terms' | 'privacy' | 'help' | 'support' | 'addRepertoire';
+  | 'accountSettings' | 'accountDeletion' | 'terms' | 'privacy' | 'help' | 'support' | 'addRepertoire';
 
 export interface Piece {
   id: string;

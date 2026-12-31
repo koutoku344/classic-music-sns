@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useClerk } from '@clerk/react';
 import { clearViews, backTo } from '../lib/navigation';
 import type { ScreenName } from '../types';
-import { ArrowLeft, Ban, User, FileText, HardDrive, Shield, HelpCircle, LogOut, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Ban, User, FileText, HardDrive, Shield, HelpCircle, LogOut, ChevronRight, UserMinus } from 'lucide-react';
 
 interface SettingsProps {
   navigate: (s: ScreenName) => void;
@@ -83,7 +83,7 @@ export default function Settings({ navigate }: SettingsProps) {
 
         <div>
           <h2 className="text-xs font-medium text-ink-400 uppercase tracking-wide mb-2 px-1">その他</h2>
-          <div className="community-entry">
+          <div className="community-entry divide-y divide-ink-100">
             <button
               type="button"
               onClick={() => void logOut()}
@@ -97,6 +97,14 @@ export default function Settings({ navigate }: SettingsProps) {
                 <p className="text-sm font-medium">{signingOut ? 'ログアウト中…' : 'ログアウト'}</p>
                 <p className="text-xs text-ink-400 mt-0.5">アカウントからログアウトします</p>
               </div>
+            </button>
+            <button type="button" onClick={() => navigate('accountDeletion')}
+              className="w-full flex items-center gap-3 py-4 text-left hover:bg-teal-50">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ink-50">
+                <UserMinus size={18} className="text-ink-600" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1 text-sm font-medium text-ink-900">退会手続きに進む</span>
+              <ChevronRight size={18} className="shrink-0 text-ink-300" aria-hidden="true" />
             </button>
             {signOutError && <p role="alert" className="mt-2 text-sm text-red-600">{signOutError}</p>}
           </div>
