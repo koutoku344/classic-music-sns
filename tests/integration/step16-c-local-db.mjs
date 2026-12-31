@@ -24,7 +24,19 @@ try {
   const migrations = new URL('../../db/migrations/', import.meta.url);
   for (const file of (await readdir(migrations)).sort()) {
     if (file === '011_verify_posts.sql' || !file.endsWith('.sql')) continue;
-    try { await db.exec(await readFile(new URL(file, migrations), 'utf8')); }
+    try {
+      if (file === '037_remove_account_deletion_email.sql') {
+        await db.exec(`
+          WITH legacy AS (
+            INSERT INTO account_deletion_requests(clerk_user_id,status)
+            VALUES ('user_legacy','processing') RETURNING id
+          )
+          INSERT INTO account_deletion_jobs(request_id,user_id,email,phase)
+          SELECT id,gen_random_uuid(),'legacy@example.invalid','notify' FROM legacy;
+        `);
+      }
+      await db.exec(await readFile(new URL(file, migrations), 'utf8'));
+    }
     catch (error) { throw new Error(file + ': ' + error.message); }
   }
 
@@ -38,6 +50,15 @@ try {
     for (const { statement, values } of queries) results.push((await transaction.query(statement, values)).rows);
     return results;
   });
+  assert.deepEqual(await query("SELECT status,clerk_user_id FROM account_deletion_requests"), [
+    { status: 'completed', clerk_user_id: null },
+  ]);
+  assert.deepEqual(await query("SELECT count(*)::integer AS count FROM account_deletion_jobs"), [{ count: 0 }]);
+  assert.deepEqual(await query(`
+    SELECT column_name FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='account_deletion_jobs' AND column_name='email'
+  `), []);
+
   const request = (path, method = 'GET', body) =>
     new Request('https://example.invalid' + path, { method, body: body ? JSON.stringify(body) : undefined });
   const operations = (path, user, operator = false, method, body) =>
@@ -178,30 +199,23 @@ try {
     "INSERT INTO public.media(user_id,object_key,media_type,mime_type,size_bytes) VALUES ($1,$2,'audio','audio/mp4',100)",
     owner, objectKey,
   );
-  const [{ id: queueId }] = await query("SELECT public.enqueue_account_deletion('user_a','fixture@example.invalid') AS id");
-  const [duplicate] = await query("SELECT public.enqueue_account_deletion('user_a','fixture@example.invalid') AS id");
-  assert.equal(duplicate.id, queueId);
-
   let clerkDeletes = 0;
-  let deliveryAttempts = 0;
-  const delivered = [];
+  let failStorageOnce = true;
   const env = {
     ACCOUNT_DELETION_ENABLED: 'true',
     CLERK_SECRET_KEY: 'sk_test_fixture',
-    ACCOUNT_EMAIL_FROM: 'sonolii@example.invalid',
     MEDIA_BUCKET: {
-      delete: async key => { objects.delete(key); },
+      delete: async key => {
+        if (failStorageOnce) {
+          failStorageOnce = false;
+          throw new Error('mock temporary storage failure');
+        }
+        objects.delete(key);
+      },
       list: async ({ prefix }) => ({
         objects: [...objects].filter(key => key.startsWith(prefix)).map(key => ({ key })),
         truncated: false,
       }),
-    },
-    ACCOUNT_EMAIL: {
-      send: async mail => {
-        deliveryAttempts++;
-        if (deliveryAttempts === 1) throw new Error('mock temporary delivery failure');
-        delivered.push(mail);
-      },
     },
   };
   const originalFetch = globalThis.fetch;
@@ -210,13 +224,31 @@ try {
     assert.equal(request.method, 'DELETE');
     assert.equal(new URL(request.url).pathname, '/v1/users/user_a');
     clerkDeletes++;
-    return Response.json({ id: 'user_a', deleted: true, object: 'user' });
+    return clerkDeletes === 1
+      ? Response.json({ id: 'user_a', deleted: true, object: 'user' })
+      : Response.json({ errors: [{ code: 'resource_not_found', message: 'User not found' }] }, { status: 404 });
   };
   try {
-    const { processAccountDeletions } = await import('../../backend/src/account-deletion.ts');
+    const { processAccountDeletions, requestAccountDeletion } = await import('../../backend/src/account-deletion.ts');
+    const session = { clerkId: 'user_a', factorAge: [0] };
+    assert.equal((await requestAccountDeletion(sql, env, session, false, {})).status, 400);
+    assert.equal((await requestAccountDeletion(sql, env, { ...session, factorAge: [6] }, true, {})).status, 403);
+    const accepted = await requestAccountDeletion(sql, env, session, true, {});
+    assert.equal(accepted.status, 202);
+    const { request: { id: queueId } } = await accepted.json();
+    const duplicate = await requestAccountDeletion(sql, env, session, true, {});
+    assert.equal((await duplicate.json()).request.id, queueId);
+    let failFinishOnce = true;
+    const workerSql = (parts, ...values) => {
+      if (failFinishOnce && parts[0].includes('finish_account_deletion_data')) {
+        failFinishOnce = false;
+        return Promise.reject(new Error('mock temporary database failure'));
+      }
+      return sql(parts, ...values);
+    };
     const runDue = async () => {
       await query("UPDATE account_deletion_jobs SET next_run_at=now() WHERE request_id=$1", queueId);
-      await processAccountDeletions(sql, env);
+      await processAccountDeletions(workerSql, env);
     };
     const progress = async () => (await query(
       'SELECT r.status,j.phase FROM account_deletion_requests r LEFT JOIN account_deletion_jobs j ON j.request_id=r.id WHERE r.id=$1',
@@ -225,20 +257,22 @@ try {
     await processAccountDeletions(sql, env);
     assert.deepEqual(await progress(), { status: 'requested', phase: 'storage' });
     await runDue();
+    assert.deepEqual(await progress(), { status: 'processing', phase: 'storage' });
+    assert.equal(clerkDeletes, 0);
+    await runDue();
     assert.deepEqual(objects, new Set([otherObjectKey]));
     assert.deepEqual(await progress(), { status: 'processing', phase: 'verify_storage' });
     await runDue();
     assert.deepEqual(await progress(), { status: 'processing', phase: 'account' });
     await runDue();
-    assert.deepEqual(await progress(), { status: 'processing', phase: 'notify' });
+    assert.deepEqual(await progress(), { status: 'processing', phase: 'account' });
     assert.equal(clerkDeletes, 1);
-    assert.equal(delivered.length, 0);
     await runDue();
     assert.deepEqual(await progress(), { status: 'completed', phase: null });
-    assert.equal(clerkDeletes, 1);
-    assert.equal(delivered.length, 1);
-    assert.equal(delivered[0].to, 'fixture@example.invalid');
-    assert.ok(delivered[0].text.includes(queueId));
+    assert.equal(clerkDeletes, 2);
+    await processAccountDeletions(sql, env);
+    assert.equal(clerkDeletes, 2);
+    assert.equal((await query("SELECT count(*)::integer AS count FROM account_deletion_token_blocks WHERE clerk_user_id='user_a'"))[0].count, 1);
     assert.deepEqual(await query('SELECT clerk_user_id FROM account_deletion_requests WHERE id=$1', queueId), [{ clerk_user_id: null }]);
   } finally {
     globalThis.fetch = originalFetch;

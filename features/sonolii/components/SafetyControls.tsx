@@ -57,12 +57,11 @@ export function AccountDeletionControl() {
       if (!response) return;
       if (!response.ok) {
         setNotice(response.status === 503 ? '現在、退会の受付を利用できません。'
-          : response.status === 409 ? 'Clerkで確認済みのメールアドレスが必要です。'
           : '退会を受け付けられませんでした。');
         return;
       }
       const json = await response.json() as { request: { id: string } };
-      setNotice('退会を受け付けました。受付番号 ' + json.request.id);
+      setNotice('退会を受け付けました。受付番号を控えてください。 ' + json.request.id);
       setStage(3);
     } catch {
       setNotice('退会を受け付けられませんでした。');
@@ -78,7 +77,7 @@ export function AccountDeletionControl() {
       <button type="button" className="text-sm text-red-700 underline" onClick={() => setStage(2)}>内容を確認し、退会へ進む</button>
     </>}
     {stage === 2 && <>
-      <p className="text-sm">本当に退会しますか？ 受付後は取り消せません。確認済みメールアドレスに処理完了をお知らせします。</p>
+      <p className="text-sm">本当に退会しますか？ 受付後は取り消せません。画面に表示される受付番号を控えてください。</p>
       <button type="button" disabled={busy} className="text-sm text-red-700 underline" onClick={() => void remove()}>
         {busy ? '確認中…' : 'アカウントを削除する'}
       </button>
