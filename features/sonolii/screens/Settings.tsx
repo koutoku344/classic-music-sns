@@ -88,13 +88,13 @@ export default function Settings({ navigate }: SettingsProps) {
               type="button"
               onClick={() => void logOut()}
               disabled={signingOut}
-              className="w-full flex items-center gap-3 py-4 hover:bg-teal-50 transition-colors text-left text-burgundy-600"
+              className="w-full flex items-center gap-3 py-4 hover:bg-teal-50 transition-colors text-left"
             >
-              <div className="w-9 h-9 rounded-lg bg-burgundy-50 flex items-center justify-center flex-shrink-0">
-                <LogOut size={18} />
+              <div className="w-9 h-9 rounded-lg bg-ink-50 flex items-center justify-center flex-shrink-0">
+                <LogOut size={18} className="text-ink-600" aria-hidden="true" />
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium">{signingOut ? 'ログアウト中…' : 'ログアウト'}</p>
+                <p className="text-sm font-medium text-ink-900">{signingOut ? 'ログアウト中…' : 'ログアウト'}</p>
                 <p className="text-xs text-ink-400 mt-0.5">アカウントからログアウトします</p>
               </div>
             </button>
@@ -103,7 +103,7 @@ export default function Settings({ navigate }: SettingsProps) {
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ink-50">
                 <UserMinus size={18} className="text-ink-600" aria-hidden="true" />
               </span>
-              <span className="min-w-0 flex-1 text-sm font-medium text-ink-900">退会手続きに進む</span>
+              <span className="min-w-0 flex-1 text-sm font-medium text-ink-900">退会</span>
               <ChevronRight size={18} className="shrink-0 text-ink-300" aria-hidden="true" />
             </button>
             {signOutError && <p role="alert" className="mt-2 text-sm text-red-600">{signOutError}</p>}

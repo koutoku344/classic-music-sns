@@ -87,7 +87,7 @@ export default function AccountDeletion({ navigate }: {
       className="touch-target inline-flex items-center gap-1.5 text-sm text-ink-600 hover:text-ink-900">
       <ArrowLeft size={18} aria-hidden="true" /> 設定に戻る
     </button>}
-    <h1 className="font-serif text-2xl font-bold text-ink-900">退会手続き</h1>
+    <h1 className="sr-only">退会手続き</h1>
     {!isLoaded && <p role="status" className="text-sm text-ink-500">読み込み中…</p>}
     {isLoaded && !isSignedIn && !receipt && <a href="/auth" className="text-sm text-teal-700 underline">ログイン</a>}
     {receipt ? <section className="community-entry space-y-3">
@@ -100,12 +100,12 @@ export default function AccountDeletion({ navigate }: {
         .catch(() => setError('ログアウトできませんでした。もう一度お試しください。'))}>ログアウト</button>
     </section> : isSignedIn && <section className="community-entry space-y-3">
       {checking ? <p role="status" className="text-sm text-ink-500">受付状況を確認中…</p> : !confirm ? <>
-        <p className="text-sm">アカウント、投稿、練習記録、保存した音声・画像、送信したDMが削除されます。相手自身のDMは相手側に残ります。</p>
+        <p className="text-sm">アカウント、投稿、練習記録、保存した音声・画像、送信したDMが削除されます。</p>
         <button type="button" className={actionClass} onClick={() => setConfirm(true)}>
           内容を確認して次へ <ChevronRight size={16} aria-hidden="true" />
         </button>
       </> : <>
-        <p className="text-sm">本当に退会しますか？ 受付後は取り消せません。画面に表示される受付番号を控えてください。</p>
+        <p className="text-sm">本当に退会しますか？</p>
         <div className="flex flex-wrap gap-3">
           <button type="button" className={actionClass + ' text-red-700'} disabled={busy} onClick={() => void submit()}>
             {busy ? '確認中…' : 'アカウントを削除する'}
