@@ -91,11 +91,7 @@ export default function AccountDeletion({ navigate }: {
     {!isLoaded && <p role="status" className="text-sm text-ink-500">読み込み中…</p>}
     {isLoaded && !isSignedIn && !receipt && <a href="/auth" className="text-sm text-teal-700 underline">ログイン</a>}
     {receipt ? <section className="community-entry space-y-3">
-      <div role="status" className="space-y-1 break-all">
-        <h2 className="font-semibold">退会を受け付けました</h2>
-        <p className="text-sm">受付番号 {receipt.id}</p>
-        <p className="text-sm text-ink-600">受付番号を控えてください。データの削除は順次処理されます。</p>
-      </div>
+      <div role="status"><h2 className="font-semibold">退会を受け付けました</h2></div>
       <button type="button" className={actionClass} onClick={() => void signOut({ redirectUrl: '/auth' })
         .catch(() => setError('ログアウトできませんでした。もう一度お試しください。'))}>ログアウト</button>
     </section> : isSignedIn && <section className="community-entry space-y-3">
