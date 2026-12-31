@@ -20,6 +20,9 @@ interface CommunityProps {
 }
 
 type Filter = 'all' | 'posts' | 'recruitments';
+type FeedEntry =
+  | { kind: 'post'; item: PostRow }
+  | { kind: 'recruitment'; item: RecruitmentRow };
 
 function formattedDate(iso: string): string {
   return new Date(iso).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' });
@@ -154,6 +157,14 @@ function CommunityFeed({ navigate }: CommunityProps) {
 
   const showPosts = filter !== 'recruitments';
   const showRecruitments = filter !== 'posts';
+  const openRecruitments = recruitments.filter(item => item.status === "open");
+  const feedEntries: FeedEntry[] = [
+    ...(showPosts && !loading ? posts.map(item => ({ kind: 'post' as const, item })) : []),
+    ...(showRecruitments ? openRecruitments.map(item => ({ kind: 'recruitment' as const, item })) : []),
+  ];
+  if (filter === 'all') {
+    feedEntries.sort((a, b) => Date.parse(b.item.created_at) - Date.parse(a.item.created_at));
+  }
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6">
@@ -197,51 +208,64 @@ function CommunityFeed({ navigate }: CommunityProps) {
           if (cursor && posts.length) void loadMore();
           else setPostRetry(n => n + 1);
         }} />}
-        {showPosts && !loading && posts.map(post => (
-          <article key={post.id} role="link" tabIndex={0}
-            onClick={() => navigate('postDetail', { id: post.id })}
-            onKeyDown={e => {
-              if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-                e.preventDefault(); navigate('postDetail', { id: post.id });
-              }
-            }}
-            className="community-entry space-y-3 cursor-pointer focus-visible:outline-teal-600">
-            <div className="flex items-center justify-between gap-2">
-              <button type="button" onClick={e => { e.stopPropagation(); navigate('userProfile', { id: post.user_id }); }}
-                className="min-w-0 truncate font-medium text-ink-900 text-sm hover:text-teal-700">
-                <span className="mr-2"><ProfileImage userId={post.user_id} /></span>{post.display_name || 'ユーザー'}
-              </button>
-              <span className="text-xs text-ink-400">{formattedDate(post.created_at)}</span>
-            </div>
-            {post.piece_title && (
-              <p className="font-serif text-sm text-ink-700">
-                {post.composer_name ? `${post.composer_name} / ` : ''}{post.piece_title}
-              </p>
-            )}
-            {post.body && <p className="text-sm text-ink-700 whitespace-pre-line">{post.body}</p>}
-            <FeedMedia post={post} onComment={() => setPosts(rows => rows.map(row =>
-              row.id === post.id ? { ...row, comment_count: (row.comment_count ?? 0) + 1 } : row
-            ))} />
-            <ContentActions kind="post" id={post.id} getToken={getToken}>
-              <button type="button" aria-pressed={!!post.liked_by_me}
-                aria-label={`いいね ${post.like_count ?? 0}件`} disabled={pendingLikes.has(post.id)}
-                onClick={event => { event.stopPropagation(); void toggleLike(post); }}
-                className="touch-target inline-flex min-h-10 min-w-10 items-center gap-1 aria-pressed:text-rose-600 disabled:opacity-60">
-                <Heart size={16} fill={post.liked_by_me ? 'currentColor' : 'none'} />
-                {post.like_count ?? 0}
-              </button>
-              <span className="inline-flex items-center gap-1"><MessageCircle size={16}/>{post.comment_count??0}</span>
-            </ContentActions>
-            {likeErrors[post.id] && <p role="alert" className="text-xs text-red-600">{likeErrors[post.id]}</p>}
-            {post.feedback_prefs?.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {post.feedback_prefs.map(p => (
-                  <span key={p} className="px-2 py-1 text-xs rounded-full bg-gold-50 text-gold-700">{p}</span>
-                ))}
+        {feedEntries.map(entry => {
+          if (entry.kind === 'recruitment') {
+            const item = entry.item;
+            return <RecruitmentCard
+              key={`recruitment-${item.id}`}
+              recruitment={item}
+              community
+              showCounts={false}
+              onClick={() => navigate('recruitmentDetail', { id: item.id })}
+              onUserClick={() => navigate('userProfile', { id: item.user_id })}
+              actions={<ContentActions kind="recruitment" id={item.id} getToken={getToken} />}
+            />;
+          }
+          const post = entry.item;
+          return <article key={`post-${post.id}`} role="link" tabIndex={0}
+              onClick={() => navigate('postDetail', { id: post.id })}
+              onKeyDown={e => {
+                if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault(); navigate('postDetail', { id: post.id });
+                }
+              }}
+              className="community-entry space-y-3 cursor-pointer focus-visible:outline-teal-600">
+              <div className="flex items-center justify-between gap-2">
+                <button type="button" onClick={e => { e.stopPropagation(); navigate('userProfile', { id: post.user_id }); }}
+                  className="min-w-0 truncate font-medium text-ink-900 text-sm hover:text-teal-700">
+                  <span className="mr-2"><ProfileImage userId={post.user_id} /></span>{post.display_name || 'ユーザー'}
+                </button>
+                <span className="text-xs text-ink-400">{formattedDate(post.created_at)}</span>
               </div>
-            )}
-          </article>
-        ))}
+              {post.piece_title && (
+                <p className="font-serif text-sm text-ink-700">
+                  {post.composer_name ? `${post.composer_name} / ` : ''}{post.piece_title}
+                </p>
+              )}
+              {post.body && <p className="text-sm text-ink-700 whitespace-pre-line">{post.body}</p>}
+              <FeedMedia post={post} onComment={() => setPosts(rows => rows.map(row =>
+                row.id === post.id ? { ...row, comment_count: (row.comment_count ?? 0) + 1 } : row
+              ))} />
+              <ContentActions kind="post" id={post.id} getToken={getToken}>
+                <button type="button" aria-pressed={!!post.liked_by_me}
+                  aria-label={`いいね ${post.like_count ?? 0}件`} disabled={pendingLikes.has(post.id)}
+                  onClick={event => { event.stopPropagation(); void toggleLike(post); }}
+                  className="touch-target inline-flex min-h-10 min-w-10 items-center gap-1 aria-pressed:text-rose-600 disabled:opacity-60">
+                  <Heart size={16} fill={post.liked_by_me ? 'currentColor' : 'none'} />
+                  {post.like_count ?? 0}
+                </button>
+                <span className="inline-flex items-center gap-1"><MessageCircle size={16}/>{post.comment_count??0}</span>
+              </ContentActions>
+              {likeErrors[post.id] && <p role="alert" className="text-xs text-red-600">{likeErrors[post.id]}</p>}
+              {post.feedback_prefs?.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {post.feedback_prefs.map(p => (
+                    <span key={p} className="px-2 py-1 text-xs rounded-full bg-gold-50 text-gold-700">{p}</span>
+                  ))}
+                </div>
+              )}
+          </article>;
+        })}
         {showPosts && !loading && posts.length === 0 && !error && (
           <div className="text-center py-12 text-ink-400">
             <MessageCircle className="mx-auto mb-3 opacity-40" size={32}/>
@@ -261,20 +285,9 @@ function CommunityFeed({ navigate }: CommunityProps) {
               if (moreRecruitError) void loadMoreRecruitments();
               else setRecruitRetry(n => n + 1);
             }} />}
-            {!recruitLoading && !recruitError && !recruitCursor && !recruitments.some(item => item.status === 'open') && (
+            {!recruitLoading && !recruitError && !recruitCursor && openRecruitments.length === 0 && (
               <p className="py-8 text-center text-sm text-ink-500">現在、募集中のアンサンブルはありません。</p>
             )}
-            {recruitments.filter(item => item.status === "open").map(item => (
-              <RecruitmentCard
-                key={item.id}
-                recruitment={item}
-                community
-                showCounts={false}
-                onClick={() => navigate('recruitmentDetail', { id: item.id })}
-                onUserClick={() => navigate('userProfile', { id: item.user_id })}
-                actions={<ContentActions kind="recruitment" id={item.id} getToken={getToken} />}
-              />
-            ))}
             {recruitCursor && !recruitError && !recruitLoading && <button onClick={() => void loadMoreRecruitments()} disabled={recruitMoreBusy}
               className="w-full py-3 text-sm text-teal-700 border border-ink-200 rounded-xl disabled:opacity-50">
               {recruitMoreBusy ? '読み込み中…' : 'さらに募集を読み込む'}
